@@ -1,0 +1,80 @@
+program SelectiveScadaCheck;
+{$mode delphi}{$H+}{$codepage utf8}
+uses SysUtils, Classes;
+const ProcessItemPrefix='codex.Device1.'; ProcessOPCServer='InSAT.ModbusOPCServer.DA';
+      ProcessOPCHost='localhost'; mkMessage=1;
+type TM_Variable=class
+  Address, OPCServerName, ComputerName: string;
+  Outer, IsGoodQuality: Boolean;
+  DecimalOffset, Writes, Last: Integer;
+  DecimalMultiplier: Double;
+  procedure Store(Value: Integer);
+  property Value: Integer read Last write Store;
+end;
+var Data: TStringList; PrepareSink,ConfirmSink: TM_Variable;
+    R3ResetStatus: record Text: string; end;
+    CurrentClient,CurrentName,LastLog,LastNotice: string;
+    CurrentID: Int64; Route: Integer; SpControlSeconds: Double;
+@@DECL@@
+procedure TM_Variable.Store(Value: Integer);
+begin Inc(Writes); Last:=Value; end;
+function GetVariableByAddress(const Address:string):TM_Variable;
+begin
+  if Address=PrepareSink.Address then Result:=PrepareSink
+  else if Address=ConfirmSink.Address then Result:=ConfirmSink else Result:=nil;
+end;
+function ProcessWord(const Name:string; var Value:Int64):Boolean;
+begin Result:=TryStrToInt64(Data.Values[Name],Value); end;
+procedure P(const Name:string; Value:Int64);
+begin Data.Values[Name]:=IntToStr(Value); end;
+procedure RouteFreshStep(Good:Boolean; Heart:Int64; Clock:Double; var State,Age:Integer);
+begin State:=Route; Age:=0; end;
+function SpControlActor(const Client:string; UID:Int64; var Why:string):Boolean;
+begin Result:=(Client<>'') and (UID>0); Why:='operator'; end;
+procedure ShowMessageClient(const Client,Caption,MessageText:string);
+begin LastNotice:=MessageText; end;
+procedure AddMessage(Stamp:Double; Kind:Integer; const Msg:string; Ack,Sound:Boolean);
+begin LastLog:=Msg; end;
+function GetClientName:string;begin Result:=CurrentClient; end;
+function GetUserName:string;begin Result:=CurrentName; end;
+function GetUserID:Int64;begin Result:=CurrentID; end;
+function NewSink(const Name:string):TM_Variable;
+begin
+  Result:=TM_Variable.Create; Result.Address:=ProcessItemPrefix+Name;
+  Result.OPCServerName:=ProcessOPCServer; Result.ComputerName:=ProcessOPCHost;
+  Result.Outer:=True; Result.IsGoodQuality:=True; Result.DecimalMultiplier:=1.0;
+end;
+@@RESET@@
+@@CLICKS@@
+procedure Check(Condition:Boolean; const What:string);
+begin if not Condition then raise Exception.Create(What); end;
+procedure State(Phase,Owner,Drive,Ticket,Prior,Reason:Integer);
+begin
+  P('ResetPhase',Phase);P('ResetSource',Owner);P('ResetDrive',Drive);
+  P('ResetTicket',Ticket);P('ResetInitialFault',Prior);P('ResetReason',Reason);
+end;
+var i:Integer; base: string;
+begin
+  {$ifdef windows}SetMultiByteConversionCodePage(65001);{$endif}
+  Data:=TStringList.Create; PrepareSink:=NewSink('ResetScadaPrepare'); ConfirmSink:=NewSink('ResetScadaConfirm');
+  CurrentClient:='A'; CurrentName:='Оператор A'; CurrentID:=3; Route:=1;
+  P('MapVersion',32);P('PlcSchemaVersion',27110);P('PlcAliveCounter',111);
+  P('ResetVersion',27429);P('FaultExportVersion',27428);
+  for i:=1 to 4 do begin
+    base:='Vfd'+IntToStr(i)+'Fault';P(base+'Sequence',11);P(base+'OwnFresh',1);P(base+'Confirmed',9);
+    State(0,0,0,i-1,0,0);OshResetObserve;
+    case i of 1:R3Reset1_OnClick;2:R3Reset2_OnClick;3:R3Reset3_OnClick;4:R3Reset4_OnClick; end;
+    Check((PrepareSink.Writes=i) and (PrepareSink.Last=i),'selection');
+    State(1,2,i,i,9,0);OshResetObserve;CurrentClient:='B';R3ResetConfirm_OnClick;
+    Check(ConfirmSink.Writes=i-1,'second client');CurrentClient:='A';R3ResetConfirm_OnClick;R3ResetConfirm_OnClick;
+    Check((ConfirmSink.Writes=i) and (ConfirmSink.Last=i),'confirmed once with PLC ticket');
+    State(5,2,i,i,9,0);OshResetObserve;Check(Pos(CurrentName,LastLog)>0,'terminal actor in journal');
+    Check(Pos('Сброс подтверждён',R3ResetStatus.Text)>0,'success display');
+  end;
+  State(0,0,0,4,0,0);OshResetObserve;R3Reset4_OnClick;State(1,2,4,5,9,0);OshResetObserve;
+  Route:=0;OshResetObserve;Route:=1;OshResetObserve;R3ResetConfirm_OnClick;Check(ConfirmSink.Writes=4,'no reconnect replay');
+  State(6,1,4,6,9,7);OshResetObserve;Check(Pos('не подтверждена',R3ResetStatus.Text)>0,'lost echo display');
+  State(9,2,4,7,0,14);OshResetObserve;Check(Pos('Доставка прежнего сброса не подтверждена',R3ResetStatus.Text)>0,'reconciliation wording');
+  P('Vfd4FaultOwnFresh',0);R3Reset4_OnClick;Check(PrepareSink.Writes=5,'stale quality blocks selection');
+  Writeln('PASS saved SCADA: five OnClick handlers, separate clients, single confirmation, reconnect, quality and event results');
+end.

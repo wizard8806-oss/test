@@ -158,7 +158,7 @@ def assemble(raw, part, rows, codes, bounds, edited, before):
         operations.append((*bounds[anchor], body))
     operations.sort(key=lambda op: (op[0], op[1]))
     delta = sum(len(b) - (z - a) for a, z, b in operations)
-    if delta <= 0 or delta % 2 or image[-delta:] != b'\xff' * delta or u16(image, 264) < delta // 2:
+    if delta % 2 or (delta > 0 and (image[-delta:] != b'\xff' * delta or u16(image, 264) < delta // 2)):
         raise ValueError('Insufficient native program capacity')
 
     def shifted(pc):
@@ -169,7 +169,11 @@ def assemble(raw, part, rows, codes, bounds, edited, before):
         if a < cursor:
             raise ValueError('Overlapping network edits')
         result.extend(image[cursor:a]); result.extend(b); cursor = z
-    result.extend(image[cursor:len(image) - delta])
+    result.extend(image[cursor:len(image) - max(delta, 0)])
+    if delta < 0:
+        result.extend(b'\xff' * -delta)
+    if len(result) != len(image):
+        raise ValueError('Native image length changed')
     struct.pack_into('<HH', result, 262, u16(image, 262) + delta // 2, u16(image, 264) - delta // 2)
     for at in (268, 270):
         struct.pack_into('<H', result, at, shifted(u16(image, at)))
