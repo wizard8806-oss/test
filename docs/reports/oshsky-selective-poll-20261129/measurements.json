@@ -1,0 +1,359 @@
+{
+  "task_base": "7e0ad027c43703e93c22d22e17ed53cf352dfb28",
+  "panel": "SK-102CE",
+  "native_skm": {
+    "bytes": 5694000,
+    "sha256": "2c3ccacc8dd6597fabd06cdf3bc3948a16cc5cc36d7157f32dd9cbf365f6f288"
+  },
+  "usb_r1b": {
+    "bytes": 401426,
+    "sha256": "fc1a42c714fd9c9bdca7f9ef5ad27607fd147c9249f93f43eca82033119a7fcd"
+  },
+  "physical_r3m_before": {
+    "sar_sha256": "e8e77dc13a238d7d2530aafe3a027a104ce44826ee6527afbb4b4acc96d14215",
+    "groups": {
+      "hisdata2": {
+        "samples": 120,
+        "panel_first": "2026-11-29 13:42:46",
+        "panel_last": "2026-11-29 13:44:45",
+        "intervals_seconds": {
+          "1": 119
+        },
+        "words": {
+          "R3610": {
+            "first": 27428,
+            "last": 27428,
+            "minimum": 27428,
+            "maximum": 27428,
+            "distinct": 1
+          },
+          "R3611": {
+            "first": 16518,
+            "last": 16636,
+            "minimum": 16518,
+            "maximum": 16636,
+            "distinct": 86
+          },
+          "R3612": {
+            "first": 0,
+            "last": 0,
+            "minimum": 0,
+            "maximum": 0,
+            "distinct": 1
+          },
+          "R3616": {
+            "first": 1,
+            "last": 1,
+            "minimum": 1,
+            "maximum": 1,
+            "distinct": 1
+          },
+          "R3624": {
+            "first": 13283,
+            "last": 13315,
+            "minimum": 13283,
+            "maximum": 13315,
+            "distinct": 33
+          }
+        }
+      }
+    }
+  },
+  "physical_r1b_main": {
+    "sar_sha256": "69190c0c521ddb0febe97c6b8ee23e6f31913d1ec9559f33b2624082df3f71fd",
+    "groups": {
+      "hisdata2": {
+        "samples": 120,
+        "panel_first": "2026-11-29 14:18:59",
+        "panel_last": "2026-11-29 14:20:58",
+        "intervals_seconds": {
+          "1": 119
+        },
+        "words": {
+          "R3610": {
+            "first": 27428,
+            "last": 27428,
+            "minimum": 27428,
+            "maximum": 27428,
+            "distinct": 1
+          },
+          "R3611": {
+            "first": 18689,
+            "last": 18807,
+            "minimum": 18689,
+            "maximum": 18807,
+            "distinct": 76
+          },
+          "R3612": {
+            "first": 0,
+            "last": 0,
+            "minimum": 0,
+            "maximum": 0,
+            "distinct": 1
+          },
+          "R3616": {
+            "first": 1,
+            "last": 1,
+            "minimum": 1,
+            "maximum": 1,
+            "distinct": 1
+          },
+          "R3624": {
+            "first": 13863,
+            "last": 13895,
+            "minimum": 13863,
+            "maximum": 13895,
+            "distinct": 33
+          }
+        }
+      },
+      "hisdata3": {
+        "samples": 120,
+        "panel_first": "2026-11-29 14:18:59",
+        "panel_last": "2026-11-29 14:20:58",
+        "intervals_seconds": {
+          "1": 119
+        },
+        "words": {
+          "channels_in_order": [
+            "R3780",
+            "R3781",
+            "R3782",
+            "R3783",
+            "R3784",
+            "R3785",
+            "R3786",
+            "R3787",
+            "R3788",
+            "R3789",
+            "R3790",
+            "R3791",
+            "R3792",
+            "R3793",
+            "R3794",
+            "R3795",
+            "R3796",
+            "R3797",
+            "R3798",
+            "R3799"
+          ],
+          "minimum_all_channels": 0,
+          "maximum_all_channels": 0,
+          "samples_per_channel": 120
+        },
+        "panel_words": {
+          "channels_in_order": [
+            "LW54521",
+            "LW54522",
+            "LW54523",
+            "LW54524",
+            "LW54525",
+            "LW54526",
+            "LW54500",
+            "LW54501",
+            "LW54505",
+            "LW60010"
+          ],
+          "minimum_all_channels": 0,
+          "maximum_all_channels": 0,
+          "samples_per_channel": 120
+        }
+      }
+    }
+  },
+  "opc90_before": {
+    "items": [
+      "MapVersion",
+      "PlcSchemaVersion",
+      "PlcAliveCounter",
+      "StationMode",
+      "PumpRunOutputMask",
+      "Vfd1FaultConfirmed",
+      "Vfd1FaultOwnFresh",
+      "Vfd1FaultSequence",
+      "Vfd1NativeState",
+      "Vfd1FreqRaw",
+      "Vfd1CurrentRaw",
+      "FaultExportHeartbeat",
+      "Vfd2FaultOwnFresh",
+      "Vfd3FaultOwnFresh",
+      "Vfd4FaultOwnFresh"
+    ],
+    "quality_for_every_item_and_sample": 192,
+    "samples": [
+      {
+        "time_pc": "2026-11-29T11:50:00.7495756+03:00",
+        "values": [
+          32,
+          27110,
+          16571,
+          0,
+          0,
+          0,
+          1,
+          13298,
+          3,
+          0,
+          0,
+          16572,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "time_pc": "2026-11-29T11:50:07.2546708+03:00",
+        "values": [
+          32,
+          27110,
+          16578,
+          0,
+          0,
+          0,
+          1,
+          13299,
+          3,
+          0,
+          0,
+          16579,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "time_pc": "2026-11-29T11:50:13.3533099+03:00",
+        "values": [
+          32,
+          27110,
+          16585,
+          0,
+          0,
+          0,
+          1,
+          13301,
+          3,
+          0,
+          0,
+          16586,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "native_project_format": "SKTOOL-V7.1.0.80",
+  "usb_r3m_before": {
+    "bytes": 391893,
+    "sha256": "29f5bbe5802721a7714438d500755ab59c123c8a6f5788d70306aa42eac1089b"
+  },
+  "usb_r3m_after": {
+    "bytes": 391893,
+    "sha256": "29f5bbe5802721a7714438d500755ab59c123c8a6f5788d70306aa42eac1089b"
+  },
+  "after_restore_r3m": {
+    "sar_sha256": "11d76b8a20f5e6b60a1183e70cdee6b7907a19a2432328392fb09ae2f359b361",
+    "group_sizes": {
+      "hisdata0": 34,
+      "hisdata1": 34,
+      "hisdata2": 120
+    },
+    "panel_start": "2026-11-29 14:32:42",
+    "panel_end": "2026-11-29 14:34:41",
+    "R3610": [
+      "27428",
+      "27428"
+    ],
+    "R3611": [
+      "19512",
+      "19631"
+    ],
+    "R3616": [
+      "1",
+      "1"
+    ]
+  },
+  "opc90_after": {
+    "items": [
+      "MapVersion",
+      "PlcSchemaVersion",
+      "PlcAliveCounter",
+      "StationMode",
+      "PumpRunOutputMask",
+      "Vfd1FaultConfirmed",
+      "Vfd1FaultOwnFresh",
+      "Vfd1FaultSequence",
+      "Vfd1NativeState",
+      "Vfd1FreqRaw",
+      "Vfd1CurrentRaw",
+      "FaultExportHeartbeat",
+      "Vfd2FaultOwnFresh",
+      "Vfd3FaultOwnFresh",
+      "Vfd4FaultOwnFresh"
+    ],
+    "quality_for_every_item_and_sample": 192,
+    "samples": [
+      {
+        "time_pc": "2026-11-29T12:38:05.5100120+03:00",
+        "values": [
+          32,
+          27110,
+          19457,
+          0,
+          0,
+          0,
+          1,
+          14069,
+          3,
+          0,
+          0,
+          19458,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "time_pc": "2026-11-29T12:38:11.7768754+03:00",
+        "values": [
+          32,
+          27110,
+          19465,
+          0,
+          0,
+          0,
+          1,
+          14071,
+          3,
+          0,
+          0,
+          19466,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "time_pc": "2026-11-29T12:38:17.7773160+03:00",
+        "values": [
+          32,
+          27110,
+          19471,
+          0,
+          0,
+          0,
+          1,
+          14072,
+          3,
+          0,
+          0,
+          19472,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  }
+}
