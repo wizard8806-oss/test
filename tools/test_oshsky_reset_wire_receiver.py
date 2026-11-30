@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 
 from build_cascade_r10 import bit, d, mov, r, w
-from build_oshsky_reset_wire_receiver import verify_instructions, verify_receiver
+from build_oshsky_reset_wire_receiver import receiver_networks, verify_instructions, verify_receiver
 from validate_drive_reset_r15 import Machine
 
 
@@ -18,7 +18,12 @@ class Receiver(Machine):
 
 
 def exercise(raw):
-    networks = verify_receiver(raw)
+    return exercise_networks(verify_receiver(raw))
+
+
+def exercise_networks(networks):
+    for _, code in networks:
+        verify_instructions(code)
     for unsafe in (bit("OUT", 1, "Y"), bit("SET", 1, "Y"), mov(d(3600), 1),
                    mov(r(2100), 1), mov(r(2200), 0), w(0xf31b, r(3800), r(3810)),
                    w(0xf31a), w(0xfd81, 10, 0x390+2*33)):
@@ -42,6 +47,10 @@ def exercise(raw):
         assert cpu.regs["R", 3780] == 27429 and cpu.regs["R", 3610] == 27428
         assert cpu.regs["R", 3835] == cpu.regs["R", 3836] == 0
         assert cpu.regs["R", 3781] == 0 and cpu.regs["R", 3611] > 1
+        alive = cpu.regs.get(("R", 2840), 0)
+        assert alive == cpu.regs["R", 3611], "SCADA ResetLive needs its PLC heartbeat"
+        scan(cpu, 20)
+        assert cpu.regs.get(("R", 2840), 0) != alive, "SCADA freshness requires progression"
         return cpu
 
     for target in range(1, 5):
@@ -90,10 +99,20 @@ def exercise(raw):
     assert [cpu.regs["R", n] for n in range(3781, 3785)] == [1, 1, 2, 1001]
     assert cpu.regs["R", 3795] == 1
     assert [cpu.regs["R", n] for n in (3831, 3833, 3835, 3837)] == [2, 3, 1, 1]
-    return "8 recipient/source combinations, boot, wrong owner, replay, movement, expiry, collision and 8 safety negatives passed"
+    return "Advancing PLC/fault heartbeats, 8 recipient/source combinations, boot, wrong owner, replay, movement, expiry, collision and 8 safety negatives passed"
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("project", type=Path)
-    print(exercise(parser.parse_args().project.read_bytes()))
+    parser.add_argument("project", type=Path, nargs="?")
+    parser.add_argument("--model", action="store_true", help="Execute public bytecode only, without verifying a saved native PDW")
+    args = parser.parse_args()
+    if args.model:
+        if args.project is not None:
+            parser.error("Choose --model or a saved native project, not both")
+        print("PUBLIC BYTECODE MODEL ONLY: no saved native file or physical channel verified")
+        print(exercise_networks(receiver_networks()))
+    elif args.project is not None:
+        print(exercise(args.project.read_bytes()))
+    else:
+        parser.error("Supply a saved native project or explicitly choose --model")

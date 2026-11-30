@@ -2,7 +2,9 @@
 
 The only complete transaction is reconciliation of a synthetic, already-clear
 drive. The r1 offer, ticket, owner checks and mailbox drain run on the PLC.
-There are no fieldbus workers, output coils or writes to retentive D registers.
+PLC and fault heartbeats share one synthetic clock so both operator interfaces
+can observe progression. There are no fieldbus workers, output coils or writes
+to retentive D registers.
 """
 import argparse
 import hashlib
@@ -19,7 +21,7 @@ from build_oshsky_selective_reset import ALL, COUNTER, INHIBIT, program
 R1_SHA256 = "021459eccf1987c7d1cc88928cbdfdc79ab7592bd817e00e34f0834b06c5ef8c"
 TRACE_WORDS = range(3831, 3839)  # Four last words, then four reception counts.
 BENCH_ID = 0x5442
-WRITABLE_R = {2329, 2554, 2893, *range(2500, 2504), *range(3610, 3628),
+WRITABLE_R = {2329, 2554, 2840, 2893, *range(2500, 2504), *range(3610, 3628),
               *range(3780, 3800), *range(3819, 3840)}
 WRITABLE_R.update(2800 + 8*pump + index for pump in range(4) for index in (0, 1, 3))
 WORD_DESTINATIONS = {r(n) for n in WRITABLE_R}
@@ -62,6 +64,7 @@ def receiver_networks():
     emit("TEST_ONLY_ONE_SECOND_CLOCK", bit("ORGN", 123, "T") + timer(123, 10))
     emit("TEST_ONLY_ADVANCE_CLOCK", bit("ORG", 123, "T") + add(r(3611), r(3611), r(2893)))
     emit("TEST_ONLY_POSITIVE_SEQUENCE", write(cmp("ORG", "=", r(3611), 0), 3611, 1))
+    emit("TEST_ONLY_PLC_HEARTBEAT", ALL + mov(r(2840), r(3611), False))
     for i in range(4):
         for n, value in ((3612+i, 0), (3616+i, 1), (2800+8*i, 3), (2801+8*i, 0),
                          (2803+8*i, 0), (2500+i, 0)):
