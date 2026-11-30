@@ -60,6 +60,36 @@ def variables(raw):
     return result
 
 
+RESET_BUTTONS = ("R3Reset1", "R3Reset2", "R3Reset3", "R3Reset4", "R3ResetConfirm")
+
+
+def with_reset_operator_access(raw):
+    """Apply the native per-object Operator ACL to the five existing click targets."""
+    inherited = struct.pack("<BI", 0, 0)
+    # Editor 2.6.15, Object rights / Custom / Operator (ID 0) / Read and write.
+    operator = struct.pack("<BIqB", 3, 1, 0, 0)
+    events = set()
+    for name in RESET_BUTTONS:
+        marker = struct.pack("<H", 4) + string(name)
+        if raw.count(marker) != 1:
+            raise ValueError(f"Expected one native text object named {name}")
+        offset = raw.index(marker) + len(marker) + 62
+        if raw.startswith(operator, offset):
+            width = len(operator)
+        elif raw.startswith(inherited, offset):
+            width = len(inherited)
+        else:
+            raise ValueError(f"Unrecognised access policy on {name}")
+        event_start = offset + width
+        unused, click = struct.unpack_from("<qq", raw, event_start)
+        if unused != -1 or click <= 0 or click in events:
+            raise ValueError(f"Unexpected native events on {name}")
+        events.add(click)
+        if width == len(inherited):
+            raw = raw[:offset] + operator + raw[event_start:]
+    return raw
+
+
 def screen(raw,ids):
     # PageR3Observation is the last page. Retain its twelve existing components,
     # eight navigation routes (including the enclosing station tab) and all click IDs.
@@ -86,7 +116,8 @@ def screen(raw,ids):
         if struct.unpack_from("<I",record,body+107)[0].to_bytes(4,"little") in raw:
             raise ValueError("New object identity already in use")
         records.append(record)
-    return raw[:at]+struct.pack("<I",12+len(records))+raw[at+4:]+b"".join(records)
+    result = raw[:at]+struct.pack("<I",12+len(records))+raw[at+4:]+b"".join(records)
+    return with_reset_operator_access(result)
 
 
 def scripts(raw):

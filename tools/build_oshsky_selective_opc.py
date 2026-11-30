@@ -1,4 +1,5 @@
 """Create a separate SCADA reset profile from the active, verified OPC90 file."""
+from copy import copy
 import hashlib
 import json
 import re
@@ -57,8 +58,15 @@ def build(source, output):
                         raise ValueError("Unexpected automatic script on reset endpoint")
                     extra.append('"tag":'+json.dumps(t, ensure_ascii=False))
                 data = (content[:pos]+","+",".join(extra)+content[pos:]).encode("cp1251")
+                # MasterOPC opens the descriptor with the same stem as the MBP.
+                item = copy(item)
+                item.filename = output.with_suffix(".mbc").name
                 found += 1
             dest.writestr(item, data)
+    with ZipFile(output) as archive:
+        descriptors = [n for n in archive.namelist() if n.lower().endswith(".mbc")]
+        if descriptors != [output.with_suffix(".mbc").name]:
+            raise ValueError("Native descriptor does not match the saved profile name")
     after = tags_at(output)
     if found!=1 or after.keys()!=old.keys() | TAGS.keys() or any(after[n]!=t for n,t in old.items()):
         raise ValueError("Unexpected change outside new reset endpoints")
