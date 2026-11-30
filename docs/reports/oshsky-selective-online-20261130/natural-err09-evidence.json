@@ -1,0 +1,113 @@
+{
+  "date": "2026-11-30",
+  "station": "Ошский",
+  "operatorObserved": {
+    "drive1": "Err09",
+    "physicalPanelR3m": "ПЧ1 показывает 9",
+    "descriptionReadByOperator": null
+  },
+  "productionPLC": [
+    {
+      "at": "2026-11-30T16:41:01.0870480+03:00",
+      "R2801": 9,
+      "R3612": 9,
+      "R3616": 1,
+      "R3624": 38,
+      "R2840": 45927,
+      "R2306": 0,
+      "WY0": 0
+    },
+    {
+      "at": "2026-11-30T16:41:04.9745726+03:00",
+      "R2801": 9,
+      "R3612": 9,
+      "R3616": 1,
+      "R3624": 39,
+      "R2840": 45931,
+      "R2306": 0,
+      "WY0": 0
+    },
+    {
+      "at": "2026-11-30T16:41:08.4139919+03:00",
+      "R2801": 9,
+      "R3612": 9,
+      "R3616": 1,
+      "R3624": 40,
+      "R2840": 45935,
+      "R2306": 0,
+      "WY0": 0
+    }
+  ],
+  "productionPanel": {
+    "SAR_SHA256": "4fbfc5d0e89f0967de84ee84b40cce10a0daa28bc5e366cd3a38743f4ea53d98",
+    "table": "hisdata2",
+    "rows": 120,
+    "firstPanelTime": "2026-11-30 18:36:50",
+    "lastPanelTime": "2026-11-30 18:39:25",
+    "marker": 27428,
+    "codeInAllRows": 9,
+    "ownQualityInAllRows": 1,
+    "firstOwnSeq": 70,
+    "lastOwnSeq": 112,
+    "firstHeartbeat": 46049,
+    "lastHeartbeat": 46205
+  },
+  "workingOPC90_DEVICE": [
+    {
+      "readAt": "2026-11-30T16:46:02.4531167+03:00",
+      "R2840": 46224,
+      "heartbeatSourceUtc": "2026-11-30T13:45:57.2640000Z",
+      "faultCode": 9,
+      "confirmedCode": 9,
+      "ownQuality": 1,
+      "ownSequence": 117,
+      "ownSourceUtc": "2026-11-30T13:45:58.1800000Z",
+      "OPCQuality": 192
+    },
+    {
+      "readAt": "2026-11-30T16:46:08.6911883+03:00",
+      "R2840": 46230,
+      "heartbeatSourceUtc": "2026-11-30T13:46:03.9920000Z",
+      "faultCode": 9,
+      "confirmedCode": 9,
+      "ownQuality": 1,
+      "ownSequence": 119,
+      "ownSourceUtc": "2026-11-30T13:46:05.1850000Z",
+      "OPCQuality": 192
+    }
+  ],
+  "clientR4c": {
+    "panel": "Станция",
+    "capturedAtMsk": "16:49:38",
+    "screen": "client-final-err09.png",
+    "ageSeconds": 2,
+    "vfd1Code": 9,
+    "hz": 0.0,
+    "A": 0.0,
+    "mode": "СТОП",
+    "runOutputs": 0,
+    "otherDrives": "Нет данных ПЧ"
+  },
+  "archive": {
+    "messageTimeMsk": "16:45:22.893",
+    "message": "ПЧ 1: получен код 9",
+    "R2840lastConfirmedHere": 46367,
+    "R2840timeMsk": "16:48:20.766",
+    "allRowsDuringFirstIsolatedFixture": 0,
+    "allRowsDuringSecondIsolatedFixture": 0
+  },
+  "physicalHmiR1cReceiver": {
+    "targetPump": 4,
+    "ticket": 1001,
+    "lastSelect": 4,
+    "lastConfirm": 1001,
+    "selectCount": 1,
+    "confirmCount": 1,
+    "remainingMailboxes": [
+      0,
+      0
+    ],
+    "testOutputWY0": 0,
+    "phase": 9
+  }
+}

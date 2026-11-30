@@ -8,6 +8,7 @@ from build_native_merge_r16 import GROUP, macro_mirrors
 from build_oshsky_sound_transfer import address, transfer_record
 from prepare_telemetry_hmi_r19 import replace_records
 from skm_alarm_catalog import validate_alarm_catalog
+from verify_oshsky_reset_hmi_words import native_transfer_list
 
 ROOT = Path(__file__).resolve().parents[1]
 BASES = {"3907c42a9f29bd341500e04fefa17a3f59b7457cfeb7ca1242629d67be318e67",
@@ -116,12 +117,9 @@ def build(source):
     # Keep the original single mute/BootAck transfer byte-for-byte.
     original=transfer_record()
     if raw.count(original)!=1:raise ValueError("Expected the single native R2553 action")
-    new_transfers=[]
-    for source_word,dest,trigger in ((54500,3790,2255),(54501,3791,2256)):
-        t=original[1:].replace(address("LW",54210),address("LW",source_word))
-        t=t.replace(address("R",2553),address("R",dest)).replace(address("LB",54210),address("LB",trigger))
-        new_transfers.append(t)
-    changes.append((raw.index(original),original,bytes([3])+original[1:]+b"".join(new_transfers)))
+    # Native Save As serializes the extended word counts separately. The
+    # subsequent prepare-observer step checks and repairs that saved table.
+    changes.append((raw.index(original), original, native_transfer_list()))
 
     def make(pg,name,uid,box,font,transform):
         _,obj,a,z,oldv=record(raw,pg,name)

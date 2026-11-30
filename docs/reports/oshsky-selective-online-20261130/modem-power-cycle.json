@@ -1,0 +1,136 @@
+{
+  "object": "Ошский",
+  "when": "2026-11-30",
+  "deviceSuffix": "8379",
+  "operatorStatement": "Модем выключил на минуту и включил",
+  "participants": "Рабочие PLC r3g, физическая HMI r3m, Gateway Main и MasterOPC90, Client r4c и отдельный служебный сборщик.",
+  "rtuTrace": {
+    "localTimeWindow": [
+      "17:03:40",
+      "17:07:00"
+    ],
+    "validatedCRCFrames": 542,
+    "readRequestsFC03": 273,
+    "readRepliesFC03": 269,
+    "writeRequests": 0,
+    "lastBefore": "2026-11-30 17:04:16.579",
+    "firstAfter": "2026-11-30 17:05:22.350",
+    "longestResponseGapSeconds": 65.771
+  },
+  "service": {
+    "lastHealthyBefore": {
+      "at": "2026-11-30T17:04:25.155+03:00",
+      "status": "OK",
+      "sequence": 60868,
+      "published": 1796047455,
+      "sampleEpoch": 1796047455,
+      "state": 0,
+      "signal": 17,
+      "network": 2,
+      "millivolts": 11782
+    },
+    "firstTimeout": {
+      "at": "2026-11-30T17:04:27.165+03:00",
+      "status": "MODEM_TIMEOUT_CMD123",
+      "sequence": 60869,
+      "published": 1796047467,
+      "sampleEpoch": 0,
+      "state": 2,
+      "signal": -1,
+      "network": -1,
+      "millivolts": -1
+    },
+    "firstHealthyAfter": {
+      "at": "2026-11-30T17:05:38.354+03:00",
+      "status": "OK",
+      "sequence": 60871,
+      "published": 1796047537,
+      "sampleEpoch": 1796047536,
+      "state": 0,
+      "signal": 15,
+      "network": 2,
+      "millivolts": 11761
+    },
+    "latestSampleInObservation": {
+      "at": "2026-11-30T17:09:10.539+03:00",
+      "status": "OK",
+      "sequence": 60896,
+      "published": 1796047748,
+      "sampleEpoch": 1796047747,
+      "state": 0,
+      "signal": 16,
+      "network": 2,
+      "millivolts": 11748
+    },
+    "transitions": [
+      {
+        "at": "2026-11-30T16:59:46.267+03:00",
+        "status": "OK"
+      },
+      {
+        "at": "2026-11-30T17:04:27.165+03:00",
+        "status": "MODEM_TIMEOUT_CMD123"
+      },
+      {
+        "at": "2026-11-30T17:05:05.773+03:00",
+        "status": "MODEM_TIMEOUT_CMD78"
+      },
+      {
+        "at": "2026-11-30T17:05:38.354+03:00",
+        "status": "OK"
+      },
+      {
+        "at": "2026-11-30T17:07:25.355+03:00",
+        "status": "MODEM_TIMEOUT_CMD123"
+      },
+      {
+        "at": "2026-11-30T17:07:55.574+03:00",
+        "status": "OK"
+      }
+    ]
+  },
+  "opcDEVICE": [
+    {
+      "readMsk": "2026-11-30T17:06:40.8304796+03:00",
+      "sourceUtc": "2026-11-30T14:06:33.6750000Z",
+      "R2840": 47461,
+      "faultCode": 9,
+      "qualityP1": 1,
+      "sequenceP1": 448,
+      "maskRUN": 0,
+      "OPCQuality": 192
+    },
+    {
+      "readMsk": "2026-11-30T17:06:47.0927036+03:00",
+      "sourceUtc": "2026-11-30T14:06:40.4920000Z",
+      "R2840": 47468,
+      "faultCode": 9,
+      "qualityP1": 1,
+      "sequenceP1": 450,
+      "maskRUN": 0,
+      "OPCQuality": 192
+    }
+  ],
+  "clientMsk": {
+    "loss": "17:04:23",
+    "recovery": "17:05:42",
+    "intervalSeconds": 79,
+    "firstScreenshot": "client-modem-missing.png",
+    "recoveredScreenshot": "client-modem-recovered.png",
+    "recoveredCodeP1": 9,
+    "recoveredAgeSeconds": 6
+  },
+  "sqlRawTrend12": {
+    "lastBeforeGap": [
+      "2026-11-30 17:04:22.756",
+      47323
+    ],
+    "firstAfterGap": [
+      "2026-11-30 17:05:26.559",
+      47394
+    ],
+    "seconds": 63.803,
+    "evidence": "Сырое значение 47323 в 17:04:22.756 повторяет предыдущую точку. Следующее сохранённое значение 47394."
+  },
+  "softwareRestartsDuringModemTest": 0
+}

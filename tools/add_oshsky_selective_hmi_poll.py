@@ -10,8 +10,9 @@ import re
 
 from build_native_merge_r16 import macro_mirrors
 from build_oshsky_selective_hmi import qs, word
-from build_oshsky_sound_transfer import address, transfer_record
+from build_oshsky_sound_transfer import address
 from prepare_telemetry_hmi_r19 import replace_records
+from verify_oshsky_reset_hmi_words import native_transfer_list, repair_saved_counts, verify as verify_reset_words
 
 
 PRESSURE = "Давление за 24 часа"
@@ -65,6 +66,7 @@ def prepare(raw):
     first_group(raw, 3)
     if raw.count(address("R", 3780)) != 1 or qs(RESET) in raw:
         raise ValueError("Expected saved r1a before adding its reset polling group")
+    raw = repair_saved_counts(raw)
     old, updated = observed_macro(raw)
     return replace_records(raw, [(m.start(), old, updated) for m in re.finditer(re.escape(old), raw)])
 
@@ -94,18 +96,13 @@ def verify(original, reopened):
         raise ValueError("Unexpected native channel order, type or extra channels")
     if qs(str(120*(20+2*len(REGISTERS)))) not in block:
         raise ValueError("Unexpected native sample storage size")
-    native = transfer_record()[1:]
-    records = [native]
-    for local, dest, trigger in ((54500,3790,2255), (54501,3791,2256)):
-        records.append(native.replace(address("LW",54210), address("LW",local))
-                       .replace(address("R",2553), address("R",dest))
-                       .replace(address("LB",54210), address("LB",trigger)))
-    transfers = bytes([3]) + b"".join(records)
+    transfers = native_transfer_list()
     if original.count(transfers) != 1 or reopened.count(transfers) != 1:
         raise ValueError("Mute/BootAck or a command transfer changed")
     _, expected = observed_macro(original)
     if tuple(macro_mirrors(reopened)) != (expected,expected):
         raise ValueError("Unexpected change in the saved panel macro")
+    verify_reset_words(reopened)
     return len(REGISTERS)
 
 
