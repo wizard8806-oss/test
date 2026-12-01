@@ -1,0 +1,36 @@
+{
+  "native": "C:\\Users\\user\\CodexProjects\\pump-station\\.worktrees\\station002-fault-reset-local-15\\_release_private\\Ошский_ПускСтоп_2026-12-01\\station_4p_oshsky_remote_control_r1b_native.pdw",
+  "size": 213590,
+  "sha256": "1c32fe767f3b5d322a66166ddf1f57119bb3b5b478ba740b2ec3dd9b8cfa1d6f",
+  "usedWords": 20180,
+  "freeWords": 43,
+  "F8": {
+    "errors": 0,
+    "warnings": 25,
+    "code": "W85",
+    "independentlyReopened": true,
+    "warningWritersUnchanged": [
+      330,
+      331,
+      1410,
+      1421,
+      1752,
+      1753,
+      1754,
+      1755,
+      1757,
+      1767,
+      1768
+    ]
+  },
+  "bytecodeTests": "PASS",
+  "loadedIntoCPU": false,
+  "cpuProgram": "TEST_ONLY receiver r2, bytecode exact match after readback",
+  "programBackup": "C:\\Users\\user\\AppData\\Local\\CodexBackups\\OshskySelectiveReset\\20261201_3bcbede\\actual_cpu_before_remote_commands.pdw",
+  "programBackupSHA256": "d476509c19b401ac41191013fbe9eb9056f6d2bd10db50a2da3396c55562a26e",
+  "fullBackup": "C:\\Users\\user\\AppData\\Local\\CodexBackups\\OshskySelectiveReset\\20261201_3bcbede\\actual_cpu_before_remote_commands.fsb",
+  "fullBackupSHA256": "161410fa388dd58e8cc3136115848516f1a1ff25fc63f958ce58396dd2b357f4",
+  "cpuModel": "FBs-32MC V4.89",
+  "serial": "Q5C147C00143",
+  "port": "COM28 9600 7E1 station 1"
+}

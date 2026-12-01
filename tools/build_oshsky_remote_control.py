@@ -1,0 +1,164 @@
+"""Build an offline Oshsky command candidate from the saved no-CL50 native file."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import struct
+
+from build_cascade_r10 import add, bit, cmp, d, mov, r, w
+from build_drive_reset_r15 import bit as contact, timer
+from build_oshsky_cascade_r3 import assemble, network_inventory
+
+SOURCE = "0e3ad77fcc6f8b2fb3f0ef2747d25d31f590fcee57346a7451e0ef68e6388a46"
+VERSION = 27431
+PREPARE, CONFIRM, MARKER, PHASE, COMMAND, TICKET, REASON, SOURCE_ID, HOLD, SNAP = range(3640, 3650)
+COUNTER, AUTO_HOLD = 3605, 3606
+MATCH = 1895
+START_BITS = tuple(range(1897, 1901))
+STOP_BITS = tuple(range(1901, 1905))
+CODES = (1, 2, 11, 12, 13, 14, 21, 22, 23, 24)
+ALL = w(0x4fe8)
+
+
+def program():
+    rows = []
+
+    def emit(label, code):
+        rows.append((f"65.CMD{len(rows)+1:03d} | {label}", code))
+
+    def actions(label, gate, *operations):
+        # Native TR0 branching shares the same gate for all parallel outputs.
+        for offset in range(0, len(operations), 6):
+            group = operations[offset:offset+6]
+            body = group[0]
+            if len(group) > 1:
+                body = w(0xc400, 0x8fea) + body + b"".join(w(0x6400) + op for op in group[1:])
+            emit(label + str(offset), gate + body)
+
+    def eq(mode, reg, value):
+        return cmp(mode, "=", r(reg), value)
+
+    def put(reg, value):
+        return mov(r(reg), value)
+
+    def copy(dst, src):
+        return mov(r(dst), r(src), False)
+
+    boot = bit("ORG", 1924)
+    actions("BOOT_VOLATILE", boot, *(put(reg, 0) for reg in range(PREPARE, SNAP + 1)),
+            *(bit("RST", relay) for relay in (*START_BITS, *STOP_BITS)))
+    emit("VERSION", ALL + put(MARKER, VERSION))
+    emit("PUBLISH_HOLD", ALL + mov(r(HOLD), d(AUTO_HOLD), False))
+    emit("PHASE_SNAPSHOT", ALL + copy(SNAP, PHASE))
+    for relay in START_BITS:
+        emit("CLEAR_START_PULSE", ALL + bit("RST", relay))
+    for index, relay in enumerate(STOP_BITS):
+        # A held local START cannot undo a simultaneous remote STOP next scan.
+        emit("RELEASE_STOP_AFTER_LOCAL_START_RELEASE", bit("ORGN", 380 + index) + bit("RST", relay))
+    emit("CONFIRM_TIMEOUT", eq("ORG", PHASE, 1) + timer(127, 300))
+    actions("EXPIRED", contact("ORG", 127, "T"), put(PHASE, 6), put(REASON, 4))
+    actions("AUTO_MODE_CHANGED", eq("ORG", PHASE, 1) + cmp("AND", "<", r(COMMAND), 3)
+            + bit("ANDN", 300), put(PHASE, 6), put(REASON, 2))
+    actions("MANUAL_MODE_CHANGED", eq("ORG", PHASE, 1) + cmp("AND", ">", r(COMMAND), 10)
+            + bit("ANDN", 301), put(PHASE, 6), put(REASON, 2))
+    # Only IDLE/terminal accepts a new request. A matching STOP may replace START.
+    idle = cmp("ORG", "<>", r(PHASE), 1)
+    # Keep OR expressions as separately checked networks instead of nested TRs.
+    # M1905 is a scan-local gate, never an external command or a hardware output.
+    emit("NEW_REQUEST_IDLE", idle + bit("OUT", 1905))
+    emit("NEW_REQUEST_AUTO_STOP", eq("ORG", PREPARE, 2) + bit("SET", 1905))
+    for index in range(4):
+        emit("NEW_REQUEST_MATCHING_STOP", eq("ORG", PREPARE, 21 + index)
+             + eq("AND", COMMAND, 11 + index) + bit("SET", 1905))
+    incoming = bit("ORG", 1905) + cmp("AND", "<>", r(PREPARE), 0) + bit("ANDN", 1924)
+    actions("PREPARE_DEFAULT_REJECTION", incoming, put(PHASE, 6), put(REASON, 1))
+    valid = eq("ORG", PREPARE, CODES[0])
+    for code in CODES[1:]:
+        valid += eq("OR", PREPARE, code)
+    emit("VALID_COMMAND", valid + bit("OUT", 1906))
+    condition = incoming + bit("AND", 1906) + cmp("AND", "<>", d(COUNTER), 65535)
+    emit("PREPARE_GRANT", condition + bit("OUT", 1907))
+    emit("NEXT_TICKET", bit("ORG", 1907) + add(d(COUNTER), d(COUNTER), r(2893)))
+    actions("PREPARE_ACCEPT", bit("ORG", 1907),
+            copy(COMMAND, PREPARE), mov(r(TICKET), d(COUNTER), False),
+            put(SOURCE_ID, 2), put(REASON, 0), put(PHASE, 1))
+    emit("MATCHED_CONFIRM", eq("ORG", PHASE, 1) + cmp("AND", "<>", r(CONFIRM), 0)
+         + cmp("AND", "=", r(CONFIRM), r(TICKET), False) + bit("ANDN", 1924)
+         + bit("OUT", MATCH))
+    actions("CONFIRM_DEFAULT_REJECTION", bit("ORG", MATCH), put(PHASE, 6), put(REASON, 3))
+
+    def accepted(label, gate, *operations):
+        actions(label, bit("ORG", MATCH) + gate, *operations, put(PHASE, 5), put(REASON, 0))
+
+    accepted("AUTO_START", eq("AND", COMMAND, 1) + bit("AND", 300)
+             + bit("AND", 210) + bit("AND", 102) + bit("AND", 330), mov(d(AUTO_HOLD), 0))
+    accepted("AUTO_STOP", eq("AND", COMMAND, 2) + bit("AND", 300), mov(d(AUTO_HOLD), 1),
+             bit("RST", 320), *(bit("RST", n) for n in (*range(1200, 1204), *range(1210, 1214))))
+    for index in range(4):
+        accepted("MANUAL_START", eq("AND", COMMAND, 11 + index) + bit("AND", 301)
+                 + bit("AND", 321) + bit("AND", 221) + bit("AND", 200 + index)
+                 + bit("ANDN", 384 + index) + cmp("AND", "=", d(3601 + index), 0),
+                 bit("SET", START_BITS[index]))
+        accepted("MANUAL_STOP", eq("AND", COMMAND, 21 + index) + bit("AND", 301),
+                 bit("SET", STOP_BITS[index]))
+    actions("CONSUME_MAILBOX", ALL, put(PREPARE, 0), put(CONFIRM, 0))
+    return rows
+
+
+def build(source):
+    raw = Path(source).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != SOURCE:
+        raise ValueError("Expected the reviewed native no-CL50 save")
+    part, rows, codes, bounds = network_inventory(raw)
+    words = struct.unpack(f">{(len(part['image'])-512)//2}H", part["image"][512:])
+    allocated = {r(n) for n in range(PREPARE, SNAP + 1)} | {d(COUNTER), d(AUTO_HOLD)}
+    if not 0 <= PREPARE <= SNAP <= 3839:
+        raise ValueError("Commands require general-purpose R registers")
+    if allocated & set(words):
+        raise ValueError("Command register allocation is occupied")
+    for body in codes.values():
+        instructions = struct.unpack(f">{len(body)//2}H", body)
+        for index, opcode in enumerate(instructions[:-3]):
+            if opcode == 0xf4ce:
+                destination, count = instructions[index + 2:index + 4]
+                if any(destination <= address <= destination + 2 * count for address in allocated):
+                    raise ValueError("Existing block transfer writes command storage")
+    for relay in (MATCH, *START_BITS, *STOP_BITS, 1905, 1906, 1907):
+        if any(word & 4095 == 0x810 + relay and word >> 12 in range(13) for word in words):
+            raise ValueError(f"Command relay M{relay} is occupied")
+    if 0x390 + 2 * 127 in words:
+        raise ValueError("Command timeout timer is occupied")
+    keys = {key.split(" | ")[0]: key for key in codes}
+    edits = {}
+    auto = keys["30.05"]
+    assert codes[auto].endswith(bit("OUT", 320))
+    edits[auto] = codes[auto][:-2] + cmp("AND", "=", d(AUTO_HOLD), 0) + codes[auto][-2:]
+    for index in range(4):
+        start = keys[f"70.{10+index}"]
+        stop = keys[f"70.{21+index}"]
+        assert codes[start].startswith(bit("ORG", 380 + index))
+        assert codes[stop] == bit("ORG", 384 + index) + bit("RST", 360 + index)
+        edits[start] = (bit("ORG", 380 + index) + bit("OR", START_BITS[index])
+                        + codes[start][2:-2] + bit("ANDN", STOP_BITS[index]) + codes[start][-2:])
+        edits[stop] = bit("ORG", 384 + index) + bit("OR", STOP_BITS[index]) + codes[stop][2:]
+    output, added, delta, free = assemble(raw, part, rows, codes, bounds, edits,
+                                         {keys["70.10"]: program()})
+    return output, {"sourceSHA256": SOURCE, "candidateSHA256": hashlib.sha256(output).hexdigest(),
+                    "addedWords": delta // 2, "freeWords": free // 2,
+                    "marker": VERSION, "commandRange": [PREPARE, SNAP],
+                    "retainedWords": [COUNTER, AUTO_HOLD], "addedNetworks": len(added),
+                    "hardwareObserved": False, "nativeF8Observed": False}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("report", type=Path)
+    args = parser.parse_args()
+    if any(path.exists() for path in (args.output, args.report)):
+        parser.error("New output and report required")
+    output, report = build(args.source)
+    args.output.write_bytes(output)
+    args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
+    print(report)
