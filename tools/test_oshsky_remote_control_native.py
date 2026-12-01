@@ -5,7 +5,7 @@ from pathlib import Path
 from build_oshsky_cascade_r3 import network_inventory
 from build_oshsky_remote_control import (
     PREPARE, CONFIRM, MARKER, PHASE, COMMAND, TICKET, REASON, SOURCE_ID,
-    COUNTER, AUTO_HOLD, VERSION,
+    COUNTER, AUTO_HOLD, VERSION, ALIVE,
 )
 from validate_drive_reset_r15 import Machine
 
@@ -57,6 +57,12 @@ def check(path):
         scan(cpu)
         assert cpu.regs["R", CONFIRM] == 0
         return cpu.regs["R", PHASE]
+
+    cpu = station()
+    for heart in (100, 101, 65535, 0):
+        cpu.regs["R", 2840] = heart
+        scan(cpu)
+        assert cpu.regs["R", ALIVE] == heart
 
     for index in range(4):
         cpu = station()

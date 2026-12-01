@@ -1,0 +1,25 @@
+{
+  "profile": "107 native after startup confirmation",
+  "samples": 120,
+  "good": 120,
+  "heartbeatReads": 11,
+  "intervalsSeconds": [
+    6.288000106811523,
+    6.197999954223633,
+    6.120999813079834,
+    6.264000177383423,
+    6.128000020980835,
+    6.25,
+    6.171999931335449,
+    6.20199990272522,
+    6.169000148773193,
+    6.11899995803833
+  ],
+  "medianSeconds": 6.184999942779541,
+  "maxSeconds": 6.288000106811523,
+  "CPU": "unchanged r4 TEST_ONLY",
+  "heartbeatFirstLast": [
+    5089,
+    5151
+  ]
+}

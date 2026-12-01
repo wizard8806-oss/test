@@ -17,7 +17,7 @@ from patch_oshsky_scada_radio_reader import pack, parse_scripts
 ROOT = Path(__file__).resolve().parents[1]
 TAGS = dict(zip(("RemotePrepare", "RemoteConfirm", "RemoteVersion", "RemotePhase",
                 "RemoteAction", "RemoteTicket", "RemoteReason", "RemoteSource",
-                "RemoteAutoHold", "RemoteResetSnapshot"), range(3640, 3650)))
+                "RemoteAliveCounter", "RemoteResetSnapshot"), range(3640, 3650)))
 WRITABLE = {"RemotePrepare", "RemoteConfirm"}
 SOURCE = {
     "Project.spr": "4555f20a840001f4b487bc08189c630ce9ea9ba9f8893fad201d937207b3ed99",
@@ -120,7 +120,7 @@ def screen(raw, events):
             text(f"Remote{'Stop' if stop else 'Start'}{i}", "Стоп" if stop else "Пуск",
                  (x+16+int(stop)*210, 679, 196, 64), 1.1, 0x172B37,
                  0xF18C89 if stop else 0x81D5A4)
-    text("RemoteStatus", "Нет свежего контракта ПЛК 27431", (54, 829, 1812, 100), .95)
+    text("RemoteStatus", "Нет свежего контракта ПЛК 27432", (54, 829, 1812, 100), .95)
     text("RemoteConfirmButton", "Подтвердить заявку", (1390, 985, 476, 62), bg=0x245166, fg=0x8ED8FF)
     page = builder.page("PageRemoteControl", "Пуск / Стоп", next_id, records)
     page = with_reset_operator_access(page, [b[0] for b in BUTTONS]+["RemoteConfirmButton"])

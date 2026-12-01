@@ -1,0 +1,9 @@
+{
+  "savedHMI": "C:\\Users\\user\\CodexProjects\\pump-station\\.worktrees\\station002-fault-reset-local-15\\_release_private\\Ошский_ПускСтоп_2026-12-01\\pump_station_4p_oshsky_remote_control_r1e_native.skm",
+  "sha256": "bbf4a11d27172a80207502d9732051483c97fc6ecc12a99a25cf4a7fca44f150",
+  "test": "matching retained marker, frozen service heartbeat, moving common heartbeat",
+  "observed": "status_with_frozen_service_and_moving_old_PLC=2",
+  "exit": 1,
+  "expectedStatus": 0,
+  "physicalHardware": false
+}

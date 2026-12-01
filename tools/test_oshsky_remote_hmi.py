@@ -31,11 +31,11 @@ static unsigned short InfoBCD(unsigned short x) { return ((x >> 4) & 15)*10+(x &
 int main(void) {
     OshRemoteContract(0); assert(LocalWord[54800]==0);
     LocalBit[60107]=1; MapVersion=32; OshContract[0]=27110;
-    CascadeBlock[0]=27402; CascadeBlock[5]=1;
+    CascadeBlock[0]=27402; CascadeBlock[5]=1; OshRemoteStatus[8]=1;
     LocalWord[60000]=0x58;
     OshRemoteContract(0); assert(LocalWord[54800]==0);
-    CascadeBlock[5]=2; OshRemoteContract(0); assert(LocalWord[54800]==1);
-    OshRemoteStatus[2]=27431; OshRemoteStatus[3]=0;
+    CascadeBlock[5]=2; OshRemoteStatus[8]=2; OshRemoteContract(0); assert(LocalWord[54800]==1);
+    OshRemoteStatus[2]=27432; OshRemoteStatus[3]=0;
     OshRemoteContract(0); assert(LocalWord[54800]==2);
     OshRemoteStatus[3]=1; OshRemoteContract(0); assert(LocalWord[54800]==3);
     OshRemoteStatus[3]=5; OshRemoteContract(0); assert(LocalWord[54800]==4);
@@ -45,10 +45,18 @@ int main(void) {
     LocalWord[60000]=0x59; OshRemoteContract(0); assert(LocalWord[54800]==2);
     LocalWord[60000]=0; OshRemoteContract(0); assert(LocalWord[54800]==2);
     LocalWord[60000]=1; OshRemoteContract(0); assert(LocalWord[54800]==0);
-    CascadeBlock[5]=3; OshRemoteContract(0); assert(LocalWord[54800]==2);
+    CascadeBlock[5]=3; OshRemoteStatus[8]=3; OshRemoteContract(0); assert(LocalWord[54800]==2);
     LocalBit[60107]=0; OshRemoteContract(0); assert(LocalWord[54800]==0);
     LocalBit[60107]=1; OshRemoteContract(0); assert(LocalWord[54800]==0);
-    CascadeBlock[5]=4; OshRemoteContract(0); assert(LocalWord[54800]==2);
+    CascadeBlock[5]=4; OshRemoteStatus[8]=4; OshRemoteContract(0); assert(LocalWord[54800]==2);
+    /* A retained matching version must not borrow an old PLC's common clock. */
+    for (unsigned int second=2;second<=5;second++) {
+        LocalWord[60000]=(unsigned short)second;
+        CascadeBlock[5]++;
+        OshRemoteContract(0);
+    }
+    assert(LocalWord[54800]==0);
+    OshRemoteStatus[8]++; OshRemoteContract(0); assert(LocalWord[54800]==2);
     MapVersion=31; OshRemoteContract(0); assert(LocalWord[54800]==0);
     MapVersion=32; OshContract[0]=0;
     OshRemoteContract(0); assert(LocalWord[54800]==0);

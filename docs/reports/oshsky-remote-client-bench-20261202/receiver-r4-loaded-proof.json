@@ -1,0 +1,16 @@
+{
+  "path": "C:\\Users\\user\\AppData\\Local\\CodexBackups\\OshskySelectiveReset\\20261201_3bcbede\\oshsky_remote_receiver_r4_TEST_ONLY_native.pdw",
+  "bytes": 117103,
+  "sha256": "4543bc9ffef0f9ef08f37e85e6d2b4da5c9e88e9e35fef9db64fec83aed63a76",
+  "F8errors": 0,
+  "F8warnings": 25,
+  "independentReopenPID": 7660,
+  "wholeSavedBytecodeTests": "PASS",
+  "Y_D_fieldbus_instructions": 0,
+  "downloaded": true,
+  "nativeCPUStatus": "Stopped / Syntax OK before receiver execution",
+  "nativeUsedWords": 2510,
+  "nativeFreeWords": 17713,
+  "tableWrite": false,
+  "verifiedGit": "0fb45fa62baa74bff525457c89027c71fbf1f08c"
+}

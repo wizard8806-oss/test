@@ -11,8 +11,8 @@ from build_oshsky_cascade_r3 import assemble, network_inventory
 from build_oshsky_without_cl50 import remove_reviewed_networks
 
 SOURCE = "0e3ad77fcc6f8b2fb3f0ef2747d25d31f590fcee57346a7451e0ef68e6388a46"
-VERSION = 27431
-PREPARE, CONFIRM, MARKER, PHASE, COMMAND, TICKET, REASON, SOURCE_ID, HOLD, SNAP = range(3640, 3650)
+VERSION = 27432
+PREPARE, CONFIRM, MARKER, PHASE, COMMAND, TICKET, REASON, SOURCE_ID, ALIVE, SNAP = range(3640, 3650)
 COUNTER, AUTO_HOLD = 3605, 3606
 MATCH = 1895
 START_BITS = tuple(range(1897, 1901))
@@ -60,15 +60,15 @@ def program():
         return mov(r(dst), r(src), False)
 
     boot = bit("ORG", 1924)
-    # MARKER/HOLD are assigned unconditionally below. START pulses are also
+    # MARKER/ALIVE are assigned unconditionally below. START pulses are also
     # cleared on every scan before command evaluation. SNAP is initialised by
     # every accepted PREPARE before the next pending-state check. Do not duplicate
     # these writes in the boot branch.
     actions("BOOT_VOLATILE", boot,
-            *(put(reg, 0) for reg in range(PREPARE, SNAP + 1) if reg not in (MARKER, HOLD, SNAP)),
+            *(put(reg, 0) for reg in range(PREPARE, SNAP + 1) if reg not in (MARKER, ALIVE, SNAP)),
             *(bit("RST", relay) for relay in STOP_BITS))
     emit("VERSION", ALL + put(MARKER, VERSION))
-    emit("PUBLISH_HOLD", ALL + mov(r(HOLD), d(AUTO_HOLD), False))
+    emit("PUBLISH_SERVICE_HEARTBEAT", ALL + mov(r(ALIVE), r(2840), False))
     for relay in START_BITS:
         emit("CLEAR_START_PULSE", ALL + bit("RST", relay))
     for index, relay in enumerate(STOP_BITS):

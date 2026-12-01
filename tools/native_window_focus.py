@@ -1,7 +1,7 @@
 """Activate a verified native window without attaching GUI input queues.
 
 An enabled visible window may reject SetForegroundWindow while the desktop is
-active. A single real click in its own verified title area then establishes
+active. A single real click in its own verified inert activation area establishes
 focus. Never click another process or a modal window covering the target.
 """
 import ctypes as c
@@ -50,18 +50,35 @@ def focus_window(pid, hwnd):
     height = rect.bottom-rect.top
     if width < 120 or height < 50:
         raise RuntimeError("Target has no verified safe title area")
-    point = w.POINT(rect.left+width//2, rect.top+15)
+    kind = c.create_unicode_buffer(128)
+    title = c.create_unicode_buffer(256)
+    u.GetClassNameW.argtypes = [w.HWND, w.LPWSTR, c.c_int]
+    u.GetWindowTextW.argtypes = [w.HWND, w.LPWSTR, c.c_int]
+    u.GetClassNameW(hwnd, kind, len(kind))
+    u.GetWindowTextW(hwnd, title, len(title))
+    if kind.value == "ZenGL":
+        # These applications draw interactive controls in their title region.
+        # Editor's project title opens Rename; Client's top strip changes pages.
+        # Use only the blank toolbar/status area verified in the native apps.
+        if title.value == "Simple-Editor 2" and width >= 1000:
+            point = w.POINT(rect.left+910, rect.top+62)
+        elif title.value.startswith("Simple-Scada") and "client" in title.value.lower():
+            point = w.POINT(rect.left+width//2, rect.bottom-16)
+        else:
+            raise RuntimeError("No reviewed inert activation area for this ZenGL window")
+    else:
+        point = w.POINT(rect.left+width//2, rect.top+15)
     hit = u.WindowFromPoint(point)
     if not hit or u.GetAncestor(hit, 2) != hwnd:
-        raise RuntimeError("Target title is covered; no click was sent")
+        raise RuntimeError("Target activation area is covered; no click was sent")
     owner = w.DWORD()
     u.GetWindowThreadProcessId(hit, c.byref(owner))
     if owner.value != pid:
-        raise RuntimeError("Title hit belongs to another process; no click was sent")
+        raise RuntimeError("Activation hit belongs to another process; no click was sent")
     u.SetCursorPos(point.x, point.y)
     u.mouse_event(2, 0, 0, 0, 0)
     time.sleep(.12)
     u.mouse_event(4, 0, 0, 0, 0)
     time.sleep(.3)
     if u.GetForegroundWindow() != hwnd:
-        raise RuntimeError(f"Verified title click did not activate PID {pid}/HWND {hwnd}")
+        raise RuntimeError(f"Verified activation click did not activate PID {pid}/HWND {hwnd}")

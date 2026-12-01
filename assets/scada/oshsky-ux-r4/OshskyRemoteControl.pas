@@ -4,6 +4,9 @@ var
   RemoteLastTicket, RemoteLastPhase, RemoteLastReason, RemoteActorTicket: Int64;
   RemoteDraftAt: Double;
   RemoteHadLink: Boolean;
+  RemoteAlivePrimed, RemoteAliveMoving: Boolean;
+  RemoteAlivePrevious: Int64;
+  RemoteAliveTick, RemoteAliveProgress: Double;
 
 function RemoteCodeValid(Code: Int64): Boolean;
 begin
@@ -43,6 +46,30 @@ begin
   AddMessage(Now,mkMessage,'Ошский. Управление. '+Text,False,False);
 end;
 
+function RemoteServiceFresh(Heart: Int64; SecondsNow: Double): Boolean;
+var Delta: Int64;
+begin
+  Result:=False;
+  if RemoteAlivePrimed and ((SecondsNow<RemoteAliveTick)
+    or (SecondsNow-RemoteAliveTick>10.0)) then
+  begin RemoteAlivePrimed:=False; RemoteAliveMoving:=False; end;
+  RemoteAliveTick:=SecondsNow;
+  if not RemoteAlivePrimed then
+  begin
+    RemoteAlivePrimed:=True; RemoteAliveMoving:=False;
+    RemoteAlivePrevious:=Heart; RemoteAliveProgress:=SecondsNow; Exit;
+  end;
+  if Heart<>RemoteAlivePrevious then
+  begin
+    Delta:=Heart-RemoteAlivePrevious;
+    if Delta<0 then Delta:=Delta+65536;
+    RemoteAlivePrevious:=Heart; RemoteAliveProgress:=SecondsNow;
+    RemoteAliveMoving:=(Delta<=60);
+  end;
+  if SecondsNow-RemoteAliveProgress>=15.0 then RemoteAliveMoving:=False;
+  Result:=RemoteAliveMoving;
+end;
+
 function RemoteLive(var Phase, Code, Ticket, Reason, Source: Int64): Boolean;
 var WordValue, Heart, Again: Int64; Route, Age: Integer;
 begin
@@ -52,7 +79,11 @@ begin
   if not ProcessWord('PlcAliveCounter',Heart) then Exit;
   RouteFreshStep(True,Heart,SpControlSeconds,Route,Age);
   if Route<>1 then Exit;
-  if not ProcessWord('RemoteVersion',WordValue) or (WordValue<>27431) then Exit;
+  if not ProcessWord('RemoteVersion',WordValue) or (WordValue<>27432) then
+    begin RemoteAlivePrimed:=False; RemoteAliveMoving:=False; Exit; end;
+  if not ProcessWord('RemoteAliveCounter',WordValue) then
+    begin RemoteAlivePrimed:=False; RemoteAliveMoving:=False; Exit; end;
+  if not RemoteServiceFresh(WordValue,SpControlSeconds) then Exit;
   if not ProcessWord('RemoteTicket',Ticket) then Exit;
   if not ProcessWord('RemotePhase',Phase) then Exit;
   if not ProcessWord('RemoteAction',Code) then Exit;
@@ -160,7 +191,7 @@ begin
   if not RemoteLive(Phase,Code,Ticket,Reason,Source) then
   begin
     RemoteForget; RemoteHadLink:=False;
-    RemoteStatus.Text:='Пуск / Стоп недоступен. Нет свежего контракта ПЛК 27431';
+    RemoteStatus.Text:='Пуск / Стоп недоступен. Нет свежего контракта ПЛК 27432';
     Exit;
   end;
   if not RemoteHadLink then RemoteForget;

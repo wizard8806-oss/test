@@ -1,0 +1,13 @@
+{
+  "path": "C:\\Users\\user\\AppData\\Local\\CodexBackups\\OshskySelectiveReset\\20261201_3bcbede\\oshsky_remote_receiver_r5_TEST_ONLY_native.pdw",
+  "bytes": 117116,
+  "sha256": "868f56ce961acfa3448a4296fbefc585a98b5ec23c9977571c840f383bb514e4",
+  "version": 27432,
+  "benchVersion": 21572,
+  "F8errors": 0,
+  "F8warnings": 25,
+  "independentReopenPID": 9788,
+  "savedWholeBytecodeTests": "PASS",
+  "noY_D_TX": true,
+  "downloaded": false
+}

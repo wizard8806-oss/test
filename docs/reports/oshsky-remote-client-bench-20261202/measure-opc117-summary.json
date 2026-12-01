@@ -1,0 +1,27 @@
+{
+  "profile": "117 native",
+  "path": "C:\\ProgramData\\InSAT\\MasterOPC Universal Modbus Server\\SERVERCFG\\oshsky_remote_control_117_native.mbp",
+  "sha256": "264ea947309fe7d4d82615675b44858956e5141a69d8419e4d441f62243b8375",
+  "samples": 120,
+  "good": 120,
+  "distinctHeartbeatReads": 10,
+  "intervalsSeconds": [
+    6.5909998416900635,
+    6.38100004196167,
+    6.421000003814697,
+    6.549999952316284,
+    6.789999961853027,
+    7.944000005722046,
+    6.574000120162964,
+    6.724999904632568,
+    6.368000030517578
+  ],
+  "medianSeconds": 6.574000120162964,
+  "maxSeconds": 7.944000005722046,
+  "heartbeatFirstLast": [
+    4262,
+    4323
+  ],
+  "CPU": "unchanged TEST_ONLY r4",
+  "ClientAndServerTestStopped": true
+}

@@ -25,7 +25,7 @@ static void OshRemoteContract(IN *p)
 {
     static unsigned short primed, moving, previous, lastSecond;
     unsigned short now=InfoBCD(LocalWord[60000]);
-    unsigned short hb=CascadeBlock[5];
+    unsigned short hb=OshRemoteStatus[8];
     unsigned short good=LocalBit[60107] && MapVersion==32u
         && OshContract[0]==27110u && CascadeBlock[0]==27402u && now<60u;
     if (!good) { primed=0; moving=0; }
@@ -34,7 +34,7 @@ static void OshRemoteContract(IN *p)
     else if ((now+60u-lastSecond)%60u>=3u) moving=0;
     LocalWord[54800]=0u;
     if (good && moving) {
-        if (OshRemoteStatus[2]!=27431u) LocalWord[54800]=1u;
+        if (OshRemoteStatus[2]!=27432u) LocalWord[54800]=1u;
         else if (OshRemoteStatus[3]==0u) LocalWord[54800]=2u;
         else if (OshRemoteStatus[3]==1u) LocalWord[54800]=3u;
         else if (OshRemoteStatus[3]==5u) LocalWord[54800]=4u;

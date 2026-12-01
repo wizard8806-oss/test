@@ -1,0 +1,16 @@
+{
+  "path": "C:\\Users\\user\\CodexProjects\\pump-station\\.worktrees\\station002-fault-reset-local-15\\_release_private\\Ошский_ПускСтоп_2026-12-01\\pump_station_4p_oshsky_remote_control_r1f_native.skm",
+  "bytes": 5637570,
+  "sha256": "1cd44582566411627aed6ad2bcd4bb6f799299b76b84768f10885f25b5b0f85a",
+  "version": 27432,
+  "independentReopenPID": 8044,
+  "ScriptCompileErrors": 0,
+  "ScriptCompileWarnings": 0,
+  "bothTargets": true,
+  "wholeCompile": "PASS",
+  "hostActualCStaleServiceTest": "PASS",
+  "Simulator": "PASS independent saved native, 1024x600, no PLC connection",
+  "physicalDownload": false,
+  "SimulatorPID": 11116,
+  "SimulatorHWND": 659716
+}

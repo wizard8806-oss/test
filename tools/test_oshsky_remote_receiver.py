@@ -72,6 +72,20 @@ def check(source, receiver):
         assert not cpu.bits.get(("M", 360+pump-1), False)
 
 
+    cpu = Machine()
+    scan(cpu, boot=True)
+    cpu.regs["R", 3611] = 10
+    scan(cpu)
+    assert cpu.regs["R", 3648] == cpu.regs["R", 2840] == 10
+    cpu.regs["R", 3773] = 10
+    cpu.regs["R", 3611] = 11
+    scan(cpu)
+    assert cpu.regs["R", 2840] == 11 and cpu.regs["R", 3648] == 10
+    cpu.regs["R", 3773] = 0
+    scan(cpu)
+    assert cpu.regs["R", 3648] == 11
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)

@@ -1,0 +1,12 @@
+{
+  "path": "C:\\Users\\user\\Documents\\Simple-Scada 2\\Projects\\oshsky_remote_control_r7_native",
+  "ProjectSHA256": "35647a517ca0db62b69ff19b994d325eeb40b44fe0b52e1adf136623c7774d82",
+  "programBytes": 758461,
+  "programSHA256": "a3f04cf82c348cac2c888f4e1e2b1aeab24deefb4a0c0a23aa19ea4b859fb80c",
+  "version": 27432,
+  "CompileAll": "PASS green",
+  "SaveAs": "PASS",
+  "reopen": "switched through saved r6 then reopened r7",
+  "originalPagesEventsRightsTrendsRegression": "PASS",
+  "productionActivated": false
+}

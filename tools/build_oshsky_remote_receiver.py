@@ -1,4 +1,4 @@
-"""Non-actuating TEST_ONLY receiver for the saved native r1g command service.
+"""Non-actuating TEST_ONLY receiver for the saved native r1h command service.
 
 No Y output, Modbus worker or D-register write is permitted. Its simulated
 physical mode/guard live at R3772/R3773. The retained production command words
@@ -17,8 +17,8 @@ from build_oshsky_reset_wire_receiver import (
     receiver_networks as reset_networks, assemble_receiver, WRITABLE_R,
 )
 
-SOURCE = "216a119d710c73bf6dc62440b5fe199cc3b35b32fb504fec2b6ebf5f0268becd"
-BENCH = 21571
+SOURCE = "22c83a91e69c62eabb1241504535318a2bda038f0e73c6520c4b0bacc8832796"
+BENCH = 21572
 ALWAYS = w(0x4fe8)
 REGISTERS = {*WRITABLE_R, *range(3640, 3650), *range(3760, 3769),
              *range(3770, 3774), 2300, 2306, 2508, 2509, *range(2504, 2508),
@@ -126,7 +126,11 @@ def networks(source):
         key = label.split(" | ")[0]
         if actual[keys[key]] != expected:
             raise ValueError("Saved native command service differs")
-        emit(label.split(" | ")[1], mapped(expected))
+        body = mapped(expected)
+        if label.split(" | ")[1] == "PUBLISH_SERVICE_HEARTBEAT":
+            # Freeze only this service clock while the common clock keeps moving.
+            body = cmp("ORG", "<>", r(3773), 10) + body[2:]
+        emit(label.split(" | ")[1], body)
     for key in (f"70.{i:02d}" for i in range(10, 26)):
         emit("NATIVE_"+key, mapped(actual[keys[key]]))
     for i in range(4):
@@ -137,7 +141,7 @@ def networks(source):
 
 def build(raw):
     if hashlib.sha256(raw).hexdigest() != SOURCE:
-        raise ValueError("Expected the independently reopened native r1g")
+        raise ValueError("Expected the independently reopened native r1h")
     nets = networks(raw)
     output = assemble_receiver(raw, nets, validate)
     part, rows, codes, _ = network_inventory(output)
