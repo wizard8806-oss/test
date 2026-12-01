@@ -138,14 +138,22 @@ def build(raw):
     for label, body in selected_service():
         if source[label.split(" | ")[0]] != body:
             raise ValueError("Saved r1 differs from its selected service network")
+    result = assemble_receiver(raw, receiver_networks(), verify_instructions)
+    verify_receiver(result)
+    return result
+
+
+def assemble_receiver(raw, nets, validate_instruction):
+    """Replace one saved main program with a caller-validated isolated receiver."""
+    part, _, _, _ = network_inventory(raw)
     image = bytearray(part["image"])
     old_end = u16(image, 270)
     if u16(image, 268) != old_end or image[old_end-2:old_end] != w(0xffff):
         raise ValueError("Unexpected r1 main program layout")
     pc = 512
     labels = bytearray()
-    for label, body in receiver_networks():
-        verify_instructions(body)
+    for label, body in nets:
+        validate_instruction(body)
         text = (label + "\r\n").encode("ascii")
         labels.extend(pack_record(0x1002, struct.pack("<HH", pc, len(text)) + text))
         image[pc:pc+len(body)] = body
@@ -170,9 +178,7 @@ def build(raw):
                 inserted = True
         else:
             output.extend(original)
-    result = bytes(output)
-    verify_receiver(result)
-    return result
+    return bytes(output)
 
 
 if __name__ == "__main__":

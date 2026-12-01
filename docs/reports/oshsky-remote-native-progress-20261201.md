@@ -1,3 +1,22 @@
+# 01.12.2026 — native r1g, реальный TEST_ONLY r3 и свежий OPC/GSM
+
+Продолжение проверенной базы bf92af9, HOME-PC\user. Отдельный PLC r1g: 214623 байта, SHA256 `216a119d710c73bf6dc62440b5fe199cc3b35b32fb504fec2b6ebf5f0268becd`; штатный Save As, независимое открытие, F8 **0 ошибок/25 прежних W85**, занято20219/свободно4WORD. Добавлена отмена ожидающего дистанционного Пуска после общего ручного Стоп M311, в том числе после отпускания. Удалено только лишнее boot-обнуление снимка нового сервиса: перед следующим pending-check он задаётся при каждой принятой заявке. Тесты сохранённого байткода PASS; production r1g **не загружена**.
+
+Фактический CPU FBs-32MC V4.89/Q5C147C00143, Port0/COM28/9600/7E1/station1: после all8-backup r2 загружен отдельный **TEST_ONLY r3**, SHA256 `bb608ed39b2f2b1e2598db5329bf27fb85436f2048a7239b29919648f3f821f2`. Запись данных таблиц отклонена. Native CPU Status: Stopped/SyntaxOK/2502WORD, затем запущен только изолированный приёмник. В образе отсутствуют Y, записи D и передачи ПЧ. Два прямых чтения20:49:43.999/20:49:47.265МСК: версия27431, Bench21571, heartbeat178→180, WY0=0, D3605=D3606=0, счётчики команд0. Это не проверка production под нагрузкой и не силовой RUN AC590.
+
+MasterOPC PID4076 штатно остановлен/открыт/сохранён/возобновлён в отдельном native-профиле128TEST_ONLY; исходный107 сохранён. Все исходные107тегов и остальные параметры совпали. В Gateway обнаружен stale-client50008 без живого клиента; при отсутствии других Main-клиентов штатно остановлена/возвращена **сессия Main7058 целиком**, тот же PID13800, конфигурация сохранена. Независимый ServiceDiag9336 collector PID6816 не останавливался. Затем единственный MasterOPC восстановил TCP50008. Read-only OPC Cache:22:16:05.370/22:16:12.741МСК, heartbeat5356→5363, карта32/schema27110/version27431/Bench21571, все GOOD192/error0. Это свежие реальные данные стендового приёмника через GSM; Client-команды ещё не проверены. Цикл128 около7.3с против прежних5.2–5.6с107 требует сравнения при одинаковом CPU; окончательная оценка задержки открыта.
+
+Отдельная SCADA `C:\Users\user\Documents\Simple-Scada 2\Projects\z_oshsky_remote_r6_native_TEST_ONLY`: native Compile All/Save As, изолированная БД oshskyjointbenchnov, дополнительная проверка BenchVersion=21571; program.exs SHA256 `214f13f8ffccca5e04d8ab7dd0fc80087d7eeb42c8920cb9787914c4ca921e2c`. Пока не активирована; старый TEST_ONLY проект штатно остановлен. Рабочий архив до тестов имеет прежний fingerprint `12aadc271f8927adfd8894ee8b9b2eddb3e5af23140e303479e8ebc370c0ae45`.
+
+Подготовлен и независимо открыт/F8 проверен **receiver r4**,117103байта,SHA256 `4543bc9ffef0f9ef08f37e85e6d2b4da5c9e88e9e35fef9db64fec83aed63a76`,0/25; включает r1g и локальные guards0..9, полный VM PASS, пока не загружен. Следом: r4 без записи таблиц, настоящий Client10команд/подтверждение/отказы/свежесть, повторный hash архива, saved production и физическая HMI. HMI r1e, SCADA r6 production и выездной комплект сохранены без загрузки/замены. Пользовательские PID7228/11472 не тронуты; свои промежуточные окна закрываются после сохранения. Подробные пути/доказательства в отчёте.
+
+
+PLC r1g: `C:\Users\user\CodexProjects\pump-station\.worktrees\station002-fault-reset-local-15\_release_private\Ошский_ПускСтоп_2026-12-01\station_4p_oshsky_remote_control_r1g_native.pdw`
+
+Receiver r4: `C:\Users\user\AppData\Local\CodexBackups\OshskySelectiveReset\20261201_3bcbede\oshsky_remote_receiver_r4_TEST_ONLY_native.pdw`
+
+[Native r1g](oshsky-remote-native-progress-20261201/r1g-native-proof.json) · [F8 r1g](oshsky-remote-native-progress-20261201/remote-r1g-reopened-f8.png) · [F8 receiver r4](oshsky-remote-native-progress-20261201/remote-receiver-r4-reopened-f8.png) · [Прямые живые чтения](oshsky-remote-native-progress-20261201/remote-receiver-first-live.json) · [OPC/GSM живые чтения](oshsky-remote-native-progress-20261201/remote-opc-first-live.json)
+
 # 01.12.2026, продолжение — native PLC r1f, SCADA r6 и HMI r1e
 
 После первоначальной публикации r1b работа продолжена. Проверенная Git-база — 661c124; промежуточный отчёт r1b опубликован в 35f3632. Этот раздел описывает следующий локальный результат HOME-PC. Новые программы пока **не загружены** в CPU и физическую панель; r6 не активирована на Server.

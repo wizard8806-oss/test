@@ -150,6 +150,16 @@ def check(path):
         scan(cpu)
         cpu.bits["M", relay] = True
         assert confirm(cpu, ticket) == 6
+    for index in range(4):
+        cpu = station()
+        ticket = prepare(cpu, 11 + index)
+        # The legacy common manual STOP must cancel a pending remote START
+        # even when the operator releases it before confirmation.
+        cpu.bits["M", 311] = True
+        scan(cpu)
+        cpu.bits["M", 311] = False
+        assert confirm(cpu, ticket) == 6
+        assert not cpu.bits.get(("M", 360 + index), False)
     cpu = station()
     cpu.regs["D", COUNTER] = 65534
     assert prepare(cpu, 11) == 65535

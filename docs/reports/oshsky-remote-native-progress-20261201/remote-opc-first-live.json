@@ -1,0 +1,138 @@
+[
+    {
+        "at":  "2026-12-01T22:16:05.3706415+03:00",
+        "samples":  [
+                        {
+                            "item":  "codex.Device1.MapVersion",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:15:58.3640000Z",
+                            "quality":  192,
+                            "value":  32
+                        },
+                        {
+                            "item":  "codex.Device1.PlcSchemaVersion",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:15:57.4900000Z",
+                            "quality":  192,
+                            "value":  27110
+                        },
+                        {
+                            "item":  "codex.Device1.PlcAliveCounter",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:15:59.2860000Z",
+                            "quality":  192,
+                            "value":  5356
+                        },
+                        {
+                            "item":  "codex.Device1.RemoteVersion",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:00.5150000Z",
+                            "quality":  192,
+                            "value":  27431
+                        },
+                        {
+                            "item":  "codex.Device1.RemotePhase",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:00.5150000Z",
+                            "quality":  192,
+                            "value":  0
+                        },
+                        {
+                            "item":  "codex.Device1.RemoteTicket",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:00.5150000Z",
+                            "quality":  192,
+                            "value":  0
+                        },
+                        {
+                            "item":  "codex.Device1.BenchVersion",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:01.4370000Z",
+                            "quality":  192,
+                            "value":  21571
+                        },
+                        {
+                            "item":  "codex.Device1.BenchPrepareCount",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:00.8430000Z",
+                            "quality":  192,
+                            "value":  0
+                        },
+                        {
+                            "item":  "codex.Device1.BenchConfirmCount",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:00.8430000Z",
+                            "quality":  192,
+                            "value":  0
+                        }
+                    ]
+    },
+    {
+        "at":  "2026-12-01T22:16:12.7415251+03:00",
+        "samples":  [
+                        {
+                            "item":  "codex.Device1.MapVersion",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:05.5110000Z",
+                            "quality":  192,
+                            "value":  32
+                        },
+                        {
+                            "item":  "codex.Device1.PlcSchemaVersion",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:04.6240000Z",
+                            "quality":  192,
+                            "value":  27110
+                        },
+                        {
+                            "item":  "codex.Device1.PlcAliveCounter",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:06.5420000Z",
+                            "quality":  192,
+                            "value":  5363
+                        },
+                        {
+                            "item":  "codex.Device1.RemoteVersion",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:07.8070000Z",
+                            "quality":  192,
+                            "value":  27431
+                        },
+                        {
+                            "item":  "codex.Device1.RemotePhase",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:07.8070000Z",
+                            "quality":  192,
+                            "value":  0
+                        },
+                        {
+                            "item":  "codex.Device1.RemoteTicket",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:07.8070000Z",
+                            "quality":  192,
+                            "value":  0
+                        },
+                        {
+                            "item":  "codex.Device1.BenchVersion",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:08.7740000Z",
+                            "quality":  192,
+                            "value":  21571
+                        },
+                        {
+                            "item":  "codex.Device1.BenchPrepareCount",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:08.1670000Z",
+                            "quality":  192,
+                            "value":  0
+                        },
+                        {
+                            "item":  "codex.Device1.BenchConfirmCount",
+                            "error":  "0x00000000",
+                            "time":  "2026-12-01T19:16:08.1670000Z",
+                            "quality":  192,
+                            "value":  0
+                        }
+                    ]
+    }
+]

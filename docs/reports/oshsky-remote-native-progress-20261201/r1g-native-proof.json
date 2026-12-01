@@ -1,0 +1,13 @@
+{
+  "path": "C:\\Users\\user\\CodexProjects\\pump-station\\.worktrees\\station002-fault-reset-local-15\\_release_private\\Ошский_ПускСтоп_2026-12-01\\station_4p_oshsky_remote_control_r1g_native.pdw",
+  "sha256": "216a119d710c73bf6dc62440b5fe199cc3b35b32fb504fec2b6ebf5f0268becd",
+  "bytes": 214623,
+  "F8errors": 0,
+  "F8warnings": 25,
+  "freeWords": 4,
+  "usedWords": 20219,
+  "independentReopenPID": 8828,
+  "savedImageAndDataMatch": true,
+  "savedBytecodeTests": "PASS",
+  "downloaded": false
+}

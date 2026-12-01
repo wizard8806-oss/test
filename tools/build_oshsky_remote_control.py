@@ -61,10 +61,11 @@ def program():
 
     boot = bit("ORG", 1924)
     # MARKER/HOLD are assigned unconditionally below. START pulses are also
-    # cleared on every scan before command evaluation; do not duplicate these
-    # writes in the boot branch.
+    # cleared on every scan before command evaluation. SNAP is initialised by
+    # every accepted PREPARE before the next pending-state check. Do not duplicate
+    # these writes in the boot branch.
     actions("BOOT_VOLATILE", boot,
-            *(put(reg, 0) for reg in range(PREPARE, SNAP + 1) if reg not in (MARKER, HOLD)),
+            *(put(reg, 0) for reg in range(PREPARE, SNAP + 1) if reg not in (MARKER, HOLD, SNAP)),
             *(bit("RST", relay) for relay in STOP_BITS))
     emit("VERSION", ALL + put(MARKER, VERSION))
     emit("PUBLISH_HOLD", ALL + mov(r(HOLD), d(AUTO_HOLD), False))
@@ -84,7 +85,7 @@ def program():
     # M1908 is no longer needed by MODE_CHANGED. Reuse this scan-local gate
     # for the common START permission; AUTO adds its existing M102/M330 checks.
     emit("PENDING_START_COMMON_PERMIT", bit("ORG", 102) + bit("AND", 330)
-         + bit("OR", 301) + bit("AND", 210) + bit("OUT", 1908))
+         + bit("OR", 301) + bit("AND", 210) + bit("ANDN", 311) + bit("OUT", 1908))
     start_pending = (eq("ORG", PHASE, 1) + cmp("AND", "<>", r(COMMAND), 2)
                      + cmp("AND", "<", r(COMMAND), 21))
     actions("RESET_INVALIDATES_START", start_pending
