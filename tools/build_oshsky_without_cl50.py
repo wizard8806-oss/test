@@ -25,6 +25,18 @@ def build(raw):
     }
     if len(removed) != 54 or sum(map(len, removed.values())) != 930:
         raise ValueError("Reviewed external worker or Port2 initialization differs")
+    return remove_reviewed_networks(raw, removed)
+
+
+def remove_reviewed_networks(raw, removed):
+    """Relocate an explicitly reviewed set while preserving every other network."""
+    part, rows, codes, bounds = network_inventory(raw)
+    if not removed or any(key not in codes or codes[key] != body for key, body in removed.items()):
+        raise ValueError("Reviewed network identities or code differ")
+    removed_bytes = sum(map(len, removed.values()))
+    if removed_bytes % 2:
+        raise ValueError("Unaligned native network removal")
+    removed_words = removed_bytes // 2
     spans = sorted(bounds[key] for key in removed)
 
     def shifted(pc):
@@ -40,8 +52,8 @@ def build(raw):
         result.extend(image[cursor:start])
         cursor = end
     result.extend(image[cursor:])
-    result.extend(b"\xff" * 930)
-    struct.pack_into("<HH", result, 262, u16(image, 262) - 465, u16(image, 264) + 465)
+    result.extend(b"\xff" * removed_bytes)
+    struct.pack_into("<HH", result, 262, u16(image, 262) - removed_words, u16(image, 264) + removed_words)
     for at in (268, 270):
         struct.pack_into("<H", result, at, shifted(u16(image, at)))
     header_sum = u16(image, 200) + word_sum(result[256:512]) - word_sum(image[256:512])
@@ -64,7 +76,7 @@ def build(raw):
     final = bytes(final)
     actual, after_rows, after, _ = network_inventory(final)
     expected = {key: body for key, body in codes.items() if key not in removed}
-    if after != expected or len(after_rows) != len(rows) - 54:
+    if after != expected or len(after_rows) != len(rows) - len(removed):
         raise ValueError("Unreviewed network change or missing source network")
     unchanged = lambda frame: [record for kind, _, record in frame["records"]
                                if kind not in (0x1001, 0x1002)]
@@ -72,11 +84,11 @@ def build(raw):
             or unchanged(actual) != unchanged(part)):
         raise ValueError("Native round trip, settings or data preservation failed")
     return final, {
-        "sourceSHA256": SOURCE_SHA,
+        "sourceSHA256": hashlib.sha256(raw).hexdigest(),
         "candidateSHA256": hashlib.sha256(final).hexdigest(),
         "removedNetworks": list(removed),
         "unchangedNetworks": len(expected),
-        "removedWords": 465,
+        "removedWords": removed_words,
         "usedWords": u16(actual["image"], 262),
         "freeWords": u16(actual["image"], 264),
         "tablesAndDataPreserved": True,

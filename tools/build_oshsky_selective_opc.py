@@ -23,14 +23,14 @@ def tags_at(path):
     return {t["path"].split(".")[-1]: t for t in review(path)["codex_tags"]}
 
 
-def build(source, output):
+def build(source, output, source_sha=SOURCE, baseline_count=90, tags=TAGS, writable=WRITABLE):
     source, output = Path(source), Path(output)
-    if hashlib.sha256(source.read_bytes()).hexdigest() != SOURCE:
+    if hashlib.sha256(source.read_bytes()).hexdigest() != source_sha:
         raise ValueError("Expected Oshsky OPC90 gap16/max28")
     old = tags_at(source)
-    if len(old)!=90 or old.keys() & TAGS.keys():
+    if len(old)!=baseline_count or old.keys() & tags.keys():
         raise ValueError("The 90-tag baseline differs")
-    if {str(n) for n in TAGS.values()} & {t["Address"] for t in old.values()}:
+    if {str(n) for n in tags.values()} & {t["Address"] for t in old.values()}:
         raise ValueError("Overlapping OPC addresses")
     with ZipFile(source) as archive, ZipFile(output, "x") as dest:
         found = 0
@@ -52,8 +52,8 @@ def build(source, output):
                 if ro["Access"]!="ReadOnly" or rw["Access"]!="ReadWrite":
                     raise ValueError("Baseline access differs")
                 extra = []
-                for name, address in TAGS.items():
-                    t = dict(rw if name in WRITABLE else ro, NameInTree=name, Address=str(address))
+                for name, address in tags.items():
+                    t = dict(rw if name in writable else ro, NameInTree=name, Address=str(address))
                     if t["EnableProgramAfterTagRead"]!="False" or t["EnableProgramBeforeTagWrite"]!="False":
                         raise ValueError("Unexpected automatic script on reset endpoint")
                     extra.append('"tag":'+json.dumps(t, ensure_ascii=False))
@@ -68,9 +68,9 @@ def build(source, output):
         if descriptors != [output.with_suffix(".mbc").name]:
             raise ValueError("Native descriptor does not match the saved profile name")
     after = tags_at(output)
-    if found!=1 or after.keys()!=old.keys() | TAGS.keys() or any(after[n]!=t for n,t in old.items()):
+    if found!=1 or after.keys()!=old.keys() | tags.keys() or any(after[n]!=t for n,t in old.items()):
         raise ValueError("Unexpected change outside new reset endpoints")
-    for name,n in TAGS.items():
-        if after[name]["Address"]!=str(n) or after[name]["Access"]!=("ReadWrite" if name in WRITABLE else "ReadOnly"):
+    for name,n in tags.items():
+        if after[name]["Address"]!=str(n) or after[name]["Access"]!=("ReadWrite" if name in writable else "ReadOnly"):
             raise ValueError("Unexpected reset tag "+name)
     return len(after)

@@ -28,33 +28,33 @@ def once(raw,old,new):
     return raw.replace(old,new)
 
 
-def variables(raw):
+def variables(raw, tags=TAGS, writable=WRITABLE):
     records=Layout(raw).run().records
     first=next(v["start"] for v in records if v["name"]=="codex_Device1_MapVersion")
     count=struct.unpack_from("<I",raw,first-4)[0]
     if sum(v["start"]>=first for v in records)!=count or raw[records[-1]["end"]:]!=bytes(4):
         raise ValueError("Unexpected variable group layout")
     lookup={v["name"]:v for v in records}
-    if lookup.keys() & TAGS.keys(): raise ValueError("Reset items already exist")
+    if lookup.keys() & tags.keys(): raise ValueError("Command items already exist")
     ident=struct.unpack_from("<q",raw)[0]
-    if {v["id"] for v in records} & set(range(ident,ident+len(TAGS))):
+    if {v["id"] for v in records} & set(range(ident,ident+len(tags))):
         raise ValueError("Variable ID collision")
     pointer=max(struct.unpack_from("<I",raw,v["body"])[0] for v in records)+4
     additions=[]
-    for i,name in enumerate(TAGS):
-        old=lookup["PressureSP_Command" if name in WRITABLE else "Vfd1FreqRaw"]
+    for i,name in enumerate(tags):
+        old=lookup["PressureSP_Command" if name in writable else "Vfd1FreqRaw"]
         data=bytearray(raw[old["start"]:old["end"]])
         struct.pack_into("<qI",data,old["body"]-old["start"]-8,ident+i,pointer+i*4)
         data=once(bytes(data),string(old["name"]),string(name))
         data=once(data,string(old["address"],True),string("codex.Device1."+name,True))
         additions.append(data)
     end=records[-1]["end"]
-    result=(struct.pack("<q",ident+len(TAGS))+raw[8:first-4]+struct.pack("<I",count+len(TAGS))
+    result=(struct.pack("<q",ident+len(tags))+raw[8:first-4]+struct.pack("<I",count+len(tags))
             +raw[first:end]+b"".join(additions)+raw[end:])
     after=Layout(result).run().records
-    if [v["name"] for v in after]!=[v["name"] for v in records]+list(TAGS):
+    if [v["name"] for v in after]!=[v["name"] for v in records]+list(tags):
         raise ValueError("Variable round trip differs")
-    for v in after[-len(TAGS):]:
+    for v in after[-len(tags):]:
         if not v["external"] or v["offset"] or v["scaling"] or v["address"]!="codex.Device1."+v["name"]:
             raise ValueError("Reset field binding differs")
     return result
@@ -63,13 +63,13 @@ def variables(raw):
 RESET_BUTTONS = ("R3Reset1", "R3Reset2", "R3Reset3", "R3Reset4", "R3ResetConfirm")
 
 
-def with_reset_operator_access(raw):
+def with_reset_operator_access(raw, names=RESET_BUTTONS):
     """Apply the native per-object Operator ACL to the five existing click targets."""
     inherited = struct.pack("<BI", 0, 0)
     # Editor 2.6.15, Object rights / Custom / Operator (ID 0) / Read and write.
     operator = struct.pack("<BIqB", 3, 1, 0, 0)
     events = set()
-    for name in RESET_BUTTONS:
+    for name in names:
         marker = struct.pack("<H", 4) + string(name)
         if raw.count(marker) != 1:
             raise ValueError(f"Expected one native text object named {name}")

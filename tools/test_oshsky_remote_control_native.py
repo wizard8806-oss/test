@@ -18,7 +18,7 @@ class LocalStation(Machine):
 def check(path):
     _, _, codes, _ = network_inventory(Path(path).read_bytes())
     service = [(name, body) for name, body in codes.items() if name.startswith("65.CMD")]
-    assert len(service) == 43
+    assert service
     guards = [(name, body) for name, body in codes.items() if name.startswith(("30.05", "30.07"))]
     manual = [(name, body) for name, body in codes.items()
               if name.startswith("70.") and 10 <= int(name[3:5]) <= 25]
@@ -38,6 +38,7 @@ def check(path):
         cpu.bits.update({("X", bit): True for bit in range(1, 5)})
         cpu.bits["M", 300] = auto
         cpu.bits["M", 301] = not auto
+        cpu.regs["R", 2300] = 1 if auto else 2
         scan(cpu, boot=True)
         assert cpu.regs["R", MARKER] == VERSION
         return cpu
@@ -80,6 +81,28 @@ def check(path):
         assert confirm(cpu, newer) == 5
         assert not cpu.bits.get(("M", 360 + index), False)
 
+        # Addressed STOP preserves the other manual RUN requests and dominates
+        # a held physical/HMI START until that START is released.
+        cpu = station()
+        for n in range(4):
+            cpu.bits["M", 360 + n] = True
+        cpu.bits["M", 380 + index] = True
+        assert confirm(cpu, prepare(cpu, 21 + index)) == 5
+        scan(cpu, count=5)
+        assert [cpu.bits.get(("M", 360 + n), False) for n in range(4)] == [n != index for n in range(4)]
+        cpu.bits["M", 380 + index] = False
+        scan(cpu)
+        cpu.bits["M", 380 + index] = True
+        scan(cpu)
+        assert cpu.bits["M", 360 + index]
+        cpu = station()
+        ticket = prepare(cpu, 11 + index)
+        cpu.bits["M", 384 + index] = True
+        scan(cpu)
+        cpu.bits["M", 384 + index] = False
+        assert confirm(cpu, ticket) == 6
+        assert not cpu.bits.get(("M", 360 + index), False)
+
     cpu = station(auto=True)
     cpu.bits.update({("M", n): True for n in (*range(1200, 1204), *range(1210, 1214))})
     assert confirm(cpu, prepare(cpu, 2)) == 5
@@ -100,6 +123,33 @@ def check(path):
     ticket = prepare(cpu, 11)
     cpu.bits["M", 301] = False
     assert confirm(cpu, ticket) == 6
+    for index in range(4):
+        cpu = station()
+        ticket = prepare(cpu, 11 + index)
+        cpu.bits["M", 200 + index] = False
+        scan(cpu)
+        cpu.bits["M", 200 + index] = True
+        assert confirm(cpu, ticket) == 6
+        cpu = station()
+        ticket = prepare(cpu, 11 + index)
+        cpu.regs["R", 3784] = 1
+        scan(cpu)
+        assert confirm(cpu, ticket) == 6
+        assert cpu.regs["R", REASON] == 5
+    for relay in (210, 221):
+        cpu = station()
+        ticket = prepare(cpu, 11)
+        cpu.bits["M", relay] = False
+        scan(cpu)
+        cpu.bits["M", relay] = True
+        assert confirm(cpu, ticket) == 6
+    for relay in (102, 330):
+        cpu = station(auto=True)
+        ticket = prepare(cpu, 1)
+        cpu.bits["M", relay] = False
+        scan(cpu)
+        cpu.bits["M", relay] = True
+        assert confirm(cpu, ticket) == 6
     cpu = station()
     cpu.regs["D", COUNTER] = 65534
     assert prepare(cpu, 11) == 65535

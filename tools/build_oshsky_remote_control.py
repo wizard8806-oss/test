@@ -8,6 +8,7 @@ import struct
 from build_cascade_r10 import add, bit, cmp, d, mov, r, w
 from build_drive_reset_r15 import bit as contact, timer
 from build_oshsky_cascade_r3 import assemble, network_inventory
+from build_oshsky_without_cl50 import remove_reviewed_networks
 
 SOURCE = "0e3ad77fcc6f8b2fb3f0ef2747d25d31f590fcee57346a7451e0ef68e6388a46"
 VERSION = 27431
@@ -22,11 +23,25 @@ ALL = w(0x4fe8)
 
 def program():
     rows = []
+    gate_cache = 1909
 
     def emit(label, code):
         rows.append((f"65.CMD{len(rows)+1:03d} | {label}", code))
 
     def actions(label, gate, *operations):
+        nonlocal gate_cache
+        comparisons = sum(gate[index:index+2] in (w(0xf47f), w(0xf67f))
+                          for index in range(0, len(gate), 2))
+        if comparisons >= 3 and len(operations) > 1:
+            if gate_cache > 1911:
+                raise ValueError("No reviewed scan-local gate cache remains")
+            emit(label + "_GATE", gate + bit("OUT", gate_cache))
+            gate = bit("ORG", gate_cache)
+            gate_cache += 1
+        if len(gate) == 2:
+            for index, operation in enumerate(operations):
+                emit(label + str(index), gate + operation)
+            return
         # Native TR0 branching shares the same gate for all parallel outputs.
         for offset in range(0, len(operations), 6):
             group = operations[offset:offset+6]
@@ -45,11 +60,14 @@ def program():
         return mov(r(dst), r(src), False)
 
     boot = bit("ORG", 1924)
-    actions("BOOT_VOLATILE", boot, *(put(reg, 0) for reg in range(PREPARE, SNAP + 1)),
-            *(bit("RST", relay) for relay in (*START_BITS, *STOP_BITS)))
+    # MARKER/HOLD are assigned unconditionally below. START pulses are also
+    # cleared on every scan before command evaluation; do not duplicate these
+    # writes in the boot branch.
+    actions("BOOT_VOLATILE", boot,
+            *(put(reg, 0) for reg in range(PREPARE, SNAP + 1) if reg not in (MARKER, HOLD)),
+            *(bit("RST", relay) for relay in STOP_BITS))
     emit("VERSION", ALL + put(MARKER, VERSION))
     emit("PUBLISH_HOLD", ALL + mov(r(HOLD), d(AUTO_HOLD), False))
-    emit("PHASE_SNAPSHOT", ALL + copy(SNAP, PHASE))
     for relay in START_BITS:
         emit("CLEAR_START_PULSE", ALL + bit("RST", relay))
     for index, relay in enumerate(STOP_BITS):
@@ -57,10 +75,31 @@ def program():
         emit("RELEASE_STOP_AFTER_LOCAL_START_RELEASE", bit("ORGN", 380 + index) + bit("RST", relay))
     emit("CONFIRM_TIMEOUT", eq("ORG", PHASE, 1) + timer(127, 300))
     actions("EXPIRED", contact("ORG", 127, "T"), put(PHASE, 6), put(REASON, 4))
-    actions("AUTO_MODE_CHANGED", eq("ORG", PHASE, 1) + cmp("AND", "<", r(COMMAND), 3)
-            + bit("ANDN", 300), put(PHASE, 6), put(REASON, 2))
-    actions("MANUAL_MODE_CHANGED", eq("ORG", PHASE, 1) + cmp("AND", ">", r(COMMAND), 10)
-            + bit("ANDN", 301), put(PHASE, 6), put(REASON, 2))
+    emit("COMMAND_PHYSICAL_AUTO", bit("ORG", 300) + cmp("AND", "<", r(COMMAND), 3)
+         + bit("OUT", 1908))
+    emit("COMMAND_PHYSICAL_MANUAL", bit("ORG", 301) + cmp("AND", ">", r(COMMAND), 10)
+         + bit("SET", 1908))
+    actions("MODE_CHANGED", eq("ORG", PHASE, 1) + bit("ANDN", 1908),
+            put(PHASE, 6), put(REASON, 2))
+    # M1908 is no longer needed by MODE_CHANGED. Reuse this scan-local gate
+    # for the common START permission; AUTO adds its existing M102/M330 checks.
+    emit("PENDING_START_COMMON_PERMIT", bit("ORG", 102) + bit("AND", 330)
+         + bit("OR", 301) + bit("AND", 210) + bit("OUT", 1908))
+    start_pending = (eq("ORG", PHASE, 1) + cmp("AND", "<>", r(COMMAND), 2)
+                     + cmp("AND", "<", r(COMMAND), 21))
+    actions("RESET_INVALIDATES_START", start_pending
+            + cmp("AND", "<>", r(SNAP), r(3784), False), put(PHASE, 6), put(REASON, 5))
+    actions("COMMON_PROTECTION_INVALIDATES_START", start_pending + bit("ANDN", 1908),
+            put(PHASE, 6), put(REASON, 3))
+    actions("MANUAL_PERMIT_INVALIDATES_START", eq("ORG", PHASE, 1)
+            + cmp("AND", ">", r(COMMAND), 10) + cmp("AND", "<", r(COMMAND), 21)
+            + bit("ANDN", 221), put(PHASE, 6), put(REASON, 3))
+    for index in range(4):
+        emit("PENDING_PUMP_START_PERMIT", bit("ORG", 200 + index)
+             + bit("ANDN", 384 + index) + bit("OUT", 1908))
+        actions("PUMP_PROTECTION_INVALIDATES_START", eq("ORG", PHASE, 1)
+                + eq("AND", COMMAND, 11 + index) + bit("ANDN", 1908),
+                put(PHASE, 6), put(REASON, 3))
     # Only IDLE/terminal accepts a new request. A matching STOP may replace START.
     idle = cmp("ORG", "<>", r(PHASE), 1)
     # Keep OR expressions as separately checked networks instead of nested TRs.
@@ -81,7 +120,8 @@ def program():
     emit("NEXT_TICKET", bit("ORG", 1907) + add(d(COUNTER), d(COUNTER), r(2893)))
     actions("PREPARE_ACCEPT", bit("ORG", 1907),
             copy(COMMAND, PREPARE), mov(r(TICKET), d(COUNTER), False),
-            put(SOURCE_ID, 2), put(REASON, 0), put(PHASE, 1))
+            put(SOURCE_ID, 2), put(REASON, 0), put(PHASE, 1),
+            copy(SNAP, 3784))
     emit("MATCHED_CONFIRM", eq("ORG", PHASE, 1) + cmp("AND", "<>", r(CONFIRM), 0)
          + cmp("AND", "=", r(CONFIRM), r(TICKET), False) + bit("ANDN", 1924)
          + bit("OUT", MATCH))
@@ -95,7 +135,7 @@ def program():
     accepted("AUTO_STOP", eq("AND", COMMAND, 2) + bit("AND", 300), mov(d(AUTO_HOLD), 1),
              bit("RST", 320), *(bit("RST", n) for n in (*range(1200, 1204), *range(1210, 1214))))
     for index in range(4):
-        accepted("MANUAL_START", eq("AND", COMMAND, 11 + index) + bit("AND", 301)
+        accepted("MANUAL_START", eq("AND", COMMAND, 11 + index)
                  + bit("AND", 321) + bit("AND", 221) + bit("AND", 200 + index)
                  + bit("ANDN", 384 + index) + cmp("AND", "=", d(3601 + index), 0),
                  bit("SET", START_BITS[index]))
@@ -109,6 +149,12 @@ def build(source):
     raw = Path(source).read_bytes()
     if hashlib.sha256(raw).hexdigest() != SOURCE:
         raise ValueError("Expected the reviewed native no-CL50 save")
+    _, _, initial_codes, _ = network_inventory(raw)
+    packet_initializers = {name: body for name, body in initial_codes.items()
+                           if name.startswith(tuple(f"96.L{n:03d} | BOOT_D" for n in range(56, 74)))}
+    if len(packet_initializers) != 18 or sum(map(len, packet_initializers.values())) != 144:
+        raise ValueError("External packet bootstrap differs")
+    raw, cleanup = remove_reviewed_networks(raw, packet_initializers)
     part, rows, codes, bounds = network_inventory(raw)
     words = struct.unpack(f">{(len(part['image'])-512)//2}H", part["image"][512:])
     allocated = {r(n) for n in range(PREPARE, SNAP + 1)} | {d(COUNTER), d(AUTO_HOLD)}
@@ -123,12 +169,14 @@ def build(source):
                 destination, count = instructions[index + 2:index + 4]
                 if any(destination <= address <= destination + 2 * count for address in allocated):
                     raise ValueError("Existing block transfer writes command storage")
-    for relay in (MATCH, *START_BITS, *STOP_BITS, 1905, 1906, 1907):
+    for relay in (MATCH, *START_BITS, *STOP_BITS, 1905, 1906, 1907, 1908, 1909, 1910, 1911):
         if any(word & 4095 == 0x810 + relay and word >> 12 in range(13) for word in words):
             raise ValueError(f"Command relay M{relay} is occupied")
     if 0x390 + 2 * 127 in words:
         raise ValueError("Command timeout timer is occupied")
     keys = {key.split(" | ")[0]: key for key in codes}
+    if codes[keys["30.07"]] != bytes.fromhex("493d88e28fe2895bc951"):
+        raise ValueError("M321 must remain the original physical MANUAL/protection permit")
     edits = {}
     auto = keys["30.05"]
     assert codes[auto].endswith(bit("OUT", 320))
@@ -147,6 +195,7 @@ def build(source):
                     "addedWords": delta // 2, "freeWords": free // 2,
                     "marker": VERSION, "commandRange": [PREPARE, SNAP],
                     "retainedWords": [COUNTER, AUTO_HOLD], "addedNetworks": len(added),
+                    "packetBootstrapWordsRemoved": cleanup["removedWords"],
                     "hardwareObserved": False, "nativeF8Observed": False}
 
 
