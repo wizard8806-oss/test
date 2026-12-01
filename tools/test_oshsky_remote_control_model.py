@@ -9,6 +9,24 @@ def issue(station, action, drive=0, owner="operator-A"):
 
 
 def check():
+    # Station-wide target 0 is valid for Start/Stop, never for a drive reset.
+    # Reject malformed targets before indexing or changing any station state.
+    for target in (-1, 5, 1.0, "1", None, True):
+        for action in ("START", "STOP"):
+            s = Station(mode="MANUAL", manual=[True] * 4)
+            assert s.prepare("A", action, target) == "invalid"
+            assert s.last_ticket == 0 and s.pending is None
+            assert s.manual == [True] * 4
+        s = Station(mode="MANUAL", manual=[True] * 4)
+        pending = s.prepare("A", "START", 2)
+        assert s.local_stop(target) == "invalid"
+        assert s.manual == [True] * 4 and s.pending == pending
+    for target in (0, -1, 5, 1.0, "1", None, True):
+        s = Station(mode="MANUAL", manual=[True] * 4, inhibits=[True] * 4)
+        pending = s.prepare("A", "START", 2)
+        assert s.reset_fault(target) == "invalid"
+        assert s.inhibits == [True] * 4 and s.manual == [True] * 4
+        assert s.pending == pending
     s = Station(mode="AUTO", waiting_start=4)
     assert issue(s, "STOP") == "accepted"
     assert not s.auto_enabled and s.waiting_start == 0

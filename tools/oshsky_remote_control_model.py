@@ -42,7 +42,8 @@ class Station:
             self.pending = None
 
     def prepare(self, owner, action, drive=0):
-        if not owner or action not in ("START", "STOP") or drive not in range(5):
+        if (not owner or action not in ("START", "STOP")
+                or type(drive) is not int or drive not in range(5)):
             return "invalid"
         if not self.connected or not self.fresh:
             return "stale"
@@ -98,6 +99,8 @@ class Station:
         return "accepted"
 
     def local_stop(self, drive=0):
+        if type(drive) is not int or drive not in range(5):
+            return "invalid"
         if drive == 0:
             self.auto_enabled = False
             self.waiting_start = 0
@@ -132,6 +135,8 @@ class Station:
         self.manual[:] = [False] * 4
 
     def reset_fault(self, drive):
+        if type(drive) is not int or drive not in range(1, 5):
+            return "invalid"
         index = drive - 1
         if self.running[index]:
             return "running"
