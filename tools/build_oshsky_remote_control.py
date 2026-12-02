@@ -19,6 +19,8 @@ START_BITS = tuple(range(1897, 1901))
 STOP_BITS = tuple(range(1901, 1905))
 CODES = (1, 2, 11, 12, 13, 14, 21, 22, 23, 24)
 ALL = w(0x4fe8)
+LOCAL_STOP_TIMER = bit("ORG", 305) + bit("ANDN", 306) + bit("AND", 210) + timer(51, 10)
+LOCAL_AUTO_RELEASE = contact("ORG", 51, "T") + mov(d(AUTO_HOLD), 0)
 
 
 def program():
@@ -178,6 +180,9 @@ def build(source):
     keys = {key.split(" | ")[0]: key for key in codes}
     if codes[keys["30.07"]] != bytes.fromhex("493d88e28fe2895bc951"):
         raise ValueError("M321 must remain the original physical MANUAL/protection permit")
+    if (codes[keys["30.04"]] != bit("ORGN", 300) + bit("ANDN", 301) + bit("OUT", 305)
+            or codes[keys["30.08"]] != LOCAL_STOP_TIMER):
+        raise ValueError("Local AUTO recovery requires the reviewed valid-STOP timer T51")
     edits = {}
     auto = keys["30.05"]
     assert codes[auto].endswith(bit("OUT", 320))
@@ -190,12 +195,16 @@ def build(source):
         edits[start] = (bit("ORG", 380 + index) + bit("OR", START_BITS[index])
                         + codes[start][2:-2] + bit("ANDN", STOP_BITS[index]) + codes[start][-2:])
         edits[stop] = bit("ORG", 384 + index) + bit("OR", STOP_BITS[index]) + codes[stop][2:]
-    output, added, delta, free = assemble(raw, part, rows, codes, bounds, edits,
-                                         {keys["70.10"]: program()})
+    output, added, delta, free = assemble(raw, part, rows, codes, bounds, edits, {
+        keys["30.09"]: [("30.CMDL001 | LOCAL_STOP_RELEASE_REMOTE_HOLD", LOCAL_AUTO_RELEASE)],
+        keys["70.10"]: program(),
+    })
     return output, {"sourceSHA256": SOURCE, "candidateSHA256": hashlib.sha256(output).hexdigest(),
                     "addedWords": delta // 2, "freeWords": free // 2,
                     "marker": VERSION, "commandRange": [PREPARE, SNAP],
                     "retainedWords": [COUNTER, AUTO_HOLD], "addedNetworks": len(added),
+                    "localAutoRecovery": "confirmed physical STOP, then AUTO; protections preserved",
+                    "localAutoReleaseWords": len(LOCAL_AUTO_RELEASE) // 2,
                     "packetBootstrapWordsRemoved": cleanup["removedWords"],
                     "hardwareObserved": False, "nativeF8Observed": False}
 
