@@ -69,16 +69,34 @@ def focus_window(pid, hwnd):
     else:
         point = w.POINT(rect.left+width//2, rect.top+15)
     hit = u.WindowFromPoint(point)
-    if not hit or u.GetAncestor(hit, 2) != hwnd:
-        raise RuntimeError("Target activation area is covered; no click was sent")
-    owner = w.DWORD()
-    u.GetWindowThreadProcessId(hit, c.byref(owner))
-    if owner.value != pid:
-        raise RuntimeError("Activation hit belongs to another process; no click was sent")
-    u.SetCursorPos(point.x, point.y)
-    u.mouse_event(2, 0, 0, 0, 0)
-    time.sleep(.12)
-    u.mouse_event(4, 0, 0, 0, 0)
-    time.sleep(.3)
-    if u.GetForegroundWindow() != hwnd:
-        raise RuntimeError(f"Verified activation click did not activate PID {pid}/HWND {hwnd}")
+    promoted = False
+    try:
+        if not hit or u.GetAncestor(hit, 2) != hwnd:
+            # Foreground locking can keep a normal background window below the
+            # active window even after HWND_TOP. Promote only our exact verified
+            # target for the activation click, then restore its original style.
+            u.GetWindowLongW.argtypes = [w.HWND, c.c_int]
+            u.GetWindowLongW.restype = c.c_long
+            if not u.GetWindowLongW(hwnd, -20) & 8:
+                if not u.SetWindowPos(hwnd, w.HWND(-1), 0, 0, 0, 0, 0x13):
+                    raise c.WinError(c.get_last_error())
+                promoted = True
+                time.sleep(.12)
+                hit = u.WindowFromPoint(point)
+        if not hit or u.GetAncestor(hit, 2) != hwnd:
+            raise RuntimeError("Target activation area is covered; no click was sent")
+        owner = w.DWORD()
+        u.GetWindowThreadProcessId(hit, c.byref(owner))
+        if owner.value != pid:
+            raise RuntimeError("Activation hit belongs to another process; no click was sent")
+        u.SetCursorPos(point.x, point.y)
+        u.mouse_event(2, 0, 0, 0, 0)
+        time.sleep(.12)
+        u.mouse_event(4, 0, 0, 0, 0)
+        time.sleep(.3)
+        if u.GetForegroundWindow() != hwnd:
+            raise RuntimeError(f"Verified activation click did not activate PID {pid}/HWND {hwnd}")
+    finally:
+        if promoted and u.IsWindow(hwnd):
+            if not u.SetWindowPos(hwnd, w.HWND(-2), 0, 0, 0, 0, 0x13):
+                raise c.WinError(c.get_last_error())

@@ -1,0 +1,29 @@
+{
+  "at": "2026-12-02T04:02:36.376+03:00",
+  "after": {
+    "MapVersion": 32,
+    "PlcSchemaVersion": 27110,
+    "PlcAliveCounter": 3114,
+    "RemoteVersion": 27432,
+    "RemotePhase": 5,
+    "RemoteAction": 21,
+    "RemoteTicket": 2006,
+    "RemoteReason": 0,
+    "RemoteSource": 2,
+    "RemoteAliveCounter": 3115,
+    "BenchVersion": 21572,
+    "StationMode": 20,
+    "BenchMode": 2,
+    "BenchGuard": 0,
+    "BenchPrepareLast": 21,
+    "BenchConfirmLast": 2006,
+    "BenchPrepareCount": 6,
+    "BenchConfirmCount": 5,
+    "BenchDemand1": 0,
+    "BenchDemand2": 1,
+    "BenchDemand3": 1,
+    "BenchDemand4": 1
+  },
+  "inputHoldSeconds": 0.4,
+  "result": "PASS"
+}

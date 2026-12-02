@@ -1,0 +1,101 @@
+{
+  "samples": 40,
+  "allGood": true,
+  "first": {
+    "at": "2026-12-02T03:48:53.8119445+03:00",
+    "samples": [
+      {
+        "item": "codex.Device1.MapVersion",
+        "error": "0x00000000",
+        "time": "2026-12-02T00:48:51.1240000Z",
+        "quality": 192,
+        "value": 32
+      },
+      {
+        "item": "codex.Device1.PlcAliveCounter",
+        "error": "0x00000000",
+        "time": "2026-12-02T00:48:52.0770000Z",
+        "quality": 192,
+        "value": 2292
+      },
+      {
+        "item": "codex.Device1.RemoteVersion",
+        "error": "0x00000000",
+        "time": "2026-12-02T00:48:53.2800000Z",
+        "quality": 192,
+        "value": 27432
+      },
+      {
+        "item": "codex.Device1.RemoteAliveCounter",
+        "error": "0x00000000",
+        "time": "2026-12-02T00:48:53.2800000Z",
+        "quality": 192,
+        "value": 2293
+      },
+      {
+        "item": "codex.Device1.RemotePhase",
+        "error": "0x00000000",
+        "time": "2026-12-02T00:48:53.2800000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.RemoteTicket",
+        "error": "0x00000000",
+        "time": "2026-12-02T00:48:53.2800000Z",
+        "quality": 192,
+        "value": 0
+      }
+    ]
+  },
+  "last": {
+    "at": "2026-12-02T03:49:14.7998533+03:00",
+    "samples": [
+      {
+        "item": "codex.Device1.MapVersion",
+        "error": "0x00000000",
+        "time": "2026-12-02T00:49:10.8870000Z",
+        "quality": 192,
+        "value": 32
+      },
+      {
+        "item": "codex.Device1.PlcAliveCounter",
+        "error": "0x00000000",
+        "time": "2026-12-02T00:49:11.7780000Z",
+        "quality": 192,
+        "value": 2312
+      },
+      {
+        "item": "codex.Device1.RemoteVersion",
+        "error": "0x00000000",
+        "time": "2026-12-02T00:49:12.9340000Z",
+        "quality": 192,
+        "value": 27432
+      },
+      {
+        "item": "codex.Device1.RemoteAliveCounter",
+        "error": "0x00000000",
+        "time": "2026-12-02T00:49:12.9340000Z",
+        "quality": 192,
+        "value": 2313
+      },
+      {
+        "item": "codex.Device1.RemotePhase",
+        "error": "0x00000000",
+        "time": "2026-12-02T00:49:12.9340000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.RemoteTicket",
+        "error": "0x00000000",
+        "time": "2026-12-02T00:49:12.9340000Z",
+        "quality": 192,
+        "value": 0
+      }
+    ]
+  },
+  "OPCpid": 9536,
+  "CPU": "receiver r5 TEST_ONLY",
+  "productionArchiveActive": false
+}

@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-02 02:21:42.009 MSK",
+  "message": "Ошский. Управление. TEST_ONLY own heartbeat native self-test PASS",
+  "archive": "oshskyjointbenchnov",
+  "nativeTESTProject": "oshsky_remote_r7_native_TEST_ONLY",
+  "compiledProgramSHA256": "12d10f6420eb47b7ae4aef5b3897c4bbc1c78a8bd1b6d6cf1d573ad76742b2ce",
+  "tests": [
+    "first sample not fresh",
+    "constant counter not fresh initially",
+    "moving own counter",
+    "15s stale without clock gap",
+    "recovery",
+    "clock reversal",
+    "65535->0",
+    "jump above60",
+    "clock gap above10s"
+  ],
+  "physicalInputs": false
+}
