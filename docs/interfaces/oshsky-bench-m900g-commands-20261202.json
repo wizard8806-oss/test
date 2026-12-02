@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-02",
+  "scope": "User-selected M900G protocol for one controlled AC590 bench trial; AC590 write compatibility is not yet observed.",
+  "userDecision": "действуем по руководству m900g",
+  "source": {
+    "url": "https://m-driver.by/wp-content/uploads/2025/11/Manual-M-driver-900G_900M.pdf",
+    "sha256": "84957452679700c5b34ba1025b522df333f054b7e005fdc396a3c3137f679da1",
+    "commandPage": 52,
+    "statusPage": 50,
+    "controlSourcePage": 53
+  },
+  "addressing": {
+    "target": "VFD on PLC Port3, not the PLC Modbus server",
+    "exampleSlave": 1,
+    "commandPduAddress": 2,
+    "fatekFUN150RemoteOneBased": 3,
+    "writeFunction": 6
+  },
+  "commands": [
+    {
+      "action": "forwardStart",
+      "value": 1,
+      "rtuRequestForSlave1": "01 06 00 02 00 01 e9 ca",
+      "response": "FC06 echo of address/value or Modbus exception; then fresh status/fault readback required"
+    },
+    {
+      "action": "stop",
+      "value": 6,
+      "rtuRequestForSlave1": "01 06 00 02 00 06 a8 08",
+      "response": "FC06 echo of address/value or Modbus exception; then fresh status/fault readback required"
+    },
+    {
+      "action": "faultReset",
+      "value": 7,
+      "rtuRequestForSlave1": "01 06 00 02 00 07 69 c8",
+      "response": "FC06 echo of address/value or Modbus exception; then fresh status/fault readback required"
+    }
+  ],
+  "readback": {
+    "function": 3,
+    "pduStart": 4096,
+    "count": 7,
+    "rtuRequestForSlave1": "01 03 10 00 00 07 00 c8",
+    "fields": {
+      "0x1000": "status: 1 forward, 2 reverse, 3 stopped",
+      "0x1001": "fault code",
+      "0x1003": "output frequency, 0.1 Hz",
+      "0x1006": "output current, 0.1 A"
+    }
+  },
+  "controlSourceIfNeeded": {
+    "parameter": "F0-00",
+    "pduAddress": 61440,
+    "communicationValue": 2,
+    "rule": "Read and preserve actual value first; temporary bench change only if required; restore original after test. Do not alter undervoltage protection."
+  },
+  "evidenceStatus": "Reference frames calculated from the cited manual; no physical TX/RX or successful start/reset claimed."
+}
