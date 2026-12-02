@@ -1,0 +1,68 @@
+[
+    {
+        "at":  "2026-12-02T15:47:33.9473491+03:00",
+        "items":  [
+                      {
+                          "item":  "codex.Device1.BenchVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T12:47:31.0980000Z",
+                          "quality":  192,
+                          "value":  21572
+                      },
+                      {
+                          "item":  "codex.Device1.RemoteVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T12:47:30.2080000Z",
+                          "quality":  192,
+                          "value":  27432
+                      },
+                      {
+                          "item":  "codex.Device1.PlcAliveCounter",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T12:47:29.0830000Z",
+                          "quality":  192,
+                          "value":  144
+                      },
+                      {
+                          "item":  "codex.Device1.BenchMode",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T12:47:30.5360000Z",
+                          "quality":  192,
+                          "value":  2
+                      }
+                  ]
+    },
+    {
+        "at":  "2026-12-02T15:47:42.0032642+03:00",
+        "items":  [
+                      {
+                          "item":  "codex.Device1.BenchVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T12:47:38.1440000Z",
+                          "quality":  192,
+                          "value":  21572
+                      },
+                      {
+                          "item":  "codex.Device1.RemoteVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T12:47:37.2220000Z",
+                          "quality":  192,
+                          "value":  27432
+                      },
+                      {
+                          "item":  "codex.Device1.PlcAliveCounter",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T12:47:36.0500000Z",
+                          "quality":  192,
+                          "value":  151
+                      },
+                      {
+                          "item":  "codex.Device1.BenchMode",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T12:47:37.5500000Z",
+                          "quality":  192,
+                          "value":  2
+                      }
+                  ]
+    }
+]

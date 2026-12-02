@@ -1,0 +1,294 @@
+{
+  "environment": "HOME-PC\\user, Windows, physical FBs-32MC V4.89/Q5C147C00143 + bench drive slave1/PLC Port3",
+  "baseCommit": "a827e8a69d1c594848a0e47f61728721fd68cd22",
+  "date": "2026-12-02",
+  "benchFile": "C:\\Users\\user\\AppData\\Local\\CodexBackups\\OshskySelectiveReset\\20261202_ac590_a827e8a\\oshsky_ac590_M900G_LIVE_BENCH_ACTUATING_r3_native.pdw",
+  "benchBytes": 131163,
+  "benchSHA256": "c9a559088cf6e24ef91db474befbed1c9c4e0663d8676b2f0e0ffaf2f64042f2",
+  "F8Errors": 0,
+  "F8Warnings": 25,
+  "usedWords": 3591,
+  "freeWords": 16632,
+  "physicalCommands": true,
+  "rawRS485WireCapture": false,
+  "evidence": "Native FUN150 WR plus actual PLC snapshot banks read via FATEK FC48. Command fields are dispatched table values, not a captured echoed RTU frame.",
+  "sourceOriginal": 0,
+  "sourceReadbackDuring": 2,
+  "sourceRestoredReadback": 0,
+  "records": [
+    {
+      "token": 10,
+      "completion": 1,
+      "plcClockSeconds": 20,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 61440,
+      "wordCount": 1,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0103",
+      "good": true,
+      "readWords": [
+        0
+      ]
+    },
+    {
+      "token": 20,
+      "completion": 2,
+      "plcClockSeconds": 25,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 4096,
+      "wordCount": 7,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0103",
+      "good": true,
+      "readWords": [
+        3,
+        9,
+        500,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "token": 60,
+      "completion": 3,
+      "plcClockSeconds": 28,
+      "slave": 1,
+      "function": 6,
+      "pduAddress": 61440,
+      "wordCount": 1,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0106",
+      "good": true,
+      "dispatchedValue": 2
+    },
+    {
+      "token": 65,
+      "completion": 4,
+      "plcClockSeconds": 30,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 61440,
+      "wordCount": 1,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0103",
+      "good": true,
+      "readWords": [
+        2
+      ]
+    },
+    {
+      "token": 66,
+      "completion": 5,
+      "plcClockSeconds": 32,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 4096,
+      "wordCount": 7,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0103",
+      "good": true,
+      "readWords": [
+        3,
+        9,
+        500,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "token": 70,
+      "completion": 6,
+      "plcClockSeconds": 41,
+      "slave": 1,
+      "function": 6,
+      "pduAddress": 2,
+      "wordCount": 1,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0106",
+      "good": true,
+      "dispatchedValue": 1
+    },
+    {
+      "token": 80,
+      "completion": 7,
+      "plcClockSeconds": 43,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 4096,
+      "wordCount": 7,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0103",
+      "good": true,
+      "readWords": [
+        3,
+        9,
+        500,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "token": 90,
+      "completion": 8,
+      "plcClockSeconds": 45,
+      "slave": 1,
+      "function": 6,
+      "pduAddress": 2,
+      "wordCount": 1,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0106",
+      "good": true,
+      "dispatchedValue": 6
+    },
+    {
+      "token": 100,
+      "completion": 9,
+      "plcClockSeconds": 47,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 4096,
+      "wordCount": 7,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0103",
+      "good": true,
+      "readWords": [
+        3,
+        9,
+        500,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "token": 110,
+      "completion": 10,
+      "plcClockSeconds": 60,
+      "slave": 1,
+      "function": 6,
+      "pduAddress": 2,
+      "wordCount": 1,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0106",
+      "good": true,
+      "dispatchedValue": 7
+    },
+    {
+      "token": 120,
+      "completion": 11,
+      "plcClockSeconds": 62,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 4096,
+      "wordCount": 7,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0103",
+      "good": true,
+      "readWords": [
+        3,
+        0,
+        500,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "token": 130,
+      "completion": 12,
+      "plcClockSeconds": 66,
+      "slave": 1,
+      "function": 6,
+      "pduAddress": 61440,
+      "wordCount": 1,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0106",
+      "good": true,
+      "dispatchedValue": 0
+    },
+    {
+      "token": 140,
+      "completion": 13,
+      "plcClockSeconds": 68,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 61440,
+      "wordCount": 1,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0103",
+      "good": true,
+      "readWords": [
+        0
+      ]
+    },
+    {
+      "token": 150,
+      "completion": 14,
+      "plcClockSeconds": 70,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 4096,
+      "wordCount": 7,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x0103",
+      "good": true,
+      "readWords": [
+        3,
+        0,
+        500,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "finalDrive": {
+    "state": 3,
+    "fault": 0,
+    "frequencyRaw": 0,
+    "currentRaw": 0,
+    "observedAt": "2026-12-02T15:37:49.4426048+03:00"
+  },
+  "restorePending": false,
+  "restore": {
+    "nativeComplete": true,
+    "all8": true,
+    "backupPath": "C:\\Users\\user\\AppData\\Local\\CodexBackups\\OshskySelectiveReset\\20261202_ac590_a827e8a\\actual_r5_all8_before_live_trial.fsb",
+    "backupBytes": 21545,
+    "backupSHA256": "af8e04f93cbe9459f0a05a108a0372021ff7eac1392b4dc0c843e3eba68126ba",
+    "restoredProgramPath": "C:\\Users\\user\\AppData\\Local\\CodexBackups\\OshskySelectiveReset\\20261202_ac590_a827e8a\\actual_r5_before_trial.pdw",
+    "restoredProgramBytes": 117116,
+    "restoredProgramSHA256": "868f56ce961acfa3448a4296fbefc585a98b5ec23c9977571c840f383bb514e4",
+    "nativeReconnectWithoutMismatch": true,
+    "F8Errors": 0,
+    "F8Warnings": 25,
+    "usedWords": 2513,
+    "freeWords": 17710,
+    "cpuRunningReceiverOnly": true,
+    "benchMarker": 21572,
+    "remoteVersion": 27432,
+    "directHeartbeat": [
+      34,
+      37
+    ],
+    "directAt": [
+      "2026-12-02T15:45:38.6618555+03:00",
+      "2026-12-02T15:45:41.1773195+03:00"
+    ],
+    "Y0": 0,
+    "D3605": 0,
+    "D3606": 0
+  },
+  "physicalHmiAndClientTrialUnverified": true
+}
