@@ -1,0 +1,114 @@
+{
+  "samples": 40,
+  "allGood": true,
+  "first": {
+    "at": "2026-12-02T04:47:02.1227729+03:00",
+    "samples": [
+      {
+        "item": "codex.Device1.MapVersion",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:46:55.6590000Z",
+        "quality": 192,
+        "value": 32
+      },
+      {
+        "item": "codex.Device1.PlcAliveCounter",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:46:56.5520000Z",
+        "quality": 192,
+        "value": 5779
+      },
+      {
+        "item": "codex.Device1.RemoteVersion",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:46:57.7080000Z",
+        "quality": 192,
+        "value": 27432
+      },
+      {
+        "item": "codex.Device1.RemoteAliveCounter",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:46:57.7080000Z",
+        "quality": 192,
+        "value": 5780
+      },
+      {
+        "item": "codex.Device1.RemotePhase",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:46:57.7080000Z",
+        "quality": 192,
+        "value": 5
+      },
+      {
+        "item": "codex.Device1.RemoteTicket",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:46:57.7080000Z",
+        "quality": 192,
+        "value": 2014
+      },
+      {
+        "item": "codex.Device1.BenchVersion",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:46:58.6200000Z",
+        "quality": 192,
+        "value": 21572
+      }
+    ]
+  },
+  "last": {
+    "at": "2026-12-02T04:47:22.5048620+03:00",
+    "samples": [
+      {
+        "item": "codex.Device1.MapVersion",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:47:16.9420000Z",
+        "quality": 192,
+        "value": 32
+      },
+      {
+        "item": "codex.Device1.PlcAliveCounter",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:47:17.9110000Z",
+        "quality": 192,
+        "value": 5800
+      },
+      {
+        "item": "codex.Device1.RemoteVersion",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:47:19.0710000Z",
+        "quality": 192,
+        "value": 27432
+      },
+      {
+        "item": "codex.Device1.RemoteAliveCounter",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:47:19.0710000Z",
+        "quality": 192,
+        "value": 5802
+      },
+      {
+        "item": "codex.Device1.RemotePhase",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:47:19.0710000Z",
+        "quality": 192,
+        "value": 5
+      },
+      {
+        "item": "codex.Device1.RemoteTicket",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:47:19.0710000Z",
+        "quality": 192,
+        "value": 2014
+      },
+      {
+        "item": "codex.Device1.BenchVersion",
+        "error": "0x00000000",
+        "time": "2026-12-02T01:47:19.9660000Z",
+        "quality": 192,
+        "value": 21572
+      }
+    ]
+  },
+  "OPCpid": 14316,
+  "profile": "oshsky_remote_bench_128_r2_native_TEST_ONLY.mbp"
+}

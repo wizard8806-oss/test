@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-02T04:49:12.881+03:00",
+  "workingArchiveFingerprint": "12aadc271f8927adfd8894ee8b9b2eddb3e5af23140e303479e8ebc370c0ae45",
+  "trendRows": 206650,
+  "eventRows": 268,
+  "fieldZipSHA256": "353edbed810a4306b82b6261a24122ca771153152e000bc91ce73749bca5402a",
+  "productionPLCloaded": false,
+  "productionSCADAactive": false,
+  "physicalHMIloaded": false
+}

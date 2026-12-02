@@ -59,11 +59,14 @@ def focus_window(pid, hwnd):
     if kind.value == "ZenGL":
         # These applications draw interactive controls in their title region.
         # Editor's project title opens Rename; Client's top strip changes pages.
-        # Use only the blank toolbar/status area verified in the native apps.
+        # Use only blank toolbar/header areas verified in the native apps.
         if title.value == "Simple-Editor 2" and width >= 1000:
             point = w.POINT(rect.left+910, rect.top+62)
-        elif title.value.startswith("Simple-Scada") and "client" in title.value.lower():
-            point = w.POINT(rect.left+width//2, rect.bottom-16)
+        elif (title.value.startswith("Simple-Scada")
+              and "client" in title.value.lower() and width >= 1000):
+            # Client status bar opens Messages even in its blank middle.
+            # The reviewed empty header area is left of the graph icon.
+            point = w.POINT(rect.right-80, rect.top+20)
         else:
             raise RuntimeError("No reviewed inert activation area for this ZenGL window")
     else:

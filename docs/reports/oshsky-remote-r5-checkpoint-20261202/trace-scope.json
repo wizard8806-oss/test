@@ -1,0 +1,8 @@
+{
+  "changedUnits": [
+    "StationDiagnostics",
+    "RemoteConfirmButton_Event"
+  ],
+  "afterRemovingOnlyTraceTextEqualsR7": true,
+  "commandAndGuardChanges": false
+}

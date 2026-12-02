@@ -1,3 +1,15 @@
+## 02.12.2026 — 10 команд27432 приняты; freeze/recovery PASS; TEST остановлен
+
+Продолжение опубликованного eda598b. Native Client/OPC/GSM/receiver r5 принял все10действий: MANUAL Пуск1–4 2001–2004; Стоп1–4 2006/2008/2009/2010; AUTO Пуск/Стоп2013/2014. TraceTEST_ONLY отличается отr7 только логами, guards/команды сохранены. Попытки2005/2007/2012 истекли без Confirm, они не засчитаны и не скрыты. Helper ошибочно использовал нижнюю строку Client: она открывает Messages; область активации исправлена на пустой верхний участок. Это не доказательство причины каждой прежней неуспешной попытки.
+
+Guard10 заморозил собственныйR3648 на4777 при движенииR2840: Client отказал Confirm «Нет свежего ответа». После восстановления старый Confirm также отвергнут, повтора нет. Native trace подтвердил site9 сброс владельца при потере свежести. DirectCOM28 04:44:32→04:44:35: оба heartbeat5636→5639,14выборов/10подтверждений,R3771=1TEST,WY0=0,D3605=D3606=0. Production r1h не загружена, физическаяHMI не менялась, силовогоRUN0.
+
+OPC128r2 nativeSaveAs (SHAa03f17ee…cf685) независимо открытPID14316; runtime/TCP50008/40из40GOOD, собственный heartbeat движется. Gateway13800/collector6816 сохранены. TEST Server деактивирован04:43:06; observer11728 завершён, своиWinPro9612/traceEditor11924/Client10652 закрыты. Остались собственные HMI8044r1f и Simulator11116наMain offline; Server8464безTEST, OPC14316вTEST_ONLYпрофиле соответствуетCPUreceiver. Пользовательские окна/буферы не закрывались. Рабочий архив/выезднойZIP хеши прежние.
+
+Production PDW r1h214636/SHA22c83a91…32796,F8 0/25/free4; HMI r1f5637570/SHA1cd44582…f85a,Script0/0/fullCompile/SimulatorPASS; SCADA r7 сохранена/CompileAllPASS, productionнеактивна. Подробные SHA/пути/приёмки/свежие кадры — [обновлённый checkpoint](reports/oshsky-remote-r5-checkpoint-20261202.md).
+
+Остаток: physicalHMI/mute45–60мин,coldretain,полныйindirect-writerаудит,productionцикл/опрос/M900G. Перед новой загрузкой сверить origin/HANDOFF и убедиться, что TEST Server/писатели остановлены; рабочий архив не включать на receiver. Старые строки ниже о непройденныхСтоп/AUTO/reopen/активномobserver — хронология, этот блок актуален.
+
 ## 02.12.2026 — receiver r5 загружен, подтверждение Client остаётся открытым
 
 База b54bc26,661c124 принят по ancestry. Production r1h сохранён: F8 0/25,free4WORD, не загружен. HMI r1f Compile/Simulator PASS, физически не загружена; SCADA r7 SaveAs/reopen/CompileAll PASS, production не активирована.
