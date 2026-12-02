@@ -1,6 +1,7 @@
 """Check local AUTO recovery with the existing physical STOP timer, offline."""
 import argparse
 from pathlib import Path
+import struct
 
 from build_cascade_r10 import bit, cmp, d
 from build_oshsky_cascade_r3 import network_inventory
@@ -10,12 +11,13 @@ from validate_drive_reset_r15 import Machine
 
 def check(project=None):
     source = Path(project) if project else Path(__file__).resolve().parents[1] / "source/plc/station_MC_CM55_900G_04.pdw"
-    _, _, codes, _ = network_inventory(source.read_bytes())
+    part, _, codes, _ = network_inventory(source.read_bytes())
     keyed = {name.split(" | ")[0]: body for name, body in codes.items()}
     assert keyed["30.08"] == LOCAL_STOP_TIMER
     auto = keyed["30.05"]
     assert auto.endswith(bit("OUT", 320))
     if project:
+        assert struct.unpack_from("<H", part["image"], 264)[0] >= 4, "Preserve the native r1h memory reserve"
         assert keyed["30.CMDL001"] == LOCAL_AUTO_RELEASE
         assert auto.endswith(cmp("AND", "=", d(AUTO_HOLD), 0) + bit("OUT", 320))
     else:

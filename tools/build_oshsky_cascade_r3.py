@@ -29,7 +29,7 @@ def network_inventory(raw):
     codes, bounds, counts = {}, {}, {}
     for i, (pc, label) in enumerate(rows):
         counts[label] = counts.get(label, 0) + 1
-        key = label.split(' | ')[0] if label.startswith(('65.C', '95.S', '96.AR')) else f'{label}#{counts[label]}'
+        key = label.split(' | ')[0] if label.startswith(('30.CMDL', '65.C', '95.S', '96.AR')) else f'{label}#{counts[label]}'
         stop = rows[i + 1][0] if i + 1 < len(rows) else u16(part['image'], 270) - 2
         if key in codes:
             raise ValueError('Duplicate cascade/settings identity')

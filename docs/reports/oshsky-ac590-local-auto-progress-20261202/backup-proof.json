@@ -1,0 +1,12 @@
+{
+  "at": "2026-12-02T10:53:26.833+03:00",
+  "CPU": "FBs-32MC V4.89 Q5C147C00143",
+  "state": "Running receiver r5 TEST_ONLY",
+  "port": "COM28 9600 7E1 station1",
+  "path": "C:\\Users\\user\\AppData\\Local\\CodexBackups\\OshskySelectiveReset\\20261202_ac590_e12d197\\actual_r5_all8_before_ac590.fsb",
+  "bytes": 21545,
+  "sha256": "6b28df5a89b081b83f6c1c0410d76995428671a8fee7ae8a4303ecd5298f6ec8",
+  "all8": true,
+  "nativeBackupComplete": true,
+  "programChanged": false
+}

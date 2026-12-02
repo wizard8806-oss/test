@@ -23,7 +23,7 @@ LOCAL_STOP_TIMER = bit("ORG", 305) + bit("ANDN", 306) + bit("AND", 210) + timer(
 LOCAL_AUTO_RELEASE = contact("ORG", 51, "T") + mov(d(AUTO_HOLD), 0)
 
 
-def program():
+def program(compact_boot_mailboxes=False):
     rows = []
     gate_cache = 1909
 
@@ -65,9 +65,17 @@ def program():
     # MARKER/ALIVE are assigned unconditionally below. START pulses are also
     # cleared on every scan before command evaluation. SNAP is initialised by
     # every accepted PREPARE before the next pending-state check. Do not duplicate
-    # these writes in the boot branch.
+    # these writes in the boot branch. PREPARE/CONFIRM are consumed at the end
+    # of every scan, including boot; both acceptance gates exclude M1924, so a
+    # stale boot mailbox cannot execute before this unconditional consumption.
+    # The default preserves the already verified receiver r5 bytecode. Only the
+    # new production build opts into the equivalent, tested compact boot path.
+    boot_excluded = (MARKER, ALIVE, SNAP)
+    if compact_boot_mailboxes:
+        boot_excluded += (PREPARE, CONFIRM)
     actions("BOOT_VOLATILE", boot,
-            *(put(reg, 0) for reg in range(PREPARE, SNAP + 1) if reg not in (MARKER, ALIVE, SNAP)),
+            *(put(reg, 0) for reg in range(PREPARE, SNAP + 1)
+              if reg not in boot_excluded),
             *(bit("RST", relay) for relay in STOP_BITS))
     emit("VERSION", ALL + put(MARKER, VERSION))
     emit("PUBLISH_SERVICE_HEARTBEAT", ALL + mov(r(ALIVE), r(2840), False))
@@ -197,7 +205,7 @@ def build(source):
         edits[stop] = bit("ORG", 384 + index) + bit("OR", STOP_BITS[index]) + codes[stop][2:]
     output, added, delta, free = assemble(raw, part, rows, codes, bounds, edits, {
         keys["30.09"]: [("30.CMDL001 | LOCAL_STOP_RELEASE_REMOTE_HOLD", LOCAL_AUTO_RELEASE)],
-        keys["70.10"]: program(),
+        keys["70.10"]: program(compact_boot_mailboxes=True),
     })
     return output, {"sourceSHA256": SOURCE, "candidateSHA256": hashlib.sha256(output).hexdigest(),
                     "addedWords": delta // 2, "freeWords": free // 2,

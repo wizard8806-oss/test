@@ -1,0 +1,44 @@
+[
+  {
+    "test": "tools/test_oshsky_network_identity.py",
+    "arguments": [],
+    "exit": 0,
+    "stdout": "PASS local recovery identity, old identities and duplicate rejection\n",
+    "stderr": ""
+  },
+  {
+    "test": "tools/test_oshsky_local_auto_release.py",
+    "arguments": [],
+    "exit": 0,
+    "stdout": "PASS public bytecode model local STOP-to-AUTO, stable STOP timer, invalid selector, protection, MANUAL, retained hold and no drive writes\n",
+    "stderr": ""
+  },
+  {
+    "test": "tools/test_oshsky_local_auto_release.py",
+    "arguments": [
+      "C:\\Users\\user\\CodexProjects\\pump-station\\.worktrees\\station002-fault-reset-local-15\\_release_private\\Ошский_ПускСтоп_2026-12-01\\station_4p_oshsky_remote_control_r1j_local_auto_native.pdw"
+    ],
+    "exit": 0,
+    "stdout": "PASS saved native bytecode local STOP-to-AUTO, stable STOP timer, invalid selector, protection, MANUAL, retained hold and no drive writes\n",
+    "stderr": ""
+  },
+  {
+    "test": "tools/test_oshsky_remote_control_native.py",
+    "arguments": [
+      "C:\\Users\\user\\CodexProjects\\pump-station\\.worktrees\\station002-fault-reset-local-15\\_release_private\\Ошский_ПускСтоп_2026-12-01\\station_4p_oshsky_remote_control_r1j_local_auto_native.pdw"
+    ],
+    "exit": 0,
+    "stdout": "PASS serialized command bytecode, original manual guards, four targets, STOP priority, expiry, boot and counter\n",
+    "stderr": ""
+  },
+  {
+    "test": "tools/test_oshsky_remote_receiver.py",
+    "arguments": [
+      "C:\\Users\\user\\CodexProjects\\pump-station\\.worktrees\\station002-fault-reset-local-15\\_release_private\\Ошский_ПускСтоп_2026-12-01\\station_4p_oshsky_remote_control_r1h_native.pdw",
+      "C:\\Users\\user\\AppData\\Local\\CodexBackups\\OshskySelectiveReset\\20261201_3bcbede\\oshsky_remote_receiver_r5_TEST_ONLY_native.pdw"
+    ],
+    "exit": 0,
+    "stdout": "PASS whole TEST_ONLY receiver: ten commands, four targets, mailbox counts, stale confirmation, guards, no Y/D/TX\n",
+    "stderr": ""
+  }
+]

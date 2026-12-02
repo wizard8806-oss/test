@@ -43,6 +43,31 @@ def check(path):
         assert cpu.regs["R", MARKER] == VERSION
         return cpu
 
+    # A retained/stale mailbox at CPU start must be consumed without executing
+    # a command. This also covers delayed clearing at the end of the boot scan.
+    for auto in (False, True):
+        for code in (0, 1, 2, *range(11, 15), *range(21, 25), 65535):
+            for confirmation in (0, 123, 65535):
+                cpu = station(auto)
+                cpu.regs["D", COUNTER] = 123
+                cpu.regs["D", AUTO_HOLD] = 1
+                cpu.regs["R", PREPARE] = code
+                cpu.regs["R", CONFIRM] = confirmation
+                cpu.regs["R", PHASE] = 1
+                cpu.regs["R", COMMAND] = 11
+                cpu.regs["R", TICKET] = 123
+                for relay in range(1897, 1905):
+                    cpu.bits["M", relay] = True
+                scan(cpu, boot=True)
+                assert cpu.regs["R", PREPARE] == cpu.regs["R", CONFIRM] == 0
+                assert cpu.regs["R", PHASE] == cpu.regs["R", COMMAND] == 0
+                assert cpu.regs["R", TICKET] == cpu.regs["R", SOURCE_ID] == 0
+                assert cpu.regs["D", COUNTER] == 123 and cpu.regs["D", AUTO_HOLD] == 1
+                assert not any(cpu.bits.get(("M", relay), False) for relay in range(1897, 1905))
+                scan(cpu, count=2)
+                assert cpu.regs["D", COUNTER] == 123 and cpu.regs["D", AUTO_HOLD] == 1
+                assert not any(cpu.bits.get(("M", relay), False) for relay in range(360, 364))
+
     def prepare(cpu, command):
         cpu.regs["R", PREPARE] = command
         scan(cpu)

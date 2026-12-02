@@ -1,0 +1,12 @@
+{
+  "allRemoteCases": true,
+  "staleBootMailboxes": true,
+  "localStopAuto": true,
+  "oldServiceNetworks": 77,
+  "newServiceNetworks": 75,
+  "removedOnlyFirstTwoRedundantBootMailboxClears": true,
+  "remainingServiceBodiesByteIdentical": true,
+  "allOtherNetworksByteIdentical": true,
+  "freeWords": 8,
+  "hardware": false
+}
