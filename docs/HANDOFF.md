@@ -1,3 +1,53 @@
+## 02.12.2026 — локально90f1b3d: новая9 от RUN и cold-retain STOP подтверждены
+
+Реальный AC590 на сохранённойr3: свежий0 → RUN1 → свежая9 → STOP6 →
+RESET7 → свежий0. F0-00 возвращён0 с readback, конец3/0Гц/0А.
+Это завершает недостающий цикл из чистого кода0; новый RUN не требуется.
+
+Полный writer-аудит сохранённойr1j:2816сетей/11247инструкций,39BT_M,
+12FUN150,9ROM-таблиц/34RX-диапазона; неожиданных писателей нового хранилища
+не найдено. Initialized closure/static — не production hardware/цикл.
+r1j214614/SHA57d6bfdffde669cc2fe2969957146aed1581fac9b53a14f4f26e4c902e081fb3,
+F8 0/25/free8, пока не загружена. Исправлена отдельная nativeOPC117r2:
+RemoteAliveCounter вместо RemoteAutoHold,R3648/RO/остальные116тегов прежние.
+10422/SHA4aef513d840d71810316e474453f482c5ad3ad8974a13f000d753da1ede43400,
+SaveAs/independent reopen/runtimeGOOD/counterдвижется PASS. Исходная117 цела.
+
+На отдельном noY/noModbus TEST_ONLY21574 с настоящимиD3605/D3606
+подтверждёнSTOP2/ticket2. Пользователь выключил толькоПЛК на10с:
+COM28 пятьтаймаутов,clock1095→0,D3605=2/D3606=1/M320=0 сохранены.
+Затем синтетическийselectorSTOP и штатныйT51 снялиhold; AUTO далM320=1.
+Выходы всё время0. Физическийselector/весьproduction/нагрузка не приняты.
+Native coldreceiver108876/SHAe63925b52c5e606feb981a35c220238cc2b8a1377aecab7150d9e01a8465fc51,
+SaveAs/reopen/F8 0/24,829used/19394free. OPC/GSM после питания вернулись
+сами; раннийstale-запрос отклонён беззаписи, guardsне ослабляли.
+
+**Сейчас возвращёнall8 receiver r5**, неproduction:
+FSB21543/SHA0d5422ff44b2f2ab634855688a523a685013358b45caa37f8a0bce8ec4ac195a,
+путь %LOCALAPPDATA%\CodexBackups\OshskySelectiveReset\20261202_retained_AUTO_90f1b3d\r5_all8_before_retained_auto.fsb.
+Native RestoreComplete иповторныйOnline безmismatch:2513used/17710free.
+Direct20:42:47→49:21572/27432,clock502→504,D3605=D3606=0,WY0=0.
+Physical inputs20:43:55→58:X8=X9=0 (STOP),WX0=226,WY0=0.
+
+НастоящийClient/Operator наtraceTEST: свежие синтетические значения,
+AUTO вMANUAL отказал доmailbox; второймонитор полностьюдоступен, перенос
+не нужен. TESTEditor7380/Client2960/coldWinPro12984 закрыты после копий.
+Оставлены WinPro10448r5 OFFLINE,HMI8044/Simulator11116,OPC12004runtime128r2,
+Gateway13800/collector6816. Пользовательскиеокна11472/7228нетронуты.
+Рабочийархив/productionSCADAr7/физическаяHMI неактивировались этимэтапом,
+выезднойZIP прежнийSHA353edbed…5402a проверен вновь.
+
+После рестартовOPC ранее потребовался Main7058Stop/Start внутри того же
+GatewayPID дляstale-client; причина reconnectещё неустранена. Холодный
+опыт наоборот восстановил OPC сам. Этидва результата не смешивать.
+20новыхunit-testsPASS. [Отчёт,полнейшиепути,SHA,реальныеснимки/selectedданные](reports/oshsky-clean-start-and-writer-audit-20261202.md).
+
+Продолжать приёмку production-пары/полногоцикла и физическойHMI/mute:
+до загрузки снова Git/HANDOFF, остановитьTEST/observer, убратьTESTendpoints,
+не доверять retainedR3839 как самостоятельному разрешению тестовыхписателей.
+Не включать рабочийархив наreceiver; выезднойкомплект сохранять.
+Аппаратныепроверки cabinetAUTO/каскада/M900Gподнагрузкой ещёоткрыты.
+
 ## 02.12.2026 — Cloud проверило0081a6e, реальный сброс принят
 
 Прочитаны отчёт, LIVE_BENCH builder/guards и14реальных захватов в JSON.

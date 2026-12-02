@@ -1,3 +1,17 @@
+**02.12.2026, локальный checkpoint90f1b3d: новый clean-RUN и cold STOP завершены.**
+AC590 свежий0→RUN→9→STOP→RESET→0,F0-00=0,состояниеостановлено.
+Full static writer-аудитr1j PASS; найденный savedOPC117alias исправлен
+отдельной native117r2. Реальный холодныйПЛК сохранилD3605=2/D3606=1;
+синтетическийSTOP→AUTO черезисходныйT51 PASS, noY/noModbus.
+All8r5 восстановлен/Onlineбезmismatch,21572/27432,clockдвижется,D=0,Y=0.
+TESTClient/Editor закрыты;OPC128r2/Gateway/collectorработают,архивизолирован.
+ФизическаяHMI/полныйproductionцикл/cabinetAUTO/muteещёоткрыты.
+Не повторятьRUN/холодныйопыт вместооставшихсяпунктов. Продолжать:
+[новый отчёт](docs/reports/oshsky-clean-start-and-writer-audit-20261202.md),
+актуальный верх HANDOFF.
+Передproduction остановитьTEST/убратьTESTendpoints,неполагатьсянаR3839.
+Выезднойкомплектсохранён,неподменятьнепринятойсборкой.
+
 **02.12, фактическое завершение опыта a827e8a.**
 Cloud прочитало0081a6e/14захватов и прогнало public LIVE_BENCH/local AUTO:
 PASS. Сброс9→0 принят. RUN был при исходной9, поэтому остался один цикл

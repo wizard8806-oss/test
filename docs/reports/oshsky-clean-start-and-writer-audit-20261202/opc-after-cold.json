@@ -1,0 +1,110 @@
+[
+    {
+        "at":  "2026-12-02T20:12:50.9061029+03:00",
+        "items":  [
+                      {
+                          "item":  "codex.Device1.BenchVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:49.4840000Z",
+                          "quality":  192,
+                          "value":  21574
+                      },
+                      {
+                          "item":  "codex.Device1.RemoteVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:48.5280000Z",
+                          "quality":  192,
+                          "value":  27432
+                      },
+                      {
+                          "item":  "codex.Device1.RemoteAliveCounter",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:48.5280000Z",
+                          "quality":  192,
+                          "value":  118
+                      },
+                      {
+                          "item":  "codex.Device1.PlcAliveCounter",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:47.2760000Z",
+                          "quality":  192,
+                          "value":  117
+                      },
+                      {
+                          "item":  "codex.Device1.RemotePhase",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:48.5280000Z",
+                          "quality":  192,
+                          "value":  0
+                      },
+                      {
+                          "item":  "codex.Device1.RemoteTicket",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:48.5280000Z",
+                          "quality":  192,
+                          "value":  0
+                      },
+                      {
+                          "item":  "codex.Device1.BenchMode",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:48.8900000Z",
+                          "quality":  192,
+                          "value":  1
+                      }
+                  ]
+    },
+    {
+        "at":  "2026-12-02T20:13:00.1460794+03:00",
+        "items":  [
+                      {
+                          "item":  "codex.Device1.BenchVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:57.1030000Z",
+                          "quality":  192,
+                          "value":  21574
+                      },
+                      {
+                          "item":  "codex.Device1.RemoteVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:56.1180000Z",
+                          "quality":  192,
+                          "value":  27432
+                      },
+                      {
+                          "item":  "codex.Device1.RemoteAliveCounter",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:56.1180000Z",
+                          "quality":  192,
+                          "value":  126
+                      },
+                      {
+                          "item":  "codex.Device1.PlcAliveCounter",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:54.5440000Z",
+                          "quality":  192,
+                          "value":  124
+                      },
+                      {
+                          "item":  "codex.Device1.RemotePhase",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:56.1180000Z",
+                          "quality":  192,
+                          "value":  0
+                      },
+                      {
+                          "item":  "codex.Device1.RemoteTicket",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:56.1180000Z",
+                          "quality":  192,
+                          "value":  0
+                      },
+                      {
+                          "item":  "codex.Device1.BenchMode",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-02T17:12:56.4930000Z",
+                          "quality":  192,
+                          "value":  1
+                      }
+                  ]
+    }
+]

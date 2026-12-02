@@ -1,0 +1,233 @@
+{
+  "base": "90f1b3d",
+  "benchSHA256": "c9a559088cf6e24ef91db474befbed1c9c4e0663d8676b2f0e0ffaf2f64042f2",
+  "realHardware": true,
+  "rawRTUCapture": false,
+  "records": [
+    {
+      "token": 10,
+      "completion": 1,
+      "plcClock": 25,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 61440,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x103",
+      "good": true,
+      "words": [
+        0
+      ]
+    },
+    {
+      "token": 20,
+      "completion": 2,
+      "plcClock": 29,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 4096,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x103",
+      "good": true,
+      "words": [
+        3,
+        0,
+        500,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "token": 60,
+      "completion": 3,
+      "plcClock": 43,
+      "slave": 1,
+      "function": 6,
+      "pduAddress": 61440,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x106",
+      "good": true,
+      "value": 2
+    },
+    {
+      "token": 65,
+      "completion": 4,
+      "plcClock": 45,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 61440,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x103",
+      "good": true,
+      "words": [
+        2
+      ]
+    },
+    {
+      "token": 66,
+      "completion": 5,
+      "plcClock": 47,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 4096,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x103",
+      "good": true,
+      "words": [
+        3,
+        0,
+        500,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "token": 70,
+      "completion": 6,
+      "plcClock": 52,
+      "slave": 1,
+      "function": 6,
+      "pduAddress": 2,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x106",
+      "good": true,
+      "value": 1
+    },
+    {
+      "token": 80,
+      "completion": 7,
+      "plcClock": 54,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 4096,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x103",
+      "good": true,
+      "words": [
+        3,
+        9,
+        500,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "token": 90,
+      "completion": 8,
+      "plcClock": 56,
+      "slave": 1,
+      "function": 6,
+      "pduAddress": 2,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x106",
+      "good": true,
+      "value": 6
+    },
+    {
+      "token": 100,
+      "completion": 9,
+      "plcClock": 58,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 4096,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x103",
+      "good": true,
+      "words": [
+        3,
+        9,
+        500,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "token": 110,
+      "completion": 10,
+      "plcClock": 70,
+      "slave": 1,
+      "function": 6,
+      "pduAddress": 2,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x106",
+      "good": true,
+      "value": 7
+    },
+    {
+      "token": 120,
+      "completion": 11,
+      "plcClock": 72,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 4096,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x103",
+      "good": true,
+      "words": [
+        3,
+        0,
+        500,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "token": 130,
+      "completion": 12,
+      "plcClock": 77,
+      "slave": 1,
+      "function": 6,
+      "pduAddress": 61440,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x106",
+      "good": true,
+      "value": 0
+    },
+    {
+      "token": 140,
+      "completion": 13,
+      "plcClock": 79,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 61440,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x103",
+      "good": true,
+      "words": [
+        0
+      ]
+    },
+    {
+      "token": 150,
+      "completion": 14,
+      "plcClock": 81,
+      "slave": 1,
+      "function": 3,
+      "pduAddress": 4096,
+      "nativeWRStatus": 0,
+      "nativeWRStationFunction": "0x103",
+      "good": true,
+      "words": [
+        3,
+        0,
+        500,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "restoreAll8Complete": true,
+  "backupSHA256": "fba98bedb8ee3d465fbf44638a9d00cea71d349721892544b74259ef42b536e4",
+  "backupBytes": 21539
+}

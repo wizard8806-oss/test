@@ -1,0 +1,46 @@
+{
+  "source": "C:\\Users\\user\\CodexProjects\\pump-station\\.worktrees\\station002-fault-reset-local-15\\_release_private\\Ошский_ПускСтоп_2026-12-01\\station_4p_oshsky_remote_control_r1j_local_auto_native.pdw",
+  "sha256": "57d6bfdffde669cc2fe2969957146aed1581fac9b53a14f4f26e4c902e081fb3",
+  "sourceUnchanged": true,
+  "networkCount": 2816,
+  "instructionCount": 11247,
+  "allExecutableWordsDecoded": true,
+  "unexpectedLocalWriters": [],
+  "commandBodiesExact": true,
+  "localStopBodyExact": true,
+  "busTableDataflowPending": false,
+  "externalWritersPending": false,
+  "external": {
+    "hmiSHA256": "1cd44582566411627aed6ad2bcd4bb6f799299b76b84768f10885f25b5b0f85a",
+    "macroMirrorsExact": true,
+    "hmiReadOnlyBatchBytes": 20,
+    "hmiReadOnlyBatchStart": 3640,
+    "protectedDescriptors": {
+      "R3640": 1
+    },
+    "wordBitAliasesAbsent": true,
+    "knownOneWordTransfersVerified": true,
+    "scadaCompiledSHA256": "a3f04cf82c348cac2c888f4e1e2b1aeab24deefb4a0c0a23aa19ea4b859fb80c",
+    "remoteBindingsMatched": 10,
+    "remoteWriteWhitelist": [
+      "RemotePrepare",
+      "RemoteConfirm"
+    ],
+    "opcSHA256": "4aef513d840d71810316e474453f482c5ad3ad8974a13f000d753da1ede43400",
+    "opcWritesOnlyPrepareAndConfirmInProtectedRange": true,
+    "scope": "Saved reviewed PLC/HMI/SCADA/OPC files; arbitrary external programs and physical wiring are outside this static audit"
+  },
+  "protectedWriterCount": 101,
+  "blockTransferCount": 39,
+  "FUN150count": 12,
+  "bus": {
+    "romTableCount": 9,
+    "workerCount": 12,
+    "unresolvedPointers": [],
+    "unexpectedReceiveWriters": [],
+    "initializedDescriptorClosure": true,
+    "coldRetainControlFlowStillRequiresHardware": true,
+    "receiveRangeCount": 34
+  },
+  "scope": "saved initialized descriptor closure; physical production scan/selector/HMI remain unverified"
+}
