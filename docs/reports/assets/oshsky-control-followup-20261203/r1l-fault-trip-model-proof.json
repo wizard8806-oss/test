@@ -1,0 +1,67 @@
+{
+  "at": "2026-12-03T20:07:58.949+03:00",
+  "actualCandidateBytecode": true,
+  "results": [
+    {
+      "faultPump": 1,
+      "outputs": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "manualRequests": [
+        false,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "faultPump": 2,
+      "outputs": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "manualRequests": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "faultPump": 3,
+      "outputs": [
+        true,
+        true,
+        false,
+        true
+      ],
+      "manualRequests": [
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "faultPump": 4,
+      "outputs": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "manualRequests": [
+        true,
+        true,
+        true,
+        false
+      ]
+    }
+  ],
+  "noPhysicalCommands": true
+}

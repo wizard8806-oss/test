@@ -1,0 +1,23 @@
+{
+  "at": "2026-12-03T20:19:58.245+03:00",
+  "path": "C:\\Users\\user\\Documents\\Simple-Scada 2\\Projects\\oshsky_remote_control_r8a_native",
+  "projectSHA": "8d583bf6465eae96312f402474da865da40c49024bb38a7e25adecabb4ce12f7",
+  "scriptsSHA": "2e143a537e6dd3232992f2c41e3e22d0f3f668b07126c10fbd50da86c262c2fc",
+  "compiledSHA": "f7cc8ad47b9d47a6d158ca61d5beeb378d0cf3b56ffb9a3a6f0b042a06b13aa2",
+  "changedBody": "StationDiagnostics, one discard guard line",
+  "otherFilesEqual": [
+    "Groups.seg",
+    "Messages.smg",
+    "Messages.smgr",
+    "Pages.spg",
+    "Servers.ssr",
+    "Trends.str",
+    "Variables.svr",
+    "Variables.svrr",
+    "Windows.swn",
+    "User files\\oshsky-station-alarm.active",
+    "User files\\radio-snapshot.txt"
+  ],
+  "productionActivated": false,
+  "TESTInstrumentationInProduction": false
+}

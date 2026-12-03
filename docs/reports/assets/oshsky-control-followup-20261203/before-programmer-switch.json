@@ -1,0 +1,77 @@
+{
+  "readSource": "OPC_CACHE",
+  "commands": 0,
+  "items": [
+    {
+      "item": "codex.Device1.Pump1ManualFrequencyViewRaw",
+      "error": "0x00000000",
+      "time": "2026-12-03T17:14:57.8840000Z",
+      "quality": 192,
+      "value": 350
+    },
+    {
+      "item": "codex.Device1.Pump2ManualFrequencyViewRaw",
+      "error": "0x00000000",
+      "time": "2026-12-03T17:14:57.8840000Z",
+      "quality": 192,
+      "value": 0
+    },
+    {
+      "item": "codex.Device1.Pump3ManualFrequencyViewRaw",
+      "error": "0x00000000",
+      "time": "2026-12-03T17:14:57.8840000Z",
+      "quality": 192,
+      "value": 0
+    },
+    {
+      "item": "codex.Device1.Pump4ManualFrequencyViewRaw",
+      "error": "0x00000000",
+      "time": "2026-12-03T17:14:57.8840000Z",
+      "quality": 192,
+      "value": 0
+    },
+    {
+      "item": "codex.Device1.PumpRunOutputMask",
+      "error": "0x00000000",
+      "time": "2026-12-03T17:14:58.5090000Z",
+      "quality": 192,
+      "value": 0
+    },
+    {
+      "item": "codex.Device1.Vfd1NativeState",
+      "error": "0x00000000",
+      "time": "2026-12-03T17:15:00.4330000Z",
+      "quality": 192,
+      "value": 3
+    },
+    {
+      "item": "codex.Device1.PressureSourceOK",
+      "error": "0x00000000",
+      "time": "2026-12-03T17:14:58.5090000Z",
+      "quality": 192,
+      "value": 0
+    },
+    {
+      "item": "codex.Device1.StationMode",
+      "error": "0x00000000",
+      "time": "2026-12-03T17:14:58.5090000Z",
+      "quality": 192,
+      "value": 0
+    },
+    {
+      "item": "codex.Device1.AlarmLo",
+      "error": "0x00000000",
+      "time": "2026-12-03T17:14:59.7750000Z",
+      "quality": 192,
+      "value": 7624
+    },
+    {
+      "item": "codex.Device1.AlarmHi",
+      "error": "0x00000000",
+      "time": "2026-12-03T17:14:59.7750000Z",
+      "quality": 192,
+      "value": 4864
+    }
+  ],
+  "at": "2026-12-03T20:15:07.6588153+03:00"
+}

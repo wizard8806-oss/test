@@ -155,7 +155,7 @@ begin
   if (ResetDraftDrive>0) and (Source=2) and (Drive=ResetDraftDrive)
      and (Ticket<>0) and (Ticket<>ResetBaseTicket) and (Phase=1) then ResetLocalTicket:=Ticket;
   if (ResetDraftDrive>0) and (((Source<>2) and (Phase>0) and (Phase<5))
-     or ((Phase=6) and (Source=2) and (Drive=ResetDraftDrive))
+     or ((Phase=6) and (Source=2) and (Drive=ResetDraftDrive) and (Ticket<>ResetBaseTicket))
      or ((ResetLocalTicket<>0) and ((Phase<>1) or (Ticket<>ResetLocalTicket)))) then ResetForget;
   if Source=1 then Who:='панель' else if Source=2 then Who:='SCADA' else Who:='';
   Summary:=ResetOutcome(Phase,Reason);
