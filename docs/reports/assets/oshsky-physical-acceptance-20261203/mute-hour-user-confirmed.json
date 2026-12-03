@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-03T13:21:23.065157+03:00",
+  "source": "user report",
+  "statement": "весь час было тихо. сейчас ты загрузил проект и звук включился",
+  "hourBeforeDownload": "PASS by user audible observation",
+  "controlledRestartSound": "reported audible",
+  "spontaneousRearm": false
+}

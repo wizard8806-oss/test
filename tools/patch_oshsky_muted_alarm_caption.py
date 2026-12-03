@@ -11,6 +11,7 @@ import re
 from build_native_merge_r16 import macro_mirrors
 from build_oshsky_selective_hmi import qs, record, word
 from verify_oshsky_reset_hmi_words import verify
+from prepare_telemetry_hmi_r19 import replace_records
 
 SOURCE = "e025e0313f8fe26c278778d410fb55aaeba0af9d64dc0eada3b84d39420f1971"
 OLD = "Звук отключён"
@@ -45,7 +46,8 @@ def build(raw, page, name):
     start, _, begin, end, values = record(raw, page, name)
     updated = caption_properties(values)
     encoded = word(len(updated)) + b"".join(qs(v) for v in updated)
-    output = raw[:start + begin] + encoded + raw[start + end:]
+    # The longer text moves native sections addressed by absolute pointers.
+    output = replace_records(raw, [(start + begin, raw[start + begin:start + end], encoded)])
     if macro_mirrors(output) != mirrors:
         raise ValueError("Caption edit changed native macros")
     verify(output)

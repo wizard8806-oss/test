@@ -1,7 +1,12 @@
 """Check native text-state isolation; no SKTOOL or hardware execution."""
 import unittest
+import hashlib
+import struct
+from unittest.mock import patch
 
 from patch_oshsky_muted_alarm_caption import OLD, NEW, build, caption_properties
+from build_oshsky_selective_hmi import qs, word
+from repair_skm_section_index import read_directory
 
 
 def properties():
@@ -18,6 +23,30 @@ def properties():
 
 
 class MutedAlarmCaptionTests(unittest.TestCase):
+    def test_longer_caption_relocates_native_directory_and_eof(self):
+        values = properties()
+        body = word(len(values)) + b"".join(qs(v) for v in values)
+        start = 160
+        directory_at = start + len(body) + 100
+        size = directory_at + 196
+        raw = bytearray(size)
+        raw[start:start + len(body)] = body
+        entries = [100] * 22 + [directory_at - 16, size]
+        struct.pack_into(">Q", raw, 92, directory_at)
+        struct.pack_into(">I24Q", raw, directory_at, 24, *entries)
+        raw = bytes(raw)
+        mirror = qs("LocalWord[800]=current==0u?1:(alarm_muted?3:2);")
+        with patch("patch_oshsky_muted_alarm_caption.SOURCE", hashlib.sha256(raw).hexdigest()), \
+             patch("patch_oshsky_muted_alarm_caption.macro_mirrors", return_value=(mirror, mirror)), \
+             patch("patch_oshsky_muted_alarm_caption.record", return_value=(start, body, 0, len(body), values)), \
+             patch("patch_oshsky_muted_alarm_caption.verify"):
+            output = build(raw, 1, "MD_MAIN_ALARM")
+        delta = 5 * (len(NEW) - len(OLD)) * 2
+        directory = read_directory(output)
+        self.assertEqual(len(output), size + delta)
+        self.assertEqual(directory["offset"], directory_at + delta)
+        self.assertEqual(directory["entries"], entries[:22] + [entries[22] + delta, size + delta])
+
     def test_only_muted_active_state_changes_other_states_and_bindings_remain(self):
         source = properties()
         original = list(source)

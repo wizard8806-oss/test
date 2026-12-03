@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-03T13:11:06.094+03:00",
+  "path": "C:\\Users\\user\\CodexProjects\\pump-station\\.worktrees\\station002-fault-reset-local-15\\_release_private\\Ошский_ПускСтоп_2026-12-03\\pump_station_4p_oshsky_remote_control_r1g_native.skm",
+  "size": 5638427,
+  "sha256": "9c4cdd6f75cd86429f59d25e3121181a98044e1c97db7535d2d977c583ac85d4",
+  "macroEqual": true,
+  "changedProperties": [
+    169,
+    172,
+    175,
+    178,
+    181
+  ],
+  "scriptCompile": "PASS",
+  "fullCompile": "PASS"
+}
