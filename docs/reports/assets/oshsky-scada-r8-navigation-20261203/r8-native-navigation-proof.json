@@ -1,0 +1,50 @@
+{
+  "source": "C:\\Users\\user\\Documents\\Simple-Scada 2\\Projects\\oshsky_remote_control_r7_native",
+  "final": "C:\\Users\\user\\Documents\\Simple-Scada 2\\Projects\\oshsky_remote_control_r8_native",
+  "onlySevenViewObjectACLsChanged": true,
+  "targets": [
+    "UiMessages0",
+    "UiMessages1",
+    "UiMessages2",
+    "UiMessages3",
+    "UiTrendsAll1",
+    "UiTrendsAll6",
+    "UiTrendsAll24"
+  ],
+  "pageUserDefaultsExact": true,
+  "existingCommandACLsExact": true,
+  "scriptsAndGuardsExact": true,
+  "OPCVariablesTrendsWindowsMessagesExact": true,
+  "nativeProjectHeaderFirst8BytesDiffer": true,
+  "otherwiseProjectOnlyNameChanged": true,
+  "noProductionActivation": true,
+  "realClientTestedOnReadOnlyCopy": true,
+  "nativeCompileAllGreen": true,
+  "nativeSaveAs": true,
+  "sourceGit": "4257a5d85dd367eca938b5bf5c8950dfdbc6af0b",
+  "files": {
+    "Project.spr": {
+      "bytes": 1682,
+      "SHA256": "894e01280e945bb6da0c5f4ec39941b6697f389547c5757233aba472c6b82585"
+    },
+    "Pages.spg": {
+      "bytes": 66540,
+      "SHA256": "3f385278ef8e8e3a2e9e360320a090215efd113c4d35e31f98f141c1fc15bf3b"
+    },
+    "Scripts/Scripts.ssc": {
+      "bytes": 225360,
+      "SHA256": "33f74dcc99727a44d5154388a91bbc064d3a406d8b4b3e86e355f44cb66e3380"
+    },
+    "Scripts/Compiled/program.exs": {
+      "bytes": 758461,
+      "SHA256": "eee9452462a899dc06bca18e757b37bca2b73fc3c31ce90086c647726b0be642"
+    }
+  },
+  "independentNativeReopen": true,
+  "reopenPID": 5868,
+  "reopenHWND": 922310,
+  "finalEditorClosed": true,
+  "allSevenViewCallbacksProvedInRealClient": true,
+  "hardwareCommandClicks": 0,
+  "acknowledgementPending": "No unconfirmed messages in isolated archive"
+}

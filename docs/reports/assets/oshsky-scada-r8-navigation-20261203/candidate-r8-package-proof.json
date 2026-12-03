@@ -1,0 +1,17 @@
+{
+  "folder": "C:\\Users\\user\\Desktop\\Ошский_4насоса_Кандидат_r1k_r1f_r8_2026-12-03",
+  "archive": "C:\\Users\\user\\Desktop\\Ошский_4насоса_Кандидат_r1k_r1f_r8_2026-12-03.zip",
+  "bytes": 6012924,
+  "SHA256": "cf3eaa3f83bc3809504c017cfbdf76258cfb2d6ccbc7d097005cd6ae6c345b44",
+  "files": 98,
+  "externalDependencies": 5,
+  "missingDependencies": [],
+  "CRC": "PASS",
+  "ZIPFolderHashes": "PASS",
+  "IndependentUnzipHashes": "PASS",
+  "oldFieldZIPUnchanged": true,
+  "firstCandidatePreserved": true,
+  "nativeTEST_ONLYIncluded": false,
+  "SCADA_native": "C:\\Users\\user\\Documents\\Simple-Scada 2\\Projects\\oshsky_remote_control_r8_native",
+  "SCADA_releaseCopy": "C:\\Users\\user\\CodexProjects\\pump-station\\.worktrees\\station002-fault-reset-local-15\\_release_private\\Ошский_ПускСтоп_2026-12-03\\SCADA\\oshsky_remote_control_r8_native"
+}
