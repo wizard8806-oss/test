@@ -1,0 +1,9 @@
+{
+  "recordedAt": "2026-12-03T12:44:55.046760+03:00",
+  "source": "user report",
+  "statement": "Звук не возвращался, сейчас тихо",
+  "intervalStart": "2026-12-03T11:52:41.961974+03:00",
+  "minimumMinutes": 45,
+  "continuousHmiRestartDuringInterval": false,
+  "hourAcceptancePending": true
+}

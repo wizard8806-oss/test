@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-03T12:55:52.192+03:00",
+  "user": "Оператор",
+  "action": "native row-level confirm A",
+  "target": "TEST_ONLY_ACK_A_20261203",
+  "screenPoint": [
+    1240,
+    171
+  ],
+  "ackAllUsed": false
+}
