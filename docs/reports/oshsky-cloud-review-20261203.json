@@ -1,0 +1,287 @@
+{
+  "checkedDateMoscow": "2026-12-03",
+  "environment": "Codex Cloud Linux, offline tests in isolated copy",
+  "reviewedCommit": "618a2f61a05a43d2cbfd300d4ff428b296a21fdc",
+  "general": {
+    "passed": true,
+    "isolated": true,
+    "shippedFiles": 1545,
+    "resourceHashesVerified": 18,
+    "sourceFilesUnchanged": true
+  },
+  "generalGroups": 64,
+  "checks": [
+    {
+      "check": "rebuild_scada_inline_delivery_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_radio_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_radio_service_delivery_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_service_group_split_02.py",
+      "passed": true
+    },
+    {
+      "check": "build_process_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_drive_display_02.py",
+      "passed": true
+    },
+    {
+      "check": "build_station_freshness_03.py",
+      "passed": true
+    },
+    {
+      "check": "build_station_mode_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_setpoint_feedback_pdw_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_setpoint_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_setpoint_control_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_setpoint_click_fix_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_native_operator_console_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_radio_autostart_03.py",
+      "passed": true
+    },
+    {
+      "check": "PowerShell syntax",
+      "passed": true
+    },
+    {
+      "check": "validate_scada_inline_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_radio_install_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_teleofis_radio_usb_probe_04.py",
+      "passed": true
+    },
+    {
+      "check": "validate_teleofis_auth_capture_03.py",
+      "passed": true
+    },
+    {
+      "check": "validate_radio_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_radio_service_delivery_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_service_group_split_02.py",
+      "passed": true
+    },
+    {
+      "check": "validate_process_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_drive_display_02.py",
+      "passed": true
+    },
+    {
+      "check": "validate_station_freshness_03.py",
+      "passed": true
+    },
+    {
+      "check": "validate_station_mode_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_setpoint_feedback_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_setpoint_feedback_copy_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_fatek_map32_review.py",
+      "passed": true
+    },
+    {
+      "check": "validate_oshsky_telemetry_r2.py",
+      "passed": true
+    },
+    {
+      "check": "validate_oshsky_cascade_r3.py",
+      "passed": true
+    },
+    {
+      "check": "validate_oshsky_countdown_hmi_r3.py",
+      "passed": true
+    },
+    {
+      "check": "validate_oshsky_scada_r3_review.py",
+      "passed": true
+    },
+    {
+      "check": "validate_oshsky_scada_ux_r4.py",
+      "passed": true
+    },
+    {
+      "check": "validate_pump_count_workpack.py",
+      "passed": true
+    },
+    {
+      "check": "validate_pump_animation.py",
+      "passed": true
+    },
+    {
+      "check": "validate_main_overview_r20.py",
+      "passed": true
+    },
+    {
+      "check": "validate_panel_services_r8.py",
+      "passed": true
+    },
+    {
+      "check": "validate_hmi_layout_recipe.py",
+      "passed": true
+    },
+    {
+      "check": "validate_skm_project_header.py",
+      "passed": true
+    },
+    {
+      "check": "validate_skm_page_storage.py",
+      "passed": true
+    },
+    {
+      "check": "validate_skm_alarm_catalog.py",
+      "passed": true
+    },
+    {
+      "check": "validate_setpoint_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_setpoint_control_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_setpoint_click_fix_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_click_install_retry.py",
+      "passed": true
+    },
+    {
+      "check": "validate_scada_variable_metadata_reader.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_operator_console_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_project_python_setup.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_ui_navigation.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_ui_event_probe.py",
+      "passed": true
+    },
+    {
+      "check": "validate_pressure_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_scada_ui_context.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_visual_layout.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_operator_geometry.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_overview_panel.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_station_card.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_panel_probe.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_empty_timer_import.py",
+      "passed": true
+    },
+    {
+      "check": "validate_station11_trend_checker_regression.py",
+      "passed": true
+    },
+    {
+      "check": "validate_radio_autostart_03.py",
+      "passed": true
+    },
+    {
+      "check": "STOP-only VFD reset bytecode",
+      "passed": true
+    },
+    {
+      "check": "Oshsky TEST_ONLY receiver bytecode",
+      "passed": true
+    },
+    {
+      "check": "native PDW feedback comparison",
+      "passed": true
+    }
+  ],
+  "focusedUnitTests": {
+    "writerAudit": 9,
+    "remoteOPC": 7,
+    "resetAbortScope": 3,
+    "navigationACL": 3,
+    "allPassed": true
+  },
+  "additionalBytecodeModel": "local STOP-to-AUTO/protection/invalid selector/retained hold PASS",
+  "sourceSHA256": {
+    "tools/audit_oshsky_remote_writers.py": "2a9e1aba0af607ac9d5d7129f5e14f4d85ba457fd64f9e4ff6a2aedf7183a09a",
+    "tools/build_oshsky_remote_opc.py": "7efdae6da098096d86440338aaafc6698dbc0d56f4197f52d799d088ff7b55e1",
+    "tools/build_oshsky_reset_abort_scope.py": "5ffec65621cddb1cf040937b857e0da95d363fa16ab983c9f4100e9c4ddfca3b",
+    "tools/patch_oshsky_navigation_access.py": "42bbc0b8c58380485b995f40f4c3887f6a1125bf94c579c06639e07920c12a6b",
+    "tools/build_oshsky_remote_control.py": "be3e019ccd1be55005cdac7a222e7aadc9c2e08f579e06ab95ba027685753d6e"
+  },
+  "physicalEvidence": "Windows native, PLC, HMI, GSM and ZIP evidence is in the local reports; these Cloud checks do not execute hardware."
+}
