@@ -1,0 +1,24 @@
+{
+  "at": "2026-12-03T11:51:12.725351+03:00",
+  "userReport": "Working screen returned; sound audible after controlled native HMI restart",
+  "preRestartPhysicalHistory": {
+    "mute": 1,
+    "soundOutput": 0,
+    "generation": 7,
+    "alarmLo": 7624,
+    "alarmHi": 3840,
+    "map": 32
+  },
+  "postRestartOPC": {
+    "alarmLo": 7624,
+    "alarmHi": 3840,
+    "generationFromHighWord": 7,
+    "Vfd1Code": 0,
+    "ownQuality": 1,
+    "stationMode": 0
+  },
+  "savedR1fSource": "static alarm_muted=0; initialization alarm_muted=0; alarm_previous=0",
+  "conclusionScope": "Controlled application restart explains re-enabled sound; spontaneous rearm during uninterrupted operation is not yet accepted",
+  "nativeManagerClosed": true,
+  "noAdditionalHMIHistoryReadDuringPlanned45Min": true
+}
