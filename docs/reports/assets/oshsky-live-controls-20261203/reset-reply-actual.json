@@ -1,0 +1,77 @@
+{
+    "readSource":  "OPC_CACHE",
+    "commands":  0,
+    "items":  [
+                  {
+                      "item":  "codex.Device1.ResetReplyStatus",
+                      "error":  "0x00000000",
+                      "time":  "2026-12-03T10:51:18.9060000Z",
+                      "quality":  192,
+                      "value":  0
+                  },
+                  {
+                      "item":  "codex.Device1.ResetReplyStationFunction",
+                      "error":  "0x00000000",
+                      "time":  "2026-12-03T10:51:18.9060000Z",
+                      "quality":  192,
+                      "value":  262
+                  },
+                  {
+                      "item":  "codex.Device1.ResetVerifiedFromSeq",
+                      "error":  "0x00000000",
+                      "time":  "2026-12-03T10:51:18.9060000Z",
+                      "quality":  192,
+                      "value":  9680
+                  },
+                  {
+                      "item":  "codex.Device1.ResetPhase",
+                      "error":  "0x00000000",
+                      "time":  "2026-12-03T10:51:18.9060000Z",
+                      "quality":  192,
+                      "value":  6
+                  },
+                  {
+                      "item":  "codex.Device1.ResetReason",
+                      "error":  "0x00000000",
+                      "time":  "2026-12-03T10:51:18.9060000Z",
+                      "quality":  192,
+                      "value":  9
+                  },
+                  {
+                      "item":  "codex.Device1.ResetTicket",
+                      "error":  "0x00000000",
+                      "time":  "2026-12-03T10:51:18.9060000Z",
+                      "quality":  192,
+                      "value":  4
+                  },
+                  {
+                      "item":  "codex.Device1.Vfd1FaultSequence",
+                      "error":  "0x00000000",
+                      "time":  "2026-12-03T10:51:18.2500000Z",
+                      "quality":  192,
+                      "value":  9961
+                  },
+                  {
+                      "item":  "codex.Device1.Vfd1FaultConfirmed",
+                      "error":  "0x00000000",
+                      "time":  "2026-12-03T10:51:18.2500000Z",
+                      "quality":  192,
+                      "value":  9
+                  },
+                  {
+                      "item":  "codex.Device1.Vfd1FaultOwnFresh",
+                      "error":  "0x00000000",
+                      "time":  "2026-12-03T10:51:18.2500000Z",
+                      "quality":  192,
+                      "value":  1
+                  },
+                  {
+                      "item":  "codex.Device1.StationMode",
+                      "error":  "0x00000000",
+                      "time":  "2026-12-03T10:51:14.9720000Z",
+                      "quality":  192,
+                      "value":  0
+                  }
+              ],
+    "at":  "2026-12-03T13:51:21.0176683+03:00"
+}
