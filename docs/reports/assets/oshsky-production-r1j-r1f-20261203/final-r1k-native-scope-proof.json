@@ -1,0 +1,17 @@
+{
+  "baseSHA": "57d6bfdffde669cc2fe2969957146aed1581fac9b53a14f4f26e4c902e081fb3",
+  "nativeSHA": "d356e818c65bd11b7d8834953a2518ee2935eed45d681a05b9528f223d02f67e",
+  "onlyChangedNetwork": "65.CSR110",
+  "allOther2815NetworksExact": true,
+  "allWriterAddressesCountsOperationsExact": true,
+  "writerInstructionOffsetsIgnoredBecauseFourWordsInserted": true,
+  "nineDeclaredMasterTablesExact": true,
+  "newWords": 4,
+  "freeWords": 4,
+  "F8": [
+    0,
+    25
+  ],
+  "nativeLiveReadRestored": true,
+  "noWholePayloadByteIdentityClaim": true
+}

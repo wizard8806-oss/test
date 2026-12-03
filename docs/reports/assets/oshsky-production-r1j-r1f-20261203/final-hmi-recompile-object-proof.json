@@ -1,0 +1,24 @@
+{
+  "at": "2026-12-03T03:47:20.025+03:00",
+  "sourceSHA": "1cd44582566411627aed6ad2bcd4bb6f799299b76b84768f10885f25b5b0f85a",
+  "finalSHA": "e025e0313f8fe26c278778d410fb55aaeba0af9d64dc0eada3b84d39420f1971",
+  "sourceBytes": 5637570,
+  "finalBytes": 5638514,
+  "pages": 25,
+  "objects": 2244,
+  "propertyDifferences": [],
+  "rawBlocksChanged": 6,
+  "macroMirrorsExact": true,
+  "resetTransferWords": [
+    1,
+    1
+  ],
+  "freshScriptCompile": [
+    0,
+    0
+  ],
+  "nativeFullCompileSimulatorStarted": true,
+  "simPID": 10932,
+  "simHWND": 3413734,
+  "notNewPhysicalDownload": true
+}

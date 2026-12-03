@@ -1,0 +1,208 @@
+[
+    {
+        "at":  "2026-12-03T03:51:00.7952966+03:00",
+        "items":  [
+                      {
+                          "item":  "codex.Device1.RemoteAliveCounter",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:59.4250000Z",
+                          "quality":  192,
+                          "value":  14258
+                      },
+                      {
+                          "item":  "codex.Device1.RemoteVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:59.4250000Z",
+                          "quality":  192,
+                          "value":  27432
+                      },
+                      {
+                          "item":  "codex.Device1.PlcAliveCounter",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:58.2060000Z",
+                          "quality":  192,
+                          "value":  14256
+                      },
+                      {
+                          "item":  "codex.Device1.MapVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:57.1900000Z",
+                          "quality":  192,
+                          "value":  32
+                      },
+                      {
+                          "item":  "codex.Device1.PlcSchemaVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:56.3000000Z",
+                          "quality":  192,
+                          "value":  27110
+                      },
+                      {
+                          "item":  "codex.Device1.StationMode",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:56.0030000Z",
+                          "quality":  192,
+                          "value":  0
+                      },
+                      {
+                          "item":  "codex.Device1.FaultExportVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:59.1280000Z",
+                          "quality":  192,
+                          "value":  27428
+                      },
+                      {
+                          "item":  "codex.Device1.FaultExportHeartbeat",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:59.1280000Z",
+                          "quality":  192,
+                          "value":  14257
+                      },
+                      {
+                          "item":  "codex.Device1.Vfd1FaultConfirmed",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:59.1280000Z",
+                          "quality":  192,
+                          "value":  0
+                      },
+                      {
+                          "item":  "codex.Device1.Vfd1FaultOwnFresh",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:59.1280000Z",
+                          "quality":  192,
+                          "value":  1
+                      },
+                      {
+                          "item":  "codex.Device1.Vfd1FaultSequence",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:59.1280000Z",
+                          "quality":  192,
+                          "value":  91
+                      },
+                      {
+                          "item":  "codex.Device1.CurrentExportVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:56.8940000Z",
+                          "quality":  192,
+                          "value":  27401
+                      },
+                      {
+                          "item":  "codex.Device1.CurrentExportHeartbeat",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:56.8940000Z",
+                          "quality":  192,
+                          "value":  14255
+                      },
+                      {
+                          "item":  "codex.Device1.Vfd1CurrentSnapshotRaw",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:50:56.8940000Z",
+                          "quality":  192,
+                          "value":  0
+                      }
+                  ]
+    },
+    {
+        "at":  "2026-12-03T03:51:09.8610498+03:00",
+        "items":  [
+                      {
+                          "item":  "codex.Device1.RemoteAliveCounter",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:06.3450000Z",
+                          "quality":  192,
+                          "value":  14264
+                      },
+                      {
+                          "item":  "codex.Device1.RemoteVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:06.3450000Z",
+                          "quality":  192,
+                          "value":  27432
+                      },
+                      {
+                          "item":  "codex.Device1.PlcAliveCounter",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:04.9800000Z",
+                          "quality":  192,
+                          "value":  14263
+                      },
+                      {
+                          "item":  "codex.Device1.MapVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:03.9640000Z",
+                          "quality":  192,
+                          "value":  32
+                      },
+                      {
+                          "item":  "codex.Device1.PlcSchemaVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:02.9960000Z",
+                          "quality":  192,
+                          "value":  27110
+                      },
+                      {
+                          "item":  "codex.Device1.StationMode",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:02.7300000Z",
+                          "quality":  192,
+                          "value":  0
+                      },
+                      {
+                          "item":  "codex.Device1.FaultExportVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:05.9700000Z",
+                          "quality":  192,
+                          "value":  27428
+                      },
+                      {
+                          "item":  "codex.Device1.FaultExportHeartbeat",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:05.9700000Z",
+                          "quality":  192,
+                          "value":  14264
+                      },
+                      {
+                          "item":  "codex.Device1.Vfd1FaultConfirmed",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:05.9700000Z",
+                          "quality":  192,
+                          "value":  0
+                      },
+                      {
+                          "item":  "codex.Device1.Vfd1FaultOwnFresh",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:05.9700000Z",
+                          "quality":  192,
+                          "value":  1
+                      },
+                      {
+                          "item":  "codex.Device1.Vfd1FaultSequence",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:05.9700000Z",
+                          "quality":  192,
+                          "value":  93
+                      },
+                      {
+                          "item":  "codex.Device1.CurrentExportVersion",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:03.6670000Z",
+                          "quality":  192,
+                          "value":  27401
+                      },
+                      {
+                          "item":  "codex.Device1.CurrentExportHeartbeat",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:03.6670000Z",
+                          "quality":  192,
+                          "value":  14262
+                      },
+                      {
+                          "item":  "codex.Device1.Vfd1CurrentSnapshotRaw",
+                          "error":  "0x00000000",
+                          "time":  "2026-12-03T00:51:03.6670000Z",
+                          "quality":  192,
+                          "value":  0
+                      }
+                  ]
+    }
+]

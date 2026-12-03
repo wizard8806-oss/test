@@ -1,0 +1,80 @@
+{
+  "environment": "Windows HOME-PC/user",
+  "base": "1eff4ebee5f9759c038f42865b2c05bab84066a5",
+  "backup": {
+    "at": "2026-12-03T00:54:43.532+03:00",
+    "areas": 8,
+    "nativeComplete": true,
+    "file": "C:\\Users\\user\\AppData\\Local\\CodexBackups\\OshskySelectiveReset\\20261203_read_only_poll_discrimination\\r1j_all8_before_read_probe.fsb",
+    "bytes": 56567,
+    "SHA256": "2ca44e841f7f4cfbe083d9adfc16d962576980e40da0c70ea8e3128eeb46b1a7",
+    "sourceSHA256": "57d6bfdffde669cc2fe2969957146aed1581fac9b53a14f4f26e4c902e081fb3",
+    "onlineNoMismatch": true
+  },
+  "native": {
+    "time": "2026-12-03T00:58:50.639+03:00",
+    "F8errors": 0,
+    "F8warnings": 0,
+    "nativeSaveAs": true,
+    "independentReopen": true,
+    "codeEqual": true,
+    "bytes": 104431,
+    "SHA256": "958fd7a5edb557e96ea4a0892725666e7292621e94d2ac2bbc9645f84fb2e76e",
+    "sourceSHA256": "57d6bfdffde669cc2fe2969957146aed1581fac9b53a14f4f26e4c902e081fb3"
+  },
+  "readOnlyProbe": [
+    {
+      "at": "2026-12-03T01:00:32.6342431+03:00",
+      "values": {
+        "R03839": 21575,
+        "R03642": 0,
+        "R03780": 0,
+        "R03500": 0,
+        "R03503": 3,
+        "R03504": 3,
+        "R03510": 0,
+        "R03511": 259,
+        "R03515": 1,
+        "R03540": 3,
+        "R03541": 0,
+        "R03542": 500,
+        "R03543": 0,
+        "R03544": 0,
+        "R03545": 0,
+        "R03546": 0,
+        "R03590": 0,
+        "R03591": 259,
+        "R04043": 22081,
+        "R04045": 20,
+        "WY0000": 0
+      }
+    },
+    {
+      "at": "2026-12-03T01:00:35.2450114+03:00",
+      "values": {
+        "R03839": 21575,
+        "R03642": 0,
+        "R03780": 0,
+        "R03500": 0,
+        "R03503": 3,
+        "R03504": 3,
+        "R03510": 0,
+        "R03511": 259,
+        "R03515": 1,
+        "R03540": 3,
+        "R03541": 0,
+        "R03542": 500,
+        "R03543": 0,
+        "R03544": 0,
+        "R03545": 0,
+        "R03546": 0,
+        "R03590": 0,
+        "R03591": 259,
+        "R04043": 22081,
+        "R04045": 20,
+        "WY0000": 0
+      }
+    }
+  ],
+  "interpretation": "3 requests and 3 completions; last WR=0/0103, valid=1, actual state3/fault0/50.0Hz setpoint/0.0Hz/0.0A; final Y0. No drive commands. Not three separately captured wire frames."
+}

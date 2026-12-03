@@ -1,0 +1,12 @@
+{
+  "at": "2026-12-03T03:58:52.799+03:00",
+  "backup": "C:\\Users\\user\\AppData\\Local\\CodexBackups\\OshskySelectiveReset\\20261203_read_only_poll_discrimination\\final_r1k_clean_all8.fsb",
+  "bytes": 56607,
+  "SHA": "5ef3d27ded68a9cce759f18e4b9b38efbdf205125ee110bcac92a730538cd46a",
+  "all8": true,
+  "nativeComplete": true,
+  "onlineNoMismatch": true,
+  "CPUProgram": "C:\\Users\\user\\CodexProjects\\pump-station\\.worktrees\\station002-fault-reset-local-15\\_release_private\\Ошский_ПускСтоп_2026-12-03\\station_4p_oshsky_remote_control_r1k_native.pdw",
+  "programSHA": "d356e818c65bd11b7d8834953a2518ee2935eed45d681a05b9528f223d02f67e",
+  "CPUcontinuesStationSTOP": true
+}

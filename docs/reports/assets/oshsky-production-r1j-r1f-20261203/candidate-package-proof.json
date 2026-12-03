@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-03T05:19:28.926981+03:00",
+  "folder": "C:\\Users\\user\\Desktop\\Ошский_4насоса_Кандидат_r1k_r1f_2026-12-03",
+  "archive": "C:\\Users\\user\\Desktop\\Ошский_4насоса_Кандидат_r1k_r1f_2026-12-03.zip",
+  "archiveBytes": 5191334,
+  "archiveSHA256": "10d4cdc8adfa392195dddf021dd14afdaf75fb586f75dac667b21278c9739913",
+  "files": 74,
+  "externalDependencies": 5,
+  "missingDependencies": [],
+  "ZIP_CRC": "PASS",
+  "ZIPFolderHashes": "PASS",
+  "IndependentExtractionHashes": "PASS",
+  "nativeTEST_ONLYIncluded": false,
+  "candidateOnly": true
+}
