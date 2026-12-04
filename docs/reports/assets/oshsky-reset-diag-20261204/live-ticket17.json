@@ -1,0 +1,477 @@
+{
+  "click": "2026-12-04T16:32:40.262020+03:00",
+  "samples": [
+    {
+      "commands": 0,
+      "items": [
+        {
+          "item": "codex.Device1.ResetReplyStatus",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:37.6590000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.ResetReplyStationFunction",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:37.6590000Z",
+          "quality": 192,
+          "value": 262
+        },
+        {
+          "item": "codex.Device1.ResetVerifiedFromSeq",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:37.6590000Z",
+          "quality": 192,
+          "value": 11883
+        },
+        {
+          "item": "codex.Device1.ResetPhase",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:37.6590000Z",
+          "quality": 192,
+          "value": 5
+        },
+        {
+          "item": "codex.Device1.ResetReason",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:37.6590000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.ResetTicket",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:37.6590000Z",
+          "quality": 192,
+          "value": 16
+        },
+        {
+          "item": "codex.Device1.Vfd1FaultSequence",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:37.0340000Z",
+          "quality": 192,
+          "value": 15403
+        },
+        {
+          "item": "codex.Device1.Vfd1FaultConfirmed",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:37.0340000Z",
+          "quality": 192,
+          "value": 9
+        },
+        {
+          "item": "codex.Device1.Vfd1FaultOwnFresh",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:37.0340000Z",
+          "quality": 192,
+          "value": 1
+        },
+        {
+          "item": "codex.Device1.StationMode",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:33.7470000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.PumpRunOutputMask",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:33.7470000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.ResetSource",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:37.6590000Z",
+          "quality": 192,
+          "value": 1
+        },
+        {
+          "item": "codex.Device1.ResetDrive",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:37.6590000Z",
+          "quality": 192,
+          "value": 1
+        },
+        {
+          "item": "codex.Device1.ResetInitialFault",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:37.6590000Z",
+          "quality": 192,
+          "value": 9
+        },
+        {
+          "item": "codex.Device1.Pump1ManualFrequencyViewRaw",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:33.0130000Z",
+          "quality": 192,
+          "value": 350
+        },
+        {
+          "item": "codex.Device1.Vfd1NativeState",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:35.7060000Z",
+          "quality": 192,
+          "value": 3
+        }
+      ],
+      "at": "2026-12-04T16:32:40.0660019+03:00"
+    },
+    {
+      "commands": 0,
+      "items": [
+        {
+          "item": "codex.Device1.ResetReplyStatus",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:45.8520000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.ResetReplyStationFunction",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:45.8520000Z",
+          "quality": 192,
+          "value": 262
+        },
+        {
+          "item": "codex.Device1.ResetVerifiedFromSeq",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:45.8520000Z",
+          "quality": 192,
+          "value": 11883
+        },
+        {
+          "item": "codex.Device1.ResetPhase",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:45.8520000Z",
+          "quality": 192,
+          "value": 1
+        },
+        {
+          "item": "codex.Device1.ResetReason",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:45.8520000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.ResetTicket",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:45.8520000Z",
+          "quality": 192,
+          "value": 17
+        },
+        {
+          "item": "codex.Device1.Vfd1FaultSequence",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:45.1640000Z",
+          "quality": 192,
+          "value": 15405
+        },
+        {
+          "item": "codex.Device1.Vfd1FaultConfirmed",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:45.1640000Z",
+          "quality": 192,
+          "value": 9
+        },
+        {
+          "item": "codex.Device1.Vfd1FaultOwnFresh",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:45.1640000Z",
+          "quality": 192,
+          "value": 1
+        },
+        {
+          "item": "codex.Device1.StationMode",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:41.2570000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.PumpRunOutputMask",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:41.2570000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.ResetSource",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:45.8520000Z",
+          "quality": 192,
+          "value": 2
+        },
+        {
+          "item": "codex.Device1.ResetDrive",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:45.8520000Z",
+          "quality": 192,
+          "value": 1
+        },
+        {
+          "item": "codex.Device1.ResetInitialFault",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:45.8520000Z",
+          "quality": 192,
+          "value": 9
+        },
+        {
+          "item": "codex.Device1.Pump1ManualFrequencyViewRaw",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:40.6810000Z",
+          "quality": 192,
+          "value": 350
+        },
+        {
+          "item": "codex.Device1.Vfd1NativeState",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:43.5070000Z",
+          "quality": 192,
+          "value": 3
+        }
+      ],
+      "at": "2026-12-04T16:32:46.0867059+03:00"
+    },
+    {
+      "commands": 0,
+      "items": [
+        {
+          "item": "codex.Device1.ResetReplyStatus",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:55.1050000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.ResetReplyStationFunction",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:55.1050000Z",
+          "quality": 192,
+          "value": 262
+        },
+        {
+          "item": "codex.Device1.ResetVerifiedFromSeq",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:55.1050000Z",
+          "quality": 192,
+          "value": 15406
+        },
+        {
+          "item": "codex.Device1.ResetPhase",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:55.1050000Z",
+          "quality": 192,
+          "value": 6
+        },
+        {
+          "item": "codex.Device1.ResetReason",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:55.1050000Z",
+          "quality": 192,
+          "value": 9
+        },
+        {
+          "item": "codex.Device1.ResetTicket",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:55.1050000Z",
+          "quality": 192,
+          "value": 17
+        },
+        {
+          "item": "codex.Device1.Vfd1FaultSequence",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:54.2610000Z",
+          "quality": 192,
+          "value": 15407
+        },
+        {
+          "item": "codex.Device1.Vfd1FaultConfirmed",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:54.2610000Z",
+          "quality": 192,
+          "value": 9
+        },
+        {
+          "item": "codex.Device1.Vfd1FaultOwnFresh",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:54.2610000Z",
+          "quality": 192,
+          "value": 1
+        },
+        {
+          "item": "codex.Device1.StationMode",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:50.7110000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.PumpRunOutputMask",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:50.7110000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.ResetSource",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:55.1050000Z",
+          "quality": 192,
+          "value": 2
+        },
+        {
+          "item": "codex.Device1.ResetDrive",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:55.1050000Z",
+          "quality": 192,
+          "value": 1
+        },
+        {
+          "item": "codex.Device1.ResetInitialFault",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:55.1050000Z",
+          "quality": 192,
+          "value": 9
+        },
+        {
+          "item": "codex.Device1.Pump1ManualFrequencyViewRaw",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:49.3050000Z",
+          "quality": 192,
+          "value": 350
+        },
+        {
+          "item": "codex.Device1.Vfd1NativeState",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:32:52.9790000Z",
+          "quality": 192,
+          "value": 3
+        }
+      ],
+      "at": "2026-12-04T16:32:56.1680951+03:00"
+    },
+    {
+      "commands": 0,
+      "items": [
+        {
+          "item": "codex.Device1.ResetReplyStatus",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:15.1190000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.ResetReplyStationFunction",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:15.1190000Z",
+          "quality": 192,
+          "value": 262
+        },
+        {
+          "item": "codex.Device1.ResetVerifiedFromSeq",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:15.1190000Z",
+          "quality": 192,
+          "value": 15406
+        },
+        {
+          "item": "codex.Device1.ResetPhase",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:15.1190000Z",
+          "quality": 192,
+          "value": 6
+        },
+        {
+          "item": "codex.Device1.ResetReason",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:15.1190000Z",
+          "quality": 192,
+          "value": 9
+        },
+        {
+          "item": "codex.Device1.ResetTicket",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:15.1190000Z",
+          "quality": 192,
+          "value": 17
+        },
+        {
+          "item": "codex.Device1.Vfd1FaultSequence",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:14.4880000Z",
+          "quality": 192,
+          "value": 15511
+        },
+        {
+          "item": "codex.Device1.Vfd1FaultConfirmed",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:14.4880000Z",
+          "quality": 192,
+          "value": 9
+        },
+        {
+          "item": "codex.Device1.Vfd1FaultOwnFresh",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:14.4880000Z",
+          "quality": 192,
+          "value": 1
+        },
+        {
+          "item": "codex.Device1.StationMode",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:11.2810000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.PumpRunOutputMask",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:11.2810000Z",
+          "quality": 192,
+          "value": 0
+        },
+        {
+          "item": "codex.Device1.ResetSource",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:15.1190000Z",
+          "quality": 192,
+          "value": 2
+        },
+        {
+          "item": "codex.Device1.ResetDrive",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:15.1190000Z",
+          "quality": 192,
+          "value": 1
+        },
+        {
+          "item": "codex.Device1.ResetInitialFault",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:15.1190000Z",
+          "quality": 192,
+          "value": 9
+        },
+        {
+          "item": "codex.Device1.Pump1ManualFrequencyViewRaw",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:10.6420000Z",
+          "quality": 192,
+          "value": 350
+        },
+        {
+          "item": "codex.Device1.Vfd1NativeState",
+          "error": "0x00000000",
+          "time": "2026-12-04T13:39:13.2020000Z",
+          "quality": 192,
+          "value": 3
+        }
+      ],
+      "at": "2026-12-04T16:39:21.8687654+03:00"
+    }
+  ]
+}
