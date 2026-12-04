@@ -1,0 +1,104 @@
+<# Read the existing ARADIO1 publication; never opens a modem or a cloud session. #>
+[CmdletBinding()]
+param(
+    [string]$RadioDirectory = 'C:\ProgramData\Automatika\Station50008',
+    [Parameter(Mandatory=$true)][string]$OutputPath,
+    [ValidateRange(1,3600)][int]$DurationSeconds = 600,
+    [ValidateRange(1,30)][int]$IntervalSeconds = 1,
+    [ValidatePattern('^\d{0,8}$')][string]$ExpectedSuffix = '',
+    [switch]$Once
+)
+$ErrorActionPreference = 'Stop'
+$radioPath = Join-Path $RadioDirectory 'radio.txt'
+$statusPath = Join-Path $RadioDirectory 'radio-service-status.txt'
+$destination = [IO.Path]::GetFullPath($OutputPath)
+foreach($name in @('radio.txt','radio-service-status.txt','collector.lock','radio.stop')) {
+    if([StringComparer]::OrdinalIgnoreCase.Equals(
+        $destination,[IO.Path]::GetFullPath((Join-Path $RadioDirectory $name)))) {
+        throw 'Output must not replace collector files'
+    }
+}
+$null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination))
+$stream = [IO.File]::Open($destination,[IO.FileMode]::CreateNew,
+                         [IO.FileAccess]::Write,[IO.FileShare]::Read)
+$writer = [IO.StreamWriter]::new($stream,[Text.UTF8Encoding]::new($false))
+$epoch = [DateTimeOffset]::new(1970,1,1,0,0,0,[TimeSpan]::Zero)
+$timer = [Diagnostics.Stopwatch]::StartNew()
+$count = 0
+function Read-SharedSnapshotLines([string]$snapshotPath) {
+    # The collector publishes with File.Replace. Allow its atomic rename while
+    # reading the old snapshot so the observer cannot take over publication.
+    $sharing = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+    $file = [IO.File]::Open($snapshotPath,[IO.FileMode]::Open,[IO.FileAccess]::Read,$sharing)
+    $reader = [IO.StreamReader]::new($file,[Text.Encoding]::UTF8,$true)
+    try {
+        $result = [Collections.Generic.List[string]]::new()
+        while($null -ne ($line = $reader.ReadLine())) { $result.Add($line) }
+        return $result.ToArray()
+    } finally { $reader.Dispose() }
+}
+try {
+    do {
+        $now = [DateTimeOffset]::UtcNow
+        $nowEpoch = [long][Math]::Floor(($now-$epoch).TotalSeconds)
+        $radio = $null; $readError = $null; $statusError = $null
+        $status = @{}
+        try {
+            $lines = @(Read-SharedSnapshotLines $radioPath)
+            if($lines.Length -ne 10 -or $lines[0] -cne 'ARADIO1' -or
+               $lines[1] -cnotin @('SERVICE','USB')) { throw 'Invalid ARADIO1 publication' }
+            $numbers = @()
+            foreach($i in 3..9) {
+                $number = [long]0
+                if(-not [long]::TryParse($lines[$i],[ref]$number)) {
+                    throw 'Invalid ARADIO1 number'
+                }
+                $numbers += $number
+            }
+            if($numbers[0] -lt 1 -or $numbers[1] -lt 0 -or $numbers[2] -lt 0 -or
+               $numbers[3] -lt 0 -or $numbers[3] -gt 5) { throw 'Invalid ARADIO1 range' }
+            $sampleAge = $null
+            if($numbers[2] -gt 0) { $sampleAge = $nowEpoch-$numbers[2] }
+            $radio = [ordered]@{
+                source = $lines[1]; run_id = $lines[2]; sequence = $numbers[0]
+                published_epoch = $numbers[1]; sample_epoch = $numbers[2]
+                state = $numbers[3]; csq_raw = $numbers[4]; rat_raw = $numbers[5]
+                millivolts = $numbers[6]
+                publisher_age_seconds = $nowEpoch-$numbers[1]
+                sample_age_seconds = $sampleAge
+            }
+        } catch { $readError = $_.Exception.GetType().Name }
+        try {
+            foreach($line in (Read-SharedSnapshotLines $statusPath)) {
+                $pair = $line.Split([char[]]'=',2)
+                if($pair.Length -ne 2) { continue }
+                if($pair[0] -cin @('UTC','SOURCE','STATION','GROUP','STATUS')) {
+                    $status[$pair[0]] = $pair[1]
+                } elseif($pair[0] -ceq 'IMEI') {
+                    # Keep only a suffix, never copy arbitrary configuration
+                    # lines or passwords into the capture.
+                    if($pair[1] -cmatch '^\d{4,20}$') {
+                        $status['configured_modem_suffix'] = $pair[1].Substring($pair[1].Length-4)
+                        if($ExpectedSuffix -ne '') {
+                            $status['matches_expected_suffix'] = $pair[1].EndsWith($ExpectedSuffix)
+                        }
+                    }
+                }
+            }
+        } catch { $statusError = $_.Exception.GetType().Name }
+        $row = [ordered]@{
+            at = $now.ToString('o'); radio = $radio; radio_read_error = $readError
+            collector_status = $status; status_read_error = $statusError
+        }
+        $writer.WriteLine(($row | ConvertTo-Json -Depth 6 -Compress))
+        $writer.Flush(); $count++
+        if($Once) { break }
+        $remaining = $DurationSeconds-$timer.Elapsed.TotalSeconds
+        if($remaining -gt 0) {
+            Start-Sleep -Milliseconds ([int][Math]::Min(1000*$IntervalSeconds,1000*$remaining))
+        }
+    } while($timer.Elapsed.TotalSeconds -lt $DurationSeconds)
+} finally {
+    $writer.Dispose()
+}
+Write-Output ('Radio publication observations saved: '+$count)
