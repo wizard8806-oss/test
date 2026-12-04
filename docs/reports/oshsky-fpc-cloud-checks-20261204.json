@@ -1,0 +1,292 @@
+{
+  "executed_on": "2026-12-04",
+  "timezone": "Europe/Moscow",
+  "environment": "Codex Cloud/Linux",
+  "verified_git_base": "8883ce18e5d889f29d25fc4ed8f549f0cfefe98e",
+  "changes_under_test": [
+    "tools/_runtime.py",
+    "README.md"
+  ],
+  "compiler": {
+    "version": "3.2.2",
+    "workspace_path": ".local-tools/fpc/usr/lib/x86_64-linux-gnu/fpc/3.2.2/ppcx64",
+    "unit_directories": 6
+  },
+  "compiler_installation": "Existing workspace-local compiler discovered; no system package installation",
+  "suite": {
+    "passed": true,
+    "isolated": true,
+    "shippedFiles": 1638,
+    "resourceHashesVerified": 18,
+    "sourceFilesUnchanged": true,
+    "vendorPageLoader": false,
+    "framework48": false,
+    "noHardwareOrCloudSessionOpened": true,
+    "notTested": [
+      "Windows GUI/F8/F9",
+      "PLC download or physical outputs",
+      "Live setpoint feedback"
+    ]
+  },
+  "runner_fixture_date_label": "2026-10-31",
+  "raw_report_sha256": "ef82ffa6f5bf8bcd67867ca14f5e9c690a413972988ef4c1d43b948da7f3c8bf",
+  "checks": [
+    {
+      "check": "rebuild_scada_inline_delivery_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_radio_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_radio_service_delivery_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_service_group_split_02.py",
+      "passed": true
+    },
+    {
+      "check": "build_process_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_drive_display_02.py",
+      "passed": true
+    },
+    {
+      "check": "build_station_freshness_03.py",
+      "passed": true
+    },
+    {
+      "check": "build_station_mode_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_setpoint_feedback_pdw_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_setpoint_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_setpoint_control_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_setpoint_click_fix_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_native_operator_console_01.py",
+      "passed": true
+    },
+    {
+      "check": "build_radio_autostart_03.py",
+      "passed": true
+    },
+    {
+      "check": "PowerShell syntax",
+      "passed": true
+    },
+    {
+      "check": "validate_scada_inline_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_radio_install_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_teleofis_radio_usb_probe_04.py",
+      "passed": true
+    },
+    {
+      "check": "validate_teleofis_auth_capture_03.py",
+      "passed": true
+    },
+    {
+      "check": "validate_radio_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_radio_service_delivery_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_service_group_split_02.py",
+      "passed": true
+    },
+    {
+      "check": "validate_process_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_drive_display_02.py",
+      "passed": true
+    },
+    {
+      "check": "validate_station_freshness_03.py",
+      "passed": true
+    },
+    {
+      "check": "validate_station_mode_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_setpoint_feedback_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_setpoint_feedback_copy_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_fatek_map32_review.py",
+      "passed": true
+    },
+    {
+      "check": "validate_oshsky_telemetry_r2.py",
+      "passed": true
+    },
+    {
+      "check": "validate_oshsky_cascade_r3.py",
+      "passed": true
+    },
+    {
+      "check": "validate_oshsky_countdown_hmi_r3.py",
+      "passed": true
+    },
+    {
+      "check": "validate_oshsky_scada_r3_review.py",
+      "passed": true
+    },
+    {
+      "check": "validate_oshsky_scada_ux_r4.py",
+      "passed": true
+    },
+    {
+      "check": "validate_pump_count_workpack.py",
+      "passed": true
+    },
+    {
+      "check": "validate_pump_animation.py",
+      "passed": true
+    },
+    {
+      "check": "validate_main_overview_r20.py",
+      "passed": true
+    },
+    {
+      "check": "validate_panel_services_r8.py",
+      "passed": true
+    },
+    {
+      "check": "validate_hmi_layout_recipe.py",
+      "passed": true
+    },
+    {
+      "check": "validate_skm_project_header.py",
+      "passed": true
+    },
+    {
+      "check": "validate_skm_page_storage.py",
+      "passed": true
+    },
+    {
+      "check": "validate_skm_alarm_catalog.py",
+      "passed": true
+    },
+    {
+      "check": "validate_setpoint_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_setpoint_control_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_setpoint_click_fix_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_click_install_retry.py",
+      "passed": true
+    },
+    {
+      "check": "validate_scada_variable_metadata_reader.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_operator_console_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_project_python_setup.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_ui_navigation.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_ui_event_probe.py",
+      "passed": true
+    },
+    {
+      "check": "validate_pressure_display_01.py",
+      "passed": true
+    },
+    {
+      "check": "validate_scada_ui_context.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_visual_layout.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_operator_geometry.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_overview_panel.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_station_card.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_panel_probe.py",
+      "passed": true
+    },
+    {
+      "check": "validate_native_empty_timer_import.py",
+      "passed": true
+    },
+    {
+      "check": "validate_station11_trend_checker_regression.py",
+      "passed": true
+    },
+    {
+      "check": "validate_radio_autostart_03.py",
+      "passed": true
+    },
+    {
+      "check": "STOP-only VFD reset bytecode",
+      "passed": true
+    },
+    {
+      "check": "Oshsky TEST_ONLY receiver bytecode",
+      "passed": true
+    },
+    {
+      "check": "native PDW feedback comparison",
+      "passed": true
+    }
+  ],
+  "native_one_click_pascal_test": "Still requires the private saved SCADA project on Windows; not executed here"
+}

@@ -9,9 +9,10 @@ code9→0/Q1, новая выборка11885, RUNmask0; пользователь
 В [Cloud-проверке](reports/oshsky-one-click-cloud-review-20261204.md) найдена
 потеря прежней диагностической сверки code0/inhibit1. Исправлены публичные
 C/SCADA-builder и дополнены тесты; Main при code0 остаётся без Reset.
-C-проверка RED→GREEN, Pascal guard сохранён. Native Pascal/полный run_checks
-в Cloud заблокированы отсутствием FPC; локальному нужны следующие native-копии
-и дополненный тест. Установленная r1i/сохранённая r8c ещё без этой правки.
+C-проверка RED→GREEN, Pascal guard сохранён. FPC3.2.2 найден в .local-tools,
+его автоматическое обнаружение исправлено; [полный run_checks:64группы PASS](reports/oshsky-fpc-cloud-checks-20261204.json).
+Native Pascal-тест требует приватный проект Windows; локальному нужны следующие
+native-копии и дополненный тест. Установленная r1i/сохранённая r8c ещё без этой правки.
 Следом — один реальный клик SCADA, по возможности совместить с источником1;
 не повторять уже принятый HMI-путь code9. PLC r1l и остальные guards сохранить.
 [Актуальный остаток той же задачи](tasks/oshsky-live-controls-and-main-caption-20261203.md).

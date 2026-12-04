@@ -12,6 +12,10 @@ PWSH = os.environ.get('CODEX_PWSH') or shutil.which('pwsh') or str(ROOT / '.loca
 def fpc():
     value = os.environ.get('CODEX_FPC') or shutil.which('ppcx64') or shutil.which('fpc')
     if not value:
+        local = ROOT / '.local-tools/fpc/usr/lib/x86_64-linux-gnu/fpc/3.2.2/ppcx64'
+        if local.is_file() and os.access(local, os.X_OK):
+            value = str(local)
+    if not value:
         raise RuntimeError('Install fp-compiler or set CODEX_FPC to ppcx64.')
     return Path(value).resolve()
 
