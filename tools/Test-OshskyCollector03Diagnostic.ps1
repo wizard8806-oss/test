@@ -3,7 +3,11 @@ $ErrorActionPreference='Stop'
 $source=[IO.File]::ReadAllText((Resolve-Path $Candidate))
 $m=[regex]::Match($source,"(?s)Add-Type @svcTypeOptions -TypeDefinition @'\r?\n(.*?)\r?\n'@")
 if(!$m.Success){throw 'Embedded type missing'}
-Add-Type -TypeDefinition $m.Groups[1].Value -ReferencedAssemblies System.dll,System.Core.dll,System.Xml.dll
+$typeOptions=@{}
+if($PSVersionTable.PSVersion.Major -lt 6){
+ $typeOptions.ReferencedAssemblies=@('System.dll','System.Core.dll','System.Xml.dll')
+}
+Add-Type @typeOptions -TypeDefinition $m.Groups[1].Value
 foreach($case in 'silence','other-device','target-other-command','success','conflict','connect-refused'){
  $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
  $listener.Start()
