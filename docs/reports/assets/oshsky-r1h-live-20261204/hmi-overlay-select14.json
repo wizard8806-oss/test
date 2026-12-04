@@ -1,0 +1,152 @@
+[
+  {
+    "at": "2026-12-04T11:56:10.7880721+03:00",
+    "items": {
+      "ResetReplyStatus": {
+        "value": 0,
+        "quality": 192,
+        "time": "2026-12-04T08:56:10.1470000Z"
+      },
+      "ResetReplyStationFunction": {
+        "value": 0,
+        "quality": 192,
+        "time": "2026-12-04T08:56:10.1470000Z"
+      },
+      "ResetVerifiedFromSeq": {
+        "value": 0,
+        "quality": 192,
+        "time": "2026-12-04T08:56:10.1470000Z"
+      },
+      "ResetPhase": {
+        "value": 1,
+        "quality": 192,
+        "time": "2026-12-04T08:56:10.1470000Z"
+      },
+      "ResetReason": {
+        "value": 0,
+        "quality": 192,
+        "time": "2026-12-04T08:56:10.1470000Z"
+      },
+      "ResetTicket": {
+        "value": 14,
+        "quality": 192,
+        "time": "2026-12-04T08:56:10.1470000Z"
+      },
+      "Vfd1FaultSequence": {
+        "value": 10906,
+        "quality": 192,
+        "time": "2026-12-04T08:56:09.5220000Z"
+      },
+      "Vfd1FaultConfirmed": {
+        "value": 9,
+        "quality": 192,
+        "time": "2026-12-04T08:56:09.5220000Z"
+      },
+      "Vfd1FaultOwnFresh": {
+        "value": 1,
+        "quality": 192,
+        "time": "2026-12-04T08:56:09.5220000Z"
+      },
+      "StationMode": {
+        "value": 21,
+        "quality": 192,
+        "time": "2026-12-04T08:56:06.1140000Z"
+      },
+      "PumpRunOutputMask": {
+        "value": 0,
+        "quality": 192,
+        "time": "2026-12-04T08:56:06.1140000Z"
+      },
+      "ResetSource": {
+        "value": 1,
+        "quality": 192,
+        "time": "2026-12-04T08:56:10.1470000Z"
+      },
+      "ResetDrive": {
+        "value": 1,
+        "quality": 192,
+        "time": "2026-12-04T08:56:10.1470000Z"
+      },
+      "ResetInitialFault": {
+        "value": 9,
+        "quality": 192,
+        "time": "2026-12-04T08:56:10.1470000Z"
+      }
+    }
+  },
+  {
+    "at": "2026-12-04T11:56:17.3430998+03:00",
+    "items": {
+      "ResetReplyStatus": {
+        "value": 0,
+        "quality": 192,
+        "time": "2026-12-04T08:56:17.1390000Z"
+      },
+      "ResetReplyStationFunction": {
+        "value": 0,
+        "quality": 192,
+        "time": "2026-12-04T08:56:17.1390000Z"
+      },
+      "ResetVerifiedFromSeq": {
+        "value": 0,
+        "quality": 192,
+        "time": "2026-12-04T08:56:17.1390000Z"
+      },
+      "ResetPhase": {
+        "value": 6,
+        "quality": 192,
+        "time": "2026-12-04T08:56:17.1390000Z"
+      },
+      "ResetReason": {
+        "value": 4,
+        "quality": 192,
+        "time": "2026-12-04T08:56:17.1390000Z"
+      },
+      "ResetTicket": {
+        "value": 14,
+        "quality": 192,
+        "time": "2026-12-04T08:56:17.1390000Z"
+      },
+      "Vfd1FaultSequence": {
+        "value": 10907,
+        "quality": 192,
+        "time": "2026-12-04T08:56:16.5150000Z"
+      },
+      "Vfd1FaultConfirmed": {
+        "value": 9,
+        "quality": 192,
+        "time": "2026-12-04T08:56:16.5150000Z"
+      },
+      "Vfd1FaultOwnFresh": {
+        "value": 1,
+        "quality": 192,
+        "time": "2026-12-04T08:56:16.5150000Z"
+      },
+      "StationMode": {
+        "value": 21,
+        "quality": 192,
+        "time": "2026-12-04T08:56:13.2630000Z"
+      },
+      "PumpRunOutputMask": {
+        "value": 0,
+        "quality": 192,
+        "time": "2026-12-04T08:56:13.2630000Z"
+      },
+      "ResetSource": {
+        "value": 1,
+        "quality": 192,
+        "time": "2026-12-04T08:56:17.1390000Z"
+      },
+      "ResetDrive": {
+        "value": 1,
+        "quality": 192,
+        "time": "2026-12-04T08:56:17.1390000Z"
+      },
+      "ResetInitialFault": {
+        "value": 9,
+        "quality": 192,
+        "time": "2026-12-04T08:56:17.1390000Z"
+      }
+    }
+  }
+]

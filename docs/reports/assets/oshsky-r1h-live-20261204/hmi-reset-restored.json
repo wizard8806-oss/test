@@ -1,0 +1,85 @@
+{
+  "at": "2026-12-04T12:15:51.1402441+03:00",
+  "items": {
+    "ResetReplyStatus": {
+      "value": 0,
+      "quality": 192,
+      "time": "2026-12-04T09:15:46.8680000Z"
+    },
+    "ResetReplyStationFunction": {
+      "value": 262,
+      "quality": 192,
+      "time": "2026-12-04T09:15:46.8680000Z"
+    },
+    "ResetVerifiedFromSeq": {
+      "value": 11108,
+      "quality": 192,
+      "time": "2026-12-04T09:15:46.8680000Z"
+    },
+    "ResetPhase": {
+      "value": 5,
+      "quality": 192,
+      "time": "2026-12-04T09:15:46.8680000Z"
+    },
+    "ResetReason": {
+      "value": 0,
+      "quality": 192,
+      "time": "2026-12-04T09:15:46.8680000Z"
+    },
+    "ResetTicket": {
+      "value": 15,
+      "quality": 192,
+      "time": "2026-12-04T09:15:46.8680000Z"
+    },
+    "Vfd1FaultSequence": {
+      "value": 11223,
+      "quality": 192,
+      "time": "2026-12-04T09:15:46.1180000Z"
+    },
+    "Vfd1FaultConfirmed": {
+      "value": 0,
+      "quality": 192,
+      "time": "2026-12-04T09:15:46.1180000Z"
+    },
+    "Vfd1FaultOwnFresh": {
+      "value": 1,
+      "quality": 192,
+      "time": "2026-12-04T09:15:46.1180000Z"
+    },
+    "StationMode": {
+      "value": 0,
+      "quality": 192,
+      "time": "2026-12-04T09:15:42.5420000Z"
+    },
+    "PumpRunOutputMask": {
+      "value": 0,
+      "quality": 192,
+      "time": "2026-12-04T09:15:42.5580000Z"
+    },
+    "ResetSource": {
+      "value": 1,
+      "quality": 192,
+      "time": "2026-12-04T09:15:46.8680000Z"
+    },
+    "ResetDrive": {
+      "value": 1,
+      "quality": 192,
+      "time": "2026-12-04T09:15:46.8680000Z"
+    },
+    "ResetInitialFault": {
+      "value": 9,
+      "quality": 192,
+      "time": "2026-12-04T09:15:46.8680000Z"
+    },
+    "Pump1ManualFrequencyViewRaw": {
+      "value": 350,
+      "quality": 192,
+      "time": "2026-12-04T09:15:41.9000000Z"
+    },
+    "Vfd1NativeState": {
+      "value": 3,
+      "quality": 192,
+      "time": "2026-12-04T09:15:44.7450000Z"
+    }
+  }
+}
