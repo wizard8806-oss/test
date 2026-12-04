@@ -20,6 +20,8 @@ def check(project,compiler,units):
     station=scripts["StationDiagnostics"]
     start=station.index("var\n  ResetDraftClient")
     decl=station[start:station.index("  ResetHadLink: Boolean;",start)+len("  ResetHadLink: Boolean;")]
+    if "  ResetHadLink: Boolean;\n  ResetNotice: string;" in station:
+        decl+="\n  ResetNotice: string;"
     reset=station[station.index("function ResetLive("):station.index("function RemoteCodeValid(")]
     events=[f"procedure R3Reset{i}_OnClick;\n"+scripts[f"R3Reset{i}_OnClick"].strip().removesuffix(".")+";" for i in range(1,5)]
     fixture=(Path(__file__).parent/"fixtures/oshsky-selective-scada-host.pas.in").read_text("utf-8")
@@ -69,6 +71,10 @@ begin
   Writeln('PASS native SCADA four targets, actor, timeout, reconnect, stale terminal, failure and return.');
 end.
 """
+    if "  ResetNotice: string;" in decl:
+        marker="SpControlSeconds:=31;OshResetObserve;"
+        assert fixture.count(marker)==1
+        fixture=fixture.replace(marker,marker+"Check(Pos('истекло',R3ResetStatus.Text)>0,'timeout must supersede old result');")
     with tempfile.TemporaryDirectory(prefix="oshsky-one-click-TEST_ONLY-") as directory:
         path=Path(directory)/"CheckReset.pas"
         path.write_text(fixture,encoding="utf-8")
