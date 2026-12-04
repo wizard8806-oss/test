@@ -1,0 +1,417 @@
+[
+  {
+    "commands": 0,
+    "items": [
+      {
+        "item": "codex.Device1.StationMode",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:14:32.0540000Z",
+        "quality": 192,
+        "value": 10
+      },
+      {
+        "item": "codex.Device1.PressureSourceOK",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:14:32.0540000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.PumpRunOutputMask",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:14:32.0540000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.RemotePhase",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:14:36.6450000Z",
+        "quality": 192,
+        "value": 5
+      },
+      {
+        "item": "codex.Device1.RemoteTicket",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:14:36.6450000Z",
+        "quality": 192,
+        "value": 5
+      },
+      {
+        "item": "codex.Device1.RemoteAction",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:14:36.6450000Z",
+        "quality": 192,
+        "value": 2
+      },
+      {
+        "item": "codex.Device1.RemoteReason",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:14:36.6450000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.RemoteSource",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:14:36.6450000Z",
+        "quality": 192,
+        "value": 2
+      },
+      {
+        "item": "codex.Device1.RemoteAliveCounter",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:14:36.6450000Z",
+        "quality": 192,
+        "value": 59266
+      },
+      {
+        "item": "codex.Device1.Vfd1FaultConfirmed",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:14:35.9280000Z",
+        "quality": 192,
+        "value": 9
+      },
+      {
+        "item": "codex.Device1.Vfd1FaultOwnFresh",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:14:35.9280000Z",
+        "quality": 192,
+        "value": 1
+      }
+    ],
+    "at": "2026-12-04T17:14:43.7907623+03:00"
+  },
+  {
+    "commands": 0,
+    "items": [
+      {
+        "item": "codex.Device1.StationMode",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:15:04.5990000Z",
+        "quality": 192,
+        "value": 10
+      },
+      {
+        "item": "codex.Device1.PressureSourceOK",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:15:04.5990000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.PumpRunOutputMask",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:15:04.5990000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.RemotePhase",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:15:08.2140000Z",
+        "quality": 192,
+        "value": 6
+      },
+      {
+        "item": "codex.Device1.RemoteTicket",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:15:08.2140000Z",
+        "quality": 192,
+        "value": 6
+      },
+      {
+        "item": "codex.Device1.RemoteAction",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:15:08.2140000Z",
+        "quality": 192,
+        "value": 1
+      },
+      {
+        "item": "codex.Device1.RemoteReason",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:15:08.2140000Z",
+        "quality": 192,
+        "value": 3
+      },
+      {
+        "item": "codex.Device1.RemoteSource",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:15:08.2140000Z",
+        "quality": 192,
+        "value": 2
+      },
+      {
+        "item": "codex.Device1.RemoteAliveCounter",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:15:08.2140000Z",
+        "quality": 192,
+        "value": 59297
+      },
+      {
+        "item": "codex.Device1.Vfd1FaultConfirmed",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:15:07.8390000Z",
+        "quality": 192,
+        "value": 9
+      },
+      {
+        "item": "codex.Device1.Vfd1FaultOwnFresh",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:15:07.8390000Z",
+        "quality": 192,
+        "value": 1
+      }
+    ],
+    "at": "2026-12-04T17:15:08.8852288+03:00"
+  },
+  {
+    "commands": 0,
+    "items": [
+      {
+        "item": "codex.Device1.StationMode",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:43.1020000Z",
+        "quality": 192,
+        "value": 10
+      },
+      {
+        "item": "codex.Device1.PressureSourceOK",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:43.1020000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.PumpRunOutputMask",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:43.1020000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.RemotePhase",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:46.8370000Z",
+        "quality": 192,
+        "value": 1
+      },
+      {
+        "item": "codex.Device1.RemoteTicket",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:46.8370000Z",
+        "quality": 192,
+        "value": 7
+      },
+      {
+        "item": "codex.Device1.RemoteAction",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:46.8370000Z",
+        "quality": 192,
+        "value": 2
+      },
+      {
+        "item": "codex.Device1.RemoteReason",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:46.8370000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.RemoteSource",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:46.8370000Z",
+        "quality": 192,
+        "value": 2
+      },
+      {
+        "item": "codex.Device1.RemoteAliveCounter",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:46.8370000Z",
+        "quality": 192,
+        "value": 59396
+      },
+      {
+        "item": "codex.Device1.Vfd1FaultConfirmed",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:46.5400000Z",
+        "quality": 192,
+        "value": 9
+      },
+      {
+        "item": "codex.Device1.Vfd1FaultOwnFresh",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:46.5400000Z",
+        "quality": 192,
+        "value": 1
+      }
+    ],
+    "at": "2026-12-04T17:16:48.1001301+03:00"
+  },
+  {
+    "commands": 0,
+    "items": [
+      {
+        "item": "codex.Device1.StationMode",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:49.2550000Z",
+        "quality": 192,
+        "value": 10
+      },
+      {
+        "item": "codex.Device1.PressureSourceOK",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:49.2550000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.PumpRunOutputMask",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:49.2550000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.RemotePhase",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:53.4860000Z",
+        "quality": 192,
+        "value": 5
+      },
+      {
+        "item": "codex.Device1.RemoteTicket",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:53.4860000Z",
+        "quality": 192,
+        "value": 7
+      },
+      {
+        "item": "codex.Device1.RemoteAction",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:53.4860000Z",
+        "quality": 192,
+        "value": 2
+      },
+      {
+        "item": "codex.Device1.RemoteReason",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:53.4860000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.RemoteSource",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:53.4860000Z",
+        "quality": 192,
+        "value": 2
+      },
+      {
+        "item": "codex.Device1.RemoteAliveCounter",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:53.4860000Z",
+        "quality": 192,
+        "value": 59403
+      },
+      {
+        "item": "codex.Device1.Vfd1FaultConfirmed",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:53.0640000Z",
+        "quality": 192,
+        "value": 9
+      },
+      {
+        "item": "codex.Device1.Vfd1FaultOwnFresh",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:16:53.0640000Z",
+        "quality": 192,
+        "value": 1
+      }
+    ],
+    "at": "2026-12-04T17:16:54.1269197+03:00"
+  },
+  {
+    "commands": 0,
+    "items": [
+      {
+        "item": "codex.Device1.StationMode",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:20:00.9170000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.PressureSourceOK",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:20:00.9170000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.PumpRunOutputMask",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:20:00.9170000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.RemotePhase",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:20:04.7290000Z",
+        "quality": 192,
+        "value": 5
+      },
+      {
+        "item": "codex.Device1.RemoteTicket",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:20:04.7290000Z",
+        "quality": 192,
+        "value": 7
+      },
+      {
+        "item": "codex.Device1.RemoteAction",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:20:04.7290000Z",
+        "quality": 192,
+        "value": 2
+      },
+      {
+        "item": "codex.Device1.RemoteReason",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:20:04.7290000Z",
+        "quality": 192,
+        "value": 0
+      },
+      {
+        "item": "codex.Device1.RemoteSource",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:20:04.7290000Z",
+        "quality": 192,
+        "value": 2
+      },
+      {
+        "item": "codex.Device1.RemoteAliveCounter",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:20:04.7290000Z",
+        "quality": 192,
+        "value": 59594
+      },
+      {
+        "item": "codex.Device1.Vfd1FaultConfirmed",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:20:04.4010000Z",
+        "quality": 192,
+        "value": 9
+      },
+      {
+        "item": "codex.Device1.Vfd1FaultOwnFresh",
+        "error": "0x00000000",
+        "time": "2026-12-04T14:20:04.4010000Z",
+        "quality": 192,
+        "value": 1
+      }
+    ],
+    "at": "2026-12-04T17:20:06.6774422+03:00"
+  }
+]
