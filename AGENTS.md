@@ -6,8 +6,12 @@ Cloud сверило ticket16/source1/ПЧ1: ответ0/0106,11885>11883,code0/
 Найдена регрессия новых исходников: потеря диагностической сверки code0 при
 сохранённом ResetInhibit1. В C и SCADA-builder восстановлен прежний путь,
 при этом Main Reset остаётся скрыт при code0. C RED→GREEN, исходный Pascal
-guard сохранён, native Pascal-тест дополнен, но в Cloud не исполнен: нет FPC.
-Full run_checks вызван и заблокирован отсутствием компилятора, не PASS.
+guard сохранён, native Pascal-тест дополнен; он требует приватный Windows-проект.
+Уточнение 04.12: FPC3.2.2 уже лежал в .local-tools, но не обнаруживался без PATH.
+В _runtime.py добавлен автоматический поиск после CODEX_FPC/PATH. Теперь
+полный run_checks прошёл64группы в изолированной копии, исходники неизменны;
+docs/reports/oshsky-fpc-cloud-checks-20261204.json. Прежний блокер FPC снят,
+это не выполнение private native Pascal/аппаратных проверок.
 Установленная r1i и сохранённая r8c ещё без этой правки; локальному отдельные
 следующие native-копии/Compile/reopen и обновлённый тест. PLC r1l не менять.
 Подробно `docs/reports/oshsky-one-click-cloud-review-20261204.md` и раздел2
