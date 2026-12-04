@@ -1,0 +1,59 @@
+--- a/artifacts/radio-autostart-03/Run-Radio-Service-Collector-03.ps1
++++ b/artifacts/radio-autostart-03/Run-Radio-Service-Collector-03.ps1
+@@ -25,6 +25,7 @@
+  public RadioServiceFailure01(string code,int state,bool fatal) : base(code) {State=state;Fatal=fatal;}
+ }
+ public sealed class TeleofisRadioService01 : IDisposable {
++ public string LastTransportDetail="";
+  TcpClient client; NetworkStream stream;
+  readonly byte[] input=new byte[4096]; int pos,count;
+  readonly List<byte> outer=new List<byte>(); bool inside,escaped;
+@@ -62,13 +63,13 @@
+   }
+  }
+  public void Connect(string server,int port){
+-  Dispose();client=new TcpClient();client.NoDelay=true;
++  var elapsed=Stopwatch.StartNew();Dispose();client=new TcpClient();client.NoDelay=true;
+   try{
+    var pending=client.BeginConnect(server,port,null,null);
+-   try{if(!pending.AsyncWaitHandle.WaitOne(5000))throw new IOException();client.EndConnect(pending);}
++   try{if(!pending.AsyncWaitHandle.WaitOne(5000))throw new TimeoutException();client.EndConnect(pending);}
+    finally{pending.AsyncWaitHandle.Close();}
+    stream=client.GetStream();stream.ReadTimeout=100;stream.WriteTimeout=3000;
+-  }catch{Dispose();throw new RadioServiceFailure01("CLOUD_CONNECT_FAILED",4,false);}
++  }catch(Exception ex){var se=ex as SocketException;LastTransportDetail="connect ms="+elapsed.ElapsedMilliseconds+" type="+ex.GetType().Name+" hresult="+ex.HResult+" socket="+(se==null?"none":se.SocketErrorCode.ToString());Dispose();throw new RadioServiceFailure01("CLOUD_CONNECT_FAILED",4,false);}
+  }
+  void Send(byte[] b){try{stream.Write(b,0,b.Length);}catch{throw new RadioServiceFailure01("CLOUD_SEND_FAILED",4,false);}}
+  int ReadByte(){
+@@ -126,12 +127,12 @@
+   if(DeviceId<=0)throw new RadioServiceFailure01("TARGET_NOT_SELECTED",4,true);
+   Send(CloudFrame(DeviceId,0,ModemFrame(action,cmd,data)));
+   var timer=Stopwatch.StartNew();var body=new List<byte>();bool started=false,stuffed=false;byte[] a;
+-  while((a=Receive(timer,6000))!=null){
++  int frames=0,targetFrames=0;while((a=Receive(timer,6000))!=null){frames++;
+    int outerCommand=a[8]|a[9]<<8;
+    if(outerCommand==5)throw new RadioServiceFailure01("CLOUD_SESSION_DISCONNECTED",4,false);
+    if(outerCommand==2){if(SelectTarget(a)!=DeviceId)throw new RadioServiceFailure01("TARGET_ID_CHANGED",4,false);continue;}
+    if(outerCommand!=0||BitConverter.ToInt64(a,0)!=DeviceId)continue;
+-   for(int i=10;i<a.Length-2;i++){
++   targetFrames++;for(int i=10;i<a.Length-2;i++){
+     int x=a[i];if(x==192){body.Clear();started=true;stuffed=false;continue;}if(!started)continue;
+     if(stuffed){if(x==193)x=192;else if(x==195)x=194;else if(x!=196)throw new RadioServiceFailure01("MODEM_BAD_ESCAPE",3,false);stuffed=false;}
+     else if(x==196){stuffed=true;continue;}
+@@ -149,7 +150,7 @@
+     }
+     body.Add((byte)x);if(body.Count>262)throw new RadioServiceFailure01("MODEM_FRAME_TOO_LARGE",3,false);
+    }
+-  }throw new RadioServiceFailure01("MODEM_TIMEOUT_CMD"+cmd,2,false);
++  }LastTransportDetail="cmd="+cmd+" sent=1 targetSelected=1 frames="+frames+" targetFrames="+targetFrames+" ms="+timer.ElapsedMilliseconds;throw new RadioServiceFailure01("MODEM_TIMEOUT_CMD"+cmd,2,false);
+  }
+  public void Authenticate(byte[] key){Ask(78,4,key,5);}
+  public long[] ReadRadio(){
+@@ -238,6 +239,7 @@
+    else{$state=4;$code='SERVICE_UNEXPECTED_FAILURE'}
+    if($code -eq 'CLOUD_SESSION_DISCONNECTED' -or $code -eq 'CLOUD_GROUP_ACCESS_REJECTED'){$code='CLOUD_SESSION_REPLACED';$state=4;$svcFatal=$true}
+    $sample=[long]0;$signal=[long]-1;$rat=[long]-1;$mv=[long]-1
++   if($null -ne $svcClient -and $svcClient.LastTransportDetail){try{[IO.File]::WriteAllText((Join-Path $svcDir 'radio-transport-last.txt'),([DateTime]::UtcNow.ToString('o')+' '+$svcClient.LastTransportDetail))}catch{}}
+    if($null -ne $svcClient){$svcClient.Dispose();$svcClient=$null};$svcAuth.Reset()
+   }
+   Publish-ServiceRadio $state $sample $signal $rat $mv $code
