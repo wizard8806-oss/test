@@ -32,7 +32,7 @@ static void OshSelectiveReset(IN *p)
         count=0u;
     }
     for (i=0u; i<4u; ++i) {
-        ownFault = LocalBit[2164+i] && OshFault[2+i]!=0u;
+        ownFault = LocalBit[2164+i] && (OshFault[2+i]!=0u || OshResetStatus[16+i]==1u);
         LocalBit[2260+i] = online && ownFault && pending!=24u && pending!=26u
                          && (phase==0u || phase==5u || phase==6u || phase==9u);
     }

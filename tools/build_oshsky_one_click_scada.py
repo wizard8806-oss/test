@@ -16,7 +16,6 @@ def once(src, old, new):
 def update_module(src):
     src = once(src, "ResetDraftClient, ResetActorLabel: string;", "ResetDraftClient, ResetDraftLabel, ResetActorLabel: string;\n  ResetDraftFault: Int64;")
     src = once(src, "ResetDraftClient:=''; ResetDraftUser:=-1;", "ResetDraftClient:=''; ResetDraftLabel:=''; ResetDraftFault:=0; ResetDraftUser:=-1;")
-    src = once(src, "  if Code=0 then\n    if not ProcessWord('ResetInhibit'+IntToStr(Drive),Held) or (Held<>1) then Exit;", "  if Code=0 then Exit;")
     src = once(src, "ResetBaseTicket:=Ticket; ResetLocalTicket:=0; ResetDraftDrive:=Pump;",
                "ResetBaseTicket:=Ticket; ResetLocalTicket:=0; ResetDraftDrive:=Pump;\n  ResetDraftFault:=Code; ResetDraftLabel:=UserLabel;")
     src = once(src, "if (ResetDraftDrive<>0) then", "if not ResetHadLink or (ResetDraftDrive<>0) then")
@@ -43,7 +42,8 @@ def update_module(src):
         "  end;",
         "  if (ResetDraftDrive=0) and ((Phase=0) or (Phase=5) or (Phase=6) or (Phase=9)) then begin"]
     for i in range(1, 5):
-        lines += [f"    StationReset{i}.Visible:=ResetOwnFault({i},OwnCode);", f"    R3Reset{i}.Visible:=StationReset{i}.Visible;"]
+        lines += [f"    R3Reset{i}.Visible:=ResetOwnFault({i},OwnCode);",
+                  f"    StationReset{i}.Visible:=R3Reset{i}.Visible and (OwnCode<>0);"]
     src = once(src, pos, "\n".join(lines+["  end;"])+"\n"+pos)
     return src
 

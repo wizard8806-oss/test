@@ -46,6 +46,16 @@ int main(void){
     scan(0);assert(commits==4);
     OshResetStatus[1]=5;OshFault[2]=0;scan(1);
     assert(!LocalBit[2260] && prepares==7);
-    puts("PASS: four addresses, stale terminal ticket, double click, held input while pending, timeout, foreign ticket, reconnect, fault retention and zero.");
+    /* A cleared drive can still be held out by the PLC after an earlier fault.
+     * Its diagnostic action must retain the existing zero-code reconciliation. */
+    OshResetStatus[1]=9;OshResetStatus[2]=1;OshResetStatus[3]=1;
+    OshResetStatus[4]=8;OshResetStatus[5]=0;OshResetStatus[16]=1;
+    scan(0);assert(LocalBit[2260] && prepares==7 && commits==4);
+    scan(1);assert(prepares==8 && commits==4);
+    OshResetStatus[1]=1;OshResetStatus[4]=9;scan(0);
+    assert(commits==5 && LocalWord[54501]==9);
+    OshResetStatus[1]=9;OshResetStatus[16]=0;scan(0);
+    scan(1);assert(!LocalBit[2260] && prepares==8 && commits==5);
+    puts("PASS: four addresses, stale terminal ticket, double click, held input while pending, timeout, foreign ticket, reconnect, fault retention, zero and retained-inhibit reconciliation.");
     return 0;
 }

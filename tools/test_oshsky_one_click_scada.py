@@ -27,7 +27,7 @@ def check(project,compiler,units):
     fixture=fixture.replace("@@DECL@@",decl+"\n  "+", ".join([f"{prefix}{i}" for prefix in ("R3Reset","StationReset") for i in range(1,5)])+": record Visible:Boolean; end;")
     fixture=fixture.replace("@@RESET@@",reset).replace("@@CLICKS@@","\n".join(events))
     fixture += """
-var i:Integer; base:string;
+var i, BeforePrepares, BeforeCommits:Integer; base:string;
 begin
   Data:=TStringList.Create; PrepareSink:=NewSink('ResetScadaPrepare'); ConfirmSink:=NewSink('ResetScadaConfirm');
   CurrentClient:='A'; CurrentName:='Operator A'; CurrentID:=3; Route:=1;
@@ -57,6 +57,15 @@ begin
   Check(not StationReset4.Visible,'zero hides');P('Vfd4FaultConfirmed',9);OshResetObserve;
   Check(StationReset4.Visible and (ConfirmSink.Writes=4),'returned fault without replay');
   P('Vfd4FaultOwnFresh',0);OshResetObserve;Check(not StationReset4.Visible,'bad quality hides');
+  P('Vfd1FaultConfirmed',0);P('Vfd1FaultOwnFresh',1);P('ResetInhibit1',1);
+  State(9,2,1,7,0,0);OshResetObserve;
+  Check(R3Reset1.Visible and not StationReset1.Visible,'retained inhibit: diagnostic only');
+  BeforePrepares:=PrepareSink.Writes;BeforeCommits:=ConfirmSink.Writes;
+  R3Reset1_OnClick;State(1,2,1,8,0,0);OshResetObserve;OshResetObserve;
+  Check((PrepareSink.Writes=BeforePrepares+1) and (ConfirmSink.Writes=BeforeCommits+1),
+        'zero-code reconcile: exactly one request');
+  State(9,2,1,8,0,14);P('ResetInhibit1',0);OshResetObserve;
+  Check(not R3Reset1.Visible and not StationReset1.Visible,'released inhibit hides both');
   Writeln('PASS native SCADA four targets, actor, timeout, reconnect, stale terminal, failure and return.');
 end.
 """
