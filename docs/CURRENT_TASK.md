@@ -1,3 +1,7 @@
+## 05.12.2026 · Windows · r8g на базе 21cdbf6
+
+[Проверка r8g и Service](reports/oshsky-r8g-stable-service-20261205.md). Рабочая копия открыта после Compile; RO Client подтвердил один вход при удержании через четыре тика.
+
 ## 05.12.2026 · проверка на базе 15a6c88
 
 [Стендовая проверка Reset и Service](reports/oshsky-reset-service-15a6c88-20261205.md). Клик в read-only Client дошёл до ResetLog. Рабочая r8f возвращена. ServiceDiag: оператор подтвердил совпадение полного регистрационного кода. Новый аппаратный билет и восстановление Service открыты.
