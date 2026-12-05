@@ -6,6 +6,8 @@ are different counts. No network, serial port, task or installed file is used.
 from __future__ import annotations
 
 import argparse
+import csv
+from datetime import datetime, timezone
 from collections import Counter
 import json
 import math
@@ -15,7 +17,7 @@ import re
 from analyze_oshsky_data_capture import instant, integer, load_samples
 
 
-def analyze(samples, freshness_seconds=15, max_gap_seconds=5):
+def analyze(samples, freshness_seconds=15, max_gap_seconds=5, *, missing_run=False):
     for limit in (freshness_seconds, max_gap_seconds):
         if not math.isfinite(limit) or limit <= 0:
             raise ValueError("Time limits must be finite and positive")
@@ -61,7 +63,7 @@ def analyze(samples, freshness_seconds=15, max_gap_seconds=5):
         if not isinstance(radio, dict) or radio.get("source") != "SERVICE":
             raise ValueError("Expected a SERVICE radio snapshot")
         run = radio.get("run_id")
-        if not isinstance(run, str) or not re.fullmatch(r"[a-fA-F0-9]{32}", run):
+        if not (missing_run and run is None) and not (isinstance(run, str) and re.fullmatch(r"[a-fA-F0-9]{32}", run)):
             raise ValueError("Invalid publisher run identifier")
         values = [integer(radio.get(k)) for k in (
             "sequence", "published_epoch", "sample_epoch", "state",
@@ -73,7 +75,7 @@ def analyze(samples, freshness_seconds=15, max_gap_seconds=5):
             raise ValueError("Invalid snapshot range or sample/publication clock")
         if published > at.timestamp() + 1:
             raise ValueError("Publication clock is ahead of the observation")
-        key = (run.lower(), seq)
+        key = (run.lower() if run is not None else None, seq)
         fingerprint = tuple(values[1:])
         if key in fingerprints and fingerprints[key] != fingerprint:
             raise ValueError("One publication identity has conflicting payloads")
@@ -151,18 +153,39 @@ def analyze(samples, freshness_seconds=15, max_gap_seconds=5):
     }
 
 
+def load_legacy_csv(path):
+    """Read the eight integers saved by svc.ps1. This capture omitted run and status."""
+    rows = []
+    fields = ("sequence", "published_epoch", "sample_epoch", "state",
+              "csq_raw", "rat_raw", "millivolts")
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        for number, cells in enumerate(csv.reader(stream), 1):
+            if len(cells) != 8:
+                raise ValueError(f"Expected eight fields in CSV row {number}")
+            at, *values = map(int, cells)
+            rows.append({"at": datetime.fromtimestamp(at, timezone.utc).isoformat(),
+                         "radio": {"source": "SERVICE", **dict(zip(fields, values))}})
+    return rows
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--freshness-seconds", type=float, default=15)
     parser.add_argument("--max-gap-seconds", type=float, default=5)
+    parser.add_argument("--legacy-csv", action="store_true", help="Eight-field svc.ps1 capture without publisher ID or detailed status")
     args = parser.parse_args(argv)
     if args.output is not None and (args.output.resolve() == args.input.resolve() or args.output.exists()):
         parser.error("output must be a new file, separate from the recording")
     try:
-        samples, incomplete = load_samples(args.input)
-        result = analyze(samples, args.freshness_seconds, args.max_gap_seconds)
+        if args.legacy_csv:
+            samples, incomplete = load_legacy_csv(args.input), None
+        else:
+            samples, incomplete = load_samples(args.input)
+        result = analyze(samples, args.freshness_seconds, args.max_gap_seconds, missing_run=args.legacy_csv)
+        if args.legacy_csv:
+            result["limits"].append("Publisher ID and status were not recorded. Counts use unique observed sequence numbers; publisher continuity is unverified.")
         result["incomplete_last_jsonl_line"] = incomplete
         body = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
         if args.output is None:

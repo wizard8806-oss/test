@@ -1,0 +1,22 @@
+--- a/artifacts/radio-autostart-03/Run-Radio-Service-Collector-03.ps1
++++ b/artifacts/radio-autostart-03/Run-Radio-Service-Collector-03.ps1
+@@ -211,6 +211,7 @@
+  $svcModemSecret=Read-RadioAutoSecret $CredentialPath 'Modem'
+  Write-Host ('RADIO SERVICE: '+$StationId+', '+$svcServer+':'+$svcPort+', group '+$svcGroup+', IMEI '+$svcImei+', interval '+$svcStation.PollMilliseconds+' ms.')
+  Write-Host ('RADIO AUTOSTART: '+$svcFile+'. Control through the Automatika-Radio-Service03 task; Main50008 and USB are not used.')
++ $previousPollSucceeded=$false
+  $svcAuth=[Diagnostics.Stopwatch]::new()
+  while(-not [IO.File]::Exists($svcStop)){
+   $state=0;$sample=[long]0;$signal=[long]-1;$rat=[long]-1;$mv=[long]-1;$code='OK'
+@@ -247,7 +248,10 @@
+    else{Write-Host ('ERROR: '+$code+'. Check the local Service/modem credentials or target group. No passwords were saved.') -ForegroundColor Red}
+    break
+   }
+-  $delay=[Diagnostics.Stopwatch]::StartNew();$interval=if($state -eq 0){[int]$svcStation.PollMilliseconds}else{30000}
++  $delay=[Diagnostics.Stopwatch]::StartNew();$interval=if($state -eq 0){[int]$svcStation.PollMilliseconds}
++   elseif($previousPollSucceeded){[Math]::Min(30000,[int]$svcStation.PollMilliseconds)}
++   else{30000}
++  $previousPollSucceeded=($state -eq 0)
+   while($delay.ElapsedMilliseconds -lt $interval -and -not [IO.File]::Exists($svcStop)){Start-Sleep -Milliseconds 100}
+  }
+ }catch{

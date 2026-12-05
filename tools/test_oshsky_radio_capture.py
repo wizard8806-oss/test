@@ -29,6 +29,20 @@ def observation(second, seq=1, state=0, published=0, sample=0,
 
 
 class RadioCaptureTests(unittest.TestCase):
+    def test_legacy_csv_preserves_missing_metadata_and_repeated_publications(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "service.csv"
+            output = Path(directory) / "analysis.json"
+            source.write_text(f"{EPOCH},7,{EPOCH},0,2,-1,-1,-1\n"
+                              f"{EPOCH+2},7,{EPOCH},0,2,-1,-1,-1\n")
+            with redirect_stdout(StringIO()):
+                main([str(source), "--legacy-csv", "--output", str(output)])
+            result = json.loads(output.read_text())
+            self.assertEqual(result["publication_count"], 1)
+            self.assertEqual(result["unmatched_status_observations"], 2)
+            self.assertIsNone(result["publications"][0]["run_id"])
+            self.assertEqual(result["publications"][0]["status_codes_by_time"], [])
+
     def test_repeated_failure_reads_are_one_publication_and_one_observed_episode(self):
         rows = [observation(i, state=2, code="MODEM_TIMEOUT_CMD131")
                 for i in range(0, 30, 2)]
