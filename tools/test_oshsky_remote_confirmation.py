@@ -223,6 +223,13 @@ class ConfirmationTests(unittest.TestCase):
         code = code.replace('  if not RemoteLive(Phase,Code,Ticket,Reason,Source) then\n  begin',
                             '  RemoteStart1.Enabled:=True;\n  if not RemoteLive(Phase,Code,Ticket,Reason,Source) then\n  begin')
         self.assertIn('RemoteStart1.Enabled:=True;', instrument(code))
+        notice = legacy_source().replace('  RemoteHadLink: Boolean;',
+                                        '  RemoteHadLink: Boolean;\n  RemoteNotice: string;')
+        notice = notice.replace('  RemoteStatus.Text:=Summary;',
+            "  if RemoteNotice<>'' then RemoteStatus.Text:=RemoteNotice else RemoteStatus.Text:=Summary;")
+        patched_notice = instrument(notice)
+        self.assertIn("if RemoteNotice<>'' then RemoteStatus.Text:=RemoteNotice", patched_notice)
+        self.assertIn('18 refusals', execute(patched_notice))
         before = parse_scripts(archive()); after = parse_scripts(patch_scripts(archive()))
         self.assertEqual([r[:3] for r in before], [r[:3] for r in after])
         self.assertEqual(before[1:], after[1:])
@@ -257,7 +264,9 @@ class ConfirmationTests(unittest.TestCase):
         from build_oshsky_remote_scada import BUTTONS
         from build_oshsky_selective_scada import with_reset_operator_access
         builder = Builder(json.loads((ROOT / 'ui/native-console/catalog.json').read_text(encoding='utf-8')))
-        rows = [(1, 'StationDiagnostics', 'interface\nimplementation\n' + SOURCE.read_text(encoding='utf-8') + '\nend.')]
+        module = SOURCE.read_text(encoding='utf-8').replace('function RemoteCodeValid(',
+            'var\n  UnrelatedNativeVariable: TVendorOnlyType;\nfunction RemoteCodeValid(', 1)
+        rows = [(1, 'StationDiagnostics', 'interface\nimplementation\n' + module + '\nend.')]
         objects = []
         for uid, (name, _, action) in enumerate([*BUTTONS, ('RemoteConfirmButton', '', None)], 100):
             call = ('OshRemoteConfirm(GetClientName,GetUserName,GetUserID);' if action is None else
@@ -274,7 +283,9 @@ class ConfirmationTests(unittest.TestCase):
             project = Path(directory); (project / 'Scripts').mkdir()
             script = project / 'Scripts/Scripts.ssc'
             script.write_bytes(encode(rows)); (project / 'Pages.spg').write_bytes(pages)
-            self.assertIn('18 refusals', execute(saved_remote(project)))
+            remote = saved_remote(project)
+            self.assertNotIn('UnrelatedNativeVariable', remote)
+            self.assertIn('18 refusals', execute(remote))
             bad = [(uid, name, code.replace('Prepare(21,', 'Prepare(1,')) if name == 'RemoteStop1_Event'
                    else (uid, name, code) for uid, name, code in rows]
             script.write_bytes(encode(bad))
