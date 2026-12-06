@@ -1,0 +1,81 @@
+program RemoteConfirmationCheck;
+{$mode delphi}{$H+}{$codepage utf8}
+uses SysUtils, Classes{$ifdef unix},cwstring{$endif};
+const ProcessItemPrefix='codex.Device1.'; ProcessOPCServer='InSAT.ModbusOPCServer.DA';
+      ProcessOPCHost='localhost'; mkMessage=1;
+type TM_Variable=class
+  Address, OPCServerName, ComputerName:string;
+  Outer, IsGoodQuality:Boolean;
+  DecimalOffset, Writes, Last:Integer;
+  DecimalMultiplier:Double;
+  procedure Store(Value:Integer);
+  property Value:Integer read Last write Store;
+end;
+type TConfirmButton=class
+  FEnabled:Boolean; Changes:Integer;
+  procedure SetEnabled(Value:Boolean);
+  property Enabled:Boolean read FEnabled write SetEnabled;
+end;
+var Data:TStringList; PrepareSink,ConfirmSink:TM_Variable;
+    RemoteStatus:record Text:string; end;
+    RemoteConfirmButton:TConfirmButton;
+    RemoteStart1,RemoteStart2,RemoteStart3,RemoteStart4:record Enabled:Boolean; end;
+    LastNotice,LastLog,BadItem:string;
+    Route,TicketReads:Integer; DivergeTicket:Boolean; SpControlSeconds:Double;
+@@DECL@@
+procedure TM_Variable.Store(Value:Integer);
+begin Inc(Writes); Last:=Value; end;
+procedure TConfirmButton.SetEnabled(Value:Boolean);
+begin Inc(Changes); FEnabled:=Value; end;
+function GetVariableByAddress(const Address:string):TM_Variable;
+begin
+  if Address=PrepareSink.Address then Result:=PrepareSink
+  else if Address=ConfirmSink.Address then Result:=ConfirmSink else Result:=nil;
+end;
+function ProcessWord(const Name:string; var Value:Int64):Boolean;
+begin
+  Value:=0;
+  Result:=(Name<>BadItem) and TryStrToInt64(Data.Values[Name],Value);
+  if Name='RemoteTicket' then begin
+    Inc(TicketReads);
+    if DivergeTicket and (TicketReads mod 2=0) then Inc(Value);
+  end;
+end;
+procedure P(const Name:string; Value:Int64);
+begin Data.Values[Name]:=IntToStr(Value); end;
+procedure RouteFreshStep(Good:Boolean; Heart:Int64; Clock:Double; var State,Age:Integer);
+begin State:=Route; Age:=0; end;
+function SpControlActor(const Client:string; UID:Int64; var Why:string):Boolean;
+begin Result:=(Client<>'') and (UID>=0); Why:='operator'; end;
+procedure ShowMessageClient(const Client,Caption,MessageText:string);
+begin LastNotice:=MessageText; end;
+procedure AddMessage(Stamp:Double; Kind:Integer; const Msg:string; Ack,Sound:Boolean);
+begin LastLog:=Msg; end;
+procedure ResetForget;
+begin end;
+function NewSink(const Name:string):TM_Variable;
+begin
+  Result:=TM_Variable.Create; Result.Address:=ProcessItemPrefix+Name;
+  Result.OPCServerName:=ProcessOPCServer; Result.ComputerName:=ProcessOPCHost;
+  Result.Outer:=True; Result.IsGoodQuality:=True; Result.DecimalMultiplier:=1.0;
+end;
+@@REMOTE@@
+procedure Check(Condition:Boolean; const What:string);
+begin if not Condition then raise Exception.Create(What); end;
+procedure State(Phase,Source,Action,Ticket:Integer);
+begin
+  P('RemotePhase',Phase);P('RemoteSource',Source);P('RemoteAction',Action);
+  P('RemoteTicket',Ticket);P('RemoteReason',0);TicketReads:=0;
+end;
+procedure Boot;
+begin
+  Data.Clear;BadItem:='';DivergeTicket:=False;TicketReads:=0;
+  PrepareSink.Writes:=0;ConfirmSink.Writes:=0;ConfirmSink.IsGoodQuality:=True;
+  Route:=1;SpControlSeconds:=0;RemoteAlivePrimed:=False;RemoteHadLink:=False;
+  LastNotice:='';LastLog:='';RemoteForget;
+  P('MapVersion',32);P('PlcSchemaVersion',27110);P('PlcAliveCounter',100);
+  P('RemoteVersion',27432);P('RemoteAliveCounter',100);P('StationMode',21);
+  State(0,0,0,7);OshRemoteObserve;
+  SpControlSeconds:=1;P('RemoteAliveCounter',101);OshRemoteObserve;
+end;
+@@CASES@@

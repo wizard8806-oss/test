@@ -25,8 +25,14 @@ begin
   else Result:='Выберите действие';
 end;
 
+procedure RemoteSetConfirmEnabled(Value: Boolean);
+begin
+  if RemoteConfirmButton.Enabled<>Value then RemoteConfirmButton.Enabled:=Value;
+end;
+
 procedure RemoteForget;
 begin
+  RemoteSetConfirmEnabled(False);
   RemoteDraftClient:=''; RemoteDraftUser:=-1;
   RemoteDraftCode:=0; RemoteBaseTicket:=0; RemoteLocalTicket:=0;
 end;
@@ -140,11 +146,34 @@ begin
   RemoteHadLink:=True;
   RemoteDraftClient:=Client; RemoteDraftUser:=UserID; RemoteDraftCode:=Action;
   RemoteBaseTicket:=Ticket; RemoteLocalTicket:=0; RemoteDraftAt:=SpControlSeconds;
+  RemoteSetConfirmEnabled(False);
   try
     RemoteLog('SCADA / '+UserLabel+' / '+RemoteActionText(Action)+' / выбор');
     if not RemoteWrite('RemotePrepare',Action) then
       begin RemoteForget; RemoteTell(Client,'Тег выбора команды недоступен'); end;
   except RemoteForget; RemoteTell(Client,'Результат выбора неизвестен. Сверьте ответ ПЛК'); end;
+end;
+
+function RemotePendingReply(Phase, Code, Ticket, Source: Int64): Boolean;
+begin
+  Result:=(RemoteDraftClient<>'') and (RemoteDraftUser>=0)
+    and RemoteCodeValid(RemoteDraftCode) and (RemoteDraftCode=Code)
+    and (Phase=1) and (Source=2) and (Ticket<>0) and (Ticket<>RemoteBaseTicket)
+    and (SpControlSeconds>=RemoteDraftAt) and (SpControlSeconds-RemoteDraftAt<=30.0);
+end;
+
+procedure RemoteCaptureTicket(Phase, Code, Ticket, Source: Int64);
+begin
+  if (RemoteLocalTicket=0) and RemotePendingReply(Phase,Code,Ticket,Source) then
+    RemoteLocalTicket:=Ticket;
+end;
+
+function RemoteConfirmationReady(Phase, Code, Ticket, Source: Int64): Boolean;
+begin
+  Result:=False;
+  if not RemotePendingReply(Phase,Code,Ticket,Source) then Exit;
+  if (RemoteLocalTicket=0) or (RemoteLocalTicket<>Ticket) then Exit;
+  Result:=RemoteModeMatches(Code);
 end;
 
 procedure OshRemoteConfirm(const Client, UserLabel: string; UserID: Int64);
@@ -153,6 +182,8 @@ begin
   if not SpControlActor(Client,UserID,Why) then begin RemoteTell(Client,Why); Exit; end;
   if not RemoteLive(Phase,Code,Ticket,Reason,Source) then
     begin RemoteForget; RemoteTell(Client,'Нет свежего ответа ПЛК'); Exit; end;
+  if (RemoteDraftClient=Client) and (RemoteDraftUser=UserID) then
+    RemoteCaptureTicket(Phase,Code,Ticket,Source);
   if (RemoteDraftClient<>Client) or (RemoteDraftUser<>UserID) or (RemoteDraftCode<>Code)
     or (RemoteLocalTicket=0) or (RemoteLocalTicket<>Ticket) or (Source<>2) or (Phase<>1) then
     begin RemoteTell(Client,'У этого сеанса нет ожидающего подтверждения'); Exit; end;
@@ -198,13 +229,14 @@ begin
   RemoteHadLink:=True;
   if (RemoteDraftCode<>0) and ((SpControlSeconds<RemoteDraftAt)
     or (SpControlSeconds-RemoteDraftAt>30.0)) then RemoteForget;
-  if (RemoteDraftCode=Code) and (RemoteDraftCode<>0) and (Phase=1)
-    and (Source=2) and (Ticket<>0) and (Ticket<>RemoteBaseTicket) then
-    RemoteLocalTicket:=Ticket;
+  RemoteCaptureTicket(Phase,Code,Ticket,Source);
   if (RemoteLocalTicket<>0) and ((Ticket<>RemoteLocalTicket) or (Phase<>1)) then RemoteForget;
+  RemoteSetConfirmEnabled(RemoteConfirmationReady(Phase,Code,Ticket,Source));
   Summary:=RemoteActionText(Code)+' / '+RemoteOutcome(Phase,Reason);
   if Ticket<>0 then Summary:=Summary+' / №'+IntToStr(Ticket);
   RemoteStatus.Text:=Summary;
+  if (RemoteDraftCode<>0) and (RemoteLocalTicket=0) then
+    RemoteStatus.Text:=RemoteActionText(RemoteDraftCode)+' / Ожидается номер новой заявки от ПЛК';
   if (Phase>0) and ((Ticket<>RemoteLastTicket) or (Phase<>RemoteLastPhase)
     or (Reason<>RemoteLastReason)) then
   begin
