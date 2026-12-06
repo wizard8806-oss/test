@@ -203,7 +203,10 @@ def saved_remote(project):
     end = re.search(r'^end;', module[observe:], re.M)
     if end is None:
         raise ValueError('Observer terminator missing')
-    return module[start:observe + end.end()]
+    routines = module.index('function RemoteCodeValid(', start)
+    other_vars = module.find('\nvar\n', start + 4, routines)
+    decl_end = other_vars if other_vars >= 0 else routines
+    return module[start:decl_end] + '\n' + module[routines:observe + end.end()]
 
 
 class ConfirmationTests(unittest.TestCase):

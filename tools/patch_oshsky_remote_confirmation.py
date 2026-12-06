@@ -97,6 +97,8 @@ def instrument(module, trace=False):
     module = once(module, marker, marker + '\n'
                   '  RemoteSetConfirmEnabled(RemoteConfirmationReady(Phase,Code,Ticket,Source));')
     marker = "  RemoteStatus.Text:=Summary;"
+    if marker not in module:
+        marker = "  if RemoteNotice<>'' then RemoteStatus.Text:=RemoteNotice else RemoteStatus.Text:=Summary;"
     module = once(module, marker, marker + '\n'
                   "  if (RemoteDraftCode<>0) and (RemoteLocalTicket=0) then\n"
                   "    RemoteStatus.Text:=RemoteActionText(RemoteDraftCode)+' / Ожидается номер новой заявки от ПЛК';")
