@@ -38,17 +38,29 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+def register_count(tag):
+    return 2 if tag.get("device_type") == "uint32" else 1
+
+
+def supported_source(name, address, device_type):
+    if device_type == "uint16":
+        return True
+    return device_type == "uint32" and (name, address) in {
+        (f"Pump{i + 1}RunMinutes", 2200 + i * 2) for i in range(4)
+    }
+
+
 def read_blocks(tags):
     """Group raw PDU addresses; gap means the number of unused registers."""
-    addresses = sorted({tag["address"] for tag in tags})
     blocks = []
-    for address in addresses:
-        if (blocks and address - blocks[-1]["address"] + 1 <= MAX_REGISTERS
-                and address - previous - 1 <= MAX_GAP):
-            blocks[-1]["count"] = address - blocks[-1]["address"] + 1
+    for tag in sorted(tags, key=lambda entry: entry["address"]):
+        address = tag["address"]
+        end = address + register_count(tag)
+        if (blocks and end - blocks[-1]["address"] <= MAX_REGISTERS
+                and address - (blocks[-1]["address"] + blocks[-1]["count"]) <= MAX_GAP):
+            blocks[-1]["count"] = max(blocks[-1]["count"], end - blocks[-1]["address"])
         else:
-            blocks.append({"address": address, "count": 1})
-        previous = address
+            blocks.append({"address": address, "count": register_count(tag)})
     return blocks
 
 
@@ -71,8 +83,8 @@ def validate_plan(plan):
         names.add(name)
         if type(address) is not int or not 0 <= address <= 65535:
             raise ValueError("Invalid holding-register PDU address")
-        if tag.get("device_type") != "uint16" or tag.get("test_access") != "ReadOnly":
-            raise ValueError("The test supports only read-only uint16 device words")
+        if not supported_source(name, address, tag.get("device_type")) or tag.get("test_access") != "ReadOnly":
+            raise ValueError("The test supports only reviewed read-only holding-register types")
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,30}", tag.get("source_type", "")):
             raise ValueError("Unrecognized source datatype identifier")
         if tag.get("source_access") not in ("ReadOnly", "ReadWrite"):
@@ -105,18 +117,22 @@ def export_plan(source, expected_sha):
         if name in native:
             raise ValueError("Duplicate codex basename")
         native[name] = row
+        address_text = row.get("Address", "")
+        if not re.fullmatch(r"[0-9]{1,5}", address_text):
+            raise ValueError("Unexpected address syntax")
+        address = int(address_text)
         if (row.get("Region") != "HOLDING_REGISTERS"
-                or row.get("TypeInDevice") != "uint16"
+                or not supported_source(name, address, row.get("TypeInDevice"))
                 or row.get("TegCalculation") != "False"
                 or row.get("Enabled", "True") != "True"):
-            raise ValueError("Expected enabled, unscaled holding uint16 source tags")
+            raise ValueError("Expected enabled, unscaled holding-register source tags")
         try:
             unscaled = Decimal(row.get("KoffA", "1")) == 1 and Decimal(row.get("KoffB", "0")) == 0
         except InvalidOperation:
             unscaled = False
-        if not unscaled or not re.fullmatch(r"[0-9]{1,5}", row.get("Address", "")):
+        if not unscaled:
             raise ValueError("Unexpected scaling or address syntax")
-        tags.append(dict(name=name, address=int(row["Address"]), device_type="uint16",
+        tags.append(dict(name=name, address=address, device_type=row["TypeInDevice"],
                          source_type=row.get("Type", ""), source_access=row.get("Access"),
                          test_access="ReadOnly"))
     validate_remote_tags(native)
@@ -354,8 +370,9 @@ def summarize(plan, records, elapsed):
         samples = []
         for row in records:
             offset = tag["address"] - row["address"]
-            if row["ok"] and 0 <= offset < row["count"]:
-                samples.append((row["response_elapsed"], row["words"][offset]))
+            width = register_count(tag)
+            if row["ok"] and 0 <= offset and offset + width <= row["count"]:
+                samples.append((row["response_elapsed"], tuple(row["words"][offset:offset + width])))
         times = [s[0] for s in samples]
         gaps = [times[0]] + [b - a for a, b in zip(times, times[1:])] + [elapsed - times[-1]] if times else []
         changes = [b for a, b in zip(samples, samples[1:]) if a[1] != b[1]]
@@ -431,7 +448,10 @@ def serve_simulator(host, port, framing, unit, seconds, output):
                                              min(end, time.monotonic() + 5))
                         response = simulator_reply(request, framing, unit)
                         function = request[1 if framing == "rtu-over-tcp" else 7]
+                        start = 2 if framing == "rtu-over-tcp" else 8
+                        address, count = struct.unpack_from(">HH", request, start)
                         log.write(json.dumps(dict(utc=utc_now(), function=function,
+                                                  address=address, count=count,
                                                   unsupported_function=function != 3,
                                                   write_refused=function in (5, 6, 15, 16, 22, 23),
                                                   response_exception=bool(response[1 if framing == "rtu-over-tcp" else 7] & 0x80))) + "\n")

@@ -97,6 +97,24 @@ class PlanTests(unittest.TestCase):
             for block in plan["blocks"]:
                 self.assertTrue(any(block["address"] <= t["address"] < block["address"] + block["count"] for t in small))
 
+    def test_two_word_counter_stays_in_one_block(self):
+        tags = [{"address": 2173, "device_type": "uint16"},
+                {"address": 2188, "device_type": "uint16"},
+                {"address": 2200, "device_type": "uint32"}]
+        self.assertEqual(m.read_blocks(tags),
+                         [{"address": 2173, "count": 16}, {"address": 2200, "count": 2}])
+        self.assertTrue(m.supported_source("Pump1RunMinutes", 2200, "uint32"))
+        self.assertFalse(m.supported_source("Pump1RunMinutes", 2201, "uint32"))
+
+    def test_counter_change_in_second_register(self):
+        tag = {"name": "Pump1RunMinutes", "address": 2200, "device_type": "uint32"}
+        plan = {"tags": [tag], "blocks": [{"address": 2200, "count": 2}]}
+        records = [dict(ok=True, address=2200, count=2, cycle=i, words=[7, i],
+                        response_elapsed=i + 0.5, send_elapsed=i)
+                   for i in range(2)]
+        result = m.summarize(plan, records, 2)
+        self.assertEqual(result["tags"]["Pump1RunMinutes"]["changes"], 1)
+
     def test_reject_unreviewed_writer_alias_scaling_type_and_source_changes(self):
         changes = (
             lambda t: t[-1].update(Access="ReadWrite"),
