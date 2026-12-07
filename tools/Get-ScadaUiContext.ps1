@@ -5,12 +5,19 @@ $interopSource=@'
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
-public static class CodexScadaUiContextV1 {
+public static class CodexScadaUiContextV2 {
   public delegate bool EnumProc(IntPtr hwnd, IntPtr data);
   [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
   [DllImport("user32.dll", SetLastError=true)] public static extern bool EnumWindows(EnumProc callback, IntPtr data);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
+  [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr hwnd);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);
+  [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr hwnd);
+  [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr hwnd, uint command);
+  [DllImport("user32.dll")] public static extern IntPtr GetLastActivePopup(IntPtr hwnd);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
+  [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int count);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr hwnd, StringBuilder text, int count);
   [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hwnd, out Rect rect);
@@ -46,6 +53,12 @@ function Get-UiHash([string]$Text) {
  $hash=[Security.Cryptography.SHA256]::Create()
  try { return ([BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($Text)))).Replace('-','').ToLowerInvariant() }
  finally {$hash.Dispose()}
+}
+
+function Get-UiProjectName([string]$Title) {
+ # Only reviewed project prefixes; never export arbitrary window text.
+ # An owner-drawn Editor header can be absent from GetWindowText entirely.
+ return [regex]::Match($Title,'\b(?:codex_diag_|oshsky_)[A-Za-z0-9_-]{1,100}\b').Value
 }
 
 function Get-UiComRegistration([string]$ProgId,[Microsoft.Win32.RegistryView]$View) {
@@ -84,41 +97,52 @@ $result=[ordered]@{
  languageMode=[string]$ExecutionContext.SessionState.LanguageMode
  is64BitProcess=[Environment]::Is64BitProcess
  userInteractive=[Environment]::UserInteractive
- caller=$null;processes=@();windows=@();comRegistration=@()
+ caller=$null;processes=@();windows=@();comRegistration=@();virtualScreen=$null
  fullWindowTitlesExported=$false;windowActionsInvoked=0;equipmentCommands=0;opcObjectsCreated=0
+ projectNameEvidence='window-title-text-only';activeProjectEstablished=$false
 }
 if($result.platformSupported) {
- if(-not ('CodexScadaUiContextV1' -as [type])){Add-Type -TypeDefinition $interopSource}
+ # A previous probe may have loaded V1 in this PowerShell session.
+ if(-not ('CodexScadaUiContextV2' -as [type])){Add-Type -TypeDefinition $interopSource}
  $caller=[Diagnostics.Process]::GetCurrentProcess()
- $station=[CodexScadaUiContextV1]::ObjectName([CodexScadaUiContextV1]::GetProcessWindowStation())
- $desktop=[CodexScadaUiContextV1]::ObjectName([CodexScadaUiContextV1]::GetThreadDesktop([CodexScadaUiContextV1]::GetCurrentThreadId()))
- $result.caller=[ordered]@{processId=$PID;sessionId=$caller.SessionId;elevated=[CodexScadaUiContextV1]::Elevated([uint32]$PID);windowStation=$station;desktop=$desktop;activeConsoleSessionId=[CodexScadaUiContextV1]::WTSGetActiveConsoleSessionId()}
+ $result.virtualScreen=[ordered]@{left=[CodexScadaUiContextV2]::GetSystemMetrics(76);top=[CodexScadaUiContextV2]::GetSystemMetrics(77);width=[CodexScadaUiContextV2]::GetSystemMetrics(78);height=[CodexScadaUiContextV2]::GetSystemMetrics(79)}
+ $station=[CodexScadaUiContextV2]::ObjectName([CodexScadaUiContextV2]::GetProcessWindowStation())
+ $desktop=[CodexScadaUiContextV2]::ObjectName([CodexScadaUiContextV2]::GetThreadDesktop([CodexScadaUiContextV2]::GetCurrentThreadId()))
+ $result.caller=[ordered]@{processId=$PID;sessionId=$caller.SessionId;elevated=[CodexScadaUiContextV2]::Elevated([uint32]$PID);windowStation=$station;desktop=$desktop;activeConsoleSessionId=[CodexScadaUiContextV2]::WTSGetActiveConsoleSessionId()}
  $processRows=[Collections.Generic.List[object]]::new();$processById=@{}
  foreach($process in @(Get-Process | Where-Object {$_.ProcessName -match '^(Server|Client|Editor|modbusopcserver|MasterOPC)$'})) {
   $session=$null;$hasMain=$null
   try{$process.Refresh();$session=$process.SessionId;$hasMain=$process.MainWindowHandle -ne [IntPtr]::Zero}catch{}
-  $row=[pscustomobject]@{name=$process.ProcessName;id=$process.Id;sessionId=$session;sameSessionAsCaller=($null -ne $session -and $session -eq $caller.SessionId);elevated=[CodexScadaUiContextV1]::Elevated([uint32]$process.Id);hasMainWindow=$hasMain}
+  $row=[pscustomobject]@{name=$process.ProcessName;id=$process.Id;sessionId=$session;sameSessionAsCaller=($null -ne $session -and $session -eq $caller.SessionId);elevated=[CodexScadaUiContextV2]::Elevated([uint32]$process.Id);hasMainWindow=$hasMain}
   $processRows.Add($row);$processById[[int]$process.Id]=$row
  }
  $windowRows=[Collections.Generic.List[object]]::new();$enumState=@{seen=0;errors=0}
- $foreground=[CodexScadaUiContextV1]::GetForegroundWindow()
- $callback=[CodexScadaUiContextV1+EnumProc]{param([IntPtr]$Window,[IntPtr]$Unused)
+ $foreground=[CodexScadaUiContextV2]::GetForegroundWindow()
+ $callback=[CodexScadaUiContextV2+EnumProc]{param([IntPtr]$Window,[IntPtr]$Unused)
   $enumState.seen++
   try {
-   [uint32]$owner=0;[void][CodexScadaUiContextV1]::GetWindowThreadProcessId($Window,[ref]$owner)
+   [uint32]$owner=0;[void][CodexScadaUiContextV2]::GetWindowThreadProcessId($Window,[ref]$owner)
    if($processById.ContainsKey([int]$owner)) {
     $text=[Text.StringBuilder]::new(2048);$className=[Text.StringBuilder]::new(256)
-    [void][CodexScadaUiContextV1]::GetWindowText($Window,$text,$text.Capacity)
-    [void][CodexScadaUiContextV1]::GetClassName($Window,$className,$className.Capacity)
-    $title=$text.ToString();$project=[regex]::Match($title,'\bcodex_diag_[A-Za-z0-9_-]{1,100}\b').Value
-    $rect=[CodexScadaUiContextV1+Rect]::new();$hasRect=[CodexScadaUiContextV1]::GetClientRect($Window,[ref]$rect)
-    $dpi=$null;try{$dpi=[CodexScadaUiContextV1]::GetDpiForWindow($Window)}catch{}
-    $windowRows.Add([pscustomobject]@{processId=$owner;processName=$processById[[int]$owner].name;handle=('0x{0:X}' -f $Window.ToInt64());visible=[CodexScadaUiContextV1]::IsWindowVisible($Window);foreground=($Window -eq $foreground);className=$className.ToString();titlePresent=($title.Length -gt 0);titleSHA256=(Get-UiHash $title);projectName=$project;clientRectRead=$hasRect;clientWidth=($rect.Right-$rect.Left);clientHeight=($rect.Bottom-$rect.Top);dpi=$dpi})
+    [void][CodexScadaUiContextV2]::GetWindowText($Window,$text,$text.Capacity)
+    [void][CodexScadaUiContextV2]::GetClassName($Window,$className,$className.Capacity)
+    $title=$text.ToString();$project=Get-UiProjectName $title
+    $rect=[CodexScadaUiContextV2+Rect]::new();$hasRect=[CodexScadaUiContextV2]::GetClientRect($Window,[ref]$rect)
+    $outer=[CodexScadaUiContextV2+Rect]::new();$hasOuter=[CodexScadaUiContextV2]::GetWindowRect($Window,[ref]$outer)
+    $bounds=$null
+    if($hasOuter){$bounds=[ordered]@{left=$outer.Left;top=$outer.Top;right=$outer.Right;bottom=$outer.Bottom}}
+    $ownerWindow=[CodexScadaUiContextV2]::GetWindow($Window,4)
+    $popup=[CodexScadaUiContextV2]::GetLastActivePopup($Window)
+    $ownerHandle=$null;$popupHandle=$null
+    if($ownerWindow -ne [IntPtr]::Zero){$ownerHandle='0x{0:X}' -f $ownerWindow.ToInt64()}
+    if($popup -ne [IntPtr]::Zero){$popupHandle='0x{0:X}' -f $popup.ToInt64()}
+    $dpi=$null;try{$dpi=[CodexScadaUiContextV2]::GetDpiForWindow($Window)}catch{}
+    $windowRows.Add([pscustomobject]@{processId=$owner;processName=$processById[[int]$owner].name;handle=('0x{0:X}' -f $Window.ToInt64());visible=[CodexScadaUiContextV2]::IsWindowVisible($Window);enabled=[CodexScadaUiContextV2]::IsWindowEnabled($Window);minimized=[CodexScadaUiContextV2]::IsIconic($Window);appearsHung=[CodexScadaUiContextV2]::IsHungAppWindow($Window);ownerHandle=$ownerHandle;lastActivePopupHandle=$popupHandle;outerRect=$bounds;foreground=($Window -eq $foreground);className=$className.ToString();titlePresent=($title.Length -gt 0);titleSHA256=(Get-UiHash $title);projectName=$project;clientRectRead=$hasRect;clientWidth=($rect.Right-$rect.Left);clientHeight=($rect.Bottom-$rect.Top);dpi=$dpi})
    }
   } catch { $enumState.errors++ }
   return $true
  }
- $result.enumWindowsSucceeded=[CodexScadaUiContextV1]::EnumWindows($callback,[IntPtr]::Zero)
+ $result.enumWindowsSucceeded=[CodexScadaUiContextV2]::EnumWindows($callback,[IntPtr]::Zero)
  $result.enumWindowsError=0
  if(-not $result.enumWindowsSucceeded){$result.enumWindowsError=[Runtime.InteropServices.Marshal]::GetLastWin32Error()}
  [GC]::KeepAlive($callback)

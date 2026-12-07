@@ -19,20 +19,39 @@ def main():
     imports=set(re.findall(r'extern\s+[\w?]+\s+(\w+)\(',blocks[0]))
     expected={'EnumWindows','GetWindowThreadProcessId','IsWindowVisible','GetWindowText',
               'GetClassName','GetClientRect','GetDpiForWindow','GetForegroundWindow',
+              'IsWindowEnabled','IsIconic','IsHungAppWindow','GetWindow','GetLastActivePopup',
+              'GetWindowRect','GetSystemMetrics',
               'GetProcessWindowStation','GetThreadDesktop','GetCurrentThreadId',
               'WTSGetActiveConsoleSessionId','GetUserObjectInformation','OpenProcess',
               'OpenProcessToken','GetTokenInformation','CloseHandle'}
     assert imports==expected,imports
-    assert not re.search(r'\b(?:SetForegroundWindow|SendInput|SendMessage|ShowWindow|CreateProcess|WriteProcessMemory|ActivateInstance|CreateInstance)\b',text)
+    assert not re.search(r'\b(?:SetForegroundWindow|SendInput|SendMessage|ShowWindow|EnableWindow|MoveWindow|SetWindowPos|CreateProcess|WriteProcessMemory|ActivateInstance|CreateInstance)\b',text)
     with tempfile.TemporaryDirectory(prefix='scada-ui-context-') as temporary:
         folder=Path(temporary)
         (folder/'interop.cs').write_text(blocks[0],encoding='utf8')
         (folder/'check.ps1').write_text('''$ErrorActionPreference='Stop'
 $tokens=$null;$errors=$null
-[void][System.Management.Automation.Language.Parser]::ParseFile($args[0],[ref]$tokens,[ref]$errors)
+$ast=[System.Management.Automation.Language.Parser]::ParseFile($args[0],[ref]$tokens,[ref]$errors)
 if($errors.Count){throw 'PowerShell syntax failed'}
+$getter=$ast.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-UiProjectName'},$true)
+if($null -eq $getter){throw 'Project-name getter missing'}
+. ([scriptblock]::Create($getter.Extent.Text))
+$cases=@(
+ @('Simple-Editor 2',''),
+ @('oshsky_alarm7_3de532a_clean','oshsky_alarm7_3de532a_clean'),
+ @('*oshsky_fdb0abb_alarm7 - Editor','oshsky_fdb0abb_alarm7'),
+ @('codex_diag_09 - Editor','codex_diag_09'),
+ @('private_project_and_other_text',''),
+ @('xoshsky_alarm7_clean',''),
+ @('oshsky_',''),
+ @(('oshsky_'+('a'*101)),'')
+)
+foreach($case in $cases){
+ if((Get-UiProjectName $case[0]) -cne $case[1]){throw 'Project-name getter case failed'}
+}
+Write-Host 'PASS 8 project-name cases; unknown/generic captions do not prove project state'
 Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'interop.cs')))
-if(-not ('CodexScadaUiContextV1' -as [type])){throw 'Interop did not compile'}
+if(-not ('CodexScadaUiContextV2' -as [type])){throw 'Interop did not compile'}
 Write-Host 'PASS PowerShell syntax and CSharp interop compile only'
 ''',encoding='utf8')
         env=dict(os.environ,XDG_CACHE_HOME=str(folder/'cache'),XDG_CONFIG_HOME=str(folder/'config'),XDG_DATA_HOME=str(folder/'data'))
@@ -49,6 +68,8 @@ Write-Host 'PASS PowerShell syntax and CSharp interop compile only'
             assert result['status']=='unsupported-platform' and result['platformSupported'] is False
             assert result['windows']==[] and result['opcObjectsCreated']==result['windowActionsInvoked']==result['equipmentCommands']==0
             assert result['fullWindowTitlesExported'] is False
+            assert result['projectNameEvidence']=='window-title-text-only' and result['activeProjectEstablished'] is False
+            assert result['virtualScreen'] is None
             before=hashlib.sha256(out.read_bytes()).hexdigest()
             retry=subprocess.run(args,env=env,text=True,capture_output=True,timeout=30)
             assert retry.returncode!=0 and hashlib.sha256(out.read_bytes()).hexdigest()==before
