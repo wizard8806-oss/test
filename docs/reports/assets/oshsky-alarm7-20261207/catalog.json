@@ -1,0 +1,47 @@
+{
+  "sha256": "741e71452adf59568c983900723d0546f323dce288a7ae95d6a9245170935745",
+  "messages": [
+    {
+      "name": "OshAlarmBit3",
+      "variableId": 7,
+      "bit": 3,
+      "text": "Давление недостоверно"
+    },
+    {
+      "name": "OshAlarmBit6",
+      "variableId": 7,
+      "bit": 6,
+      "text": "ПЧ2 без готовности"
+    },
+    {
+      "name": "OshAlarmBit7",
+      "variableId": 7,
+      "bit": 7,
+      "text": "ПЧ3 без готовности"
+    },
+    {
+      "name": "OshAlarmBit8",
+      "variableId": 7,
+      "bit": 8,
+      "text": "ПЧ4 без готовности"
+    },
+    {
+      "name": "OshAlarmBit10",
+      "variableId": 7,
+      "bit": 10,
+      "text": "ПЧ2 без связи или ожидает опроса"
+    },
+    {
+      "name": "OshAlarmBit11",
+      "variableId": 7,
+      "bit": 11,
+      "text": "ПЧ3 без связи или ожидает опроса"
+    },
+    {
+      "name": "OshAlarmBit12",
+      "variableId": 7,
+      "bit": 12,
+      "text": "ПЧ4 без связи или ожидает опроса"
+    }
+  ]
+}
