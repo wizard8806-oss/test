@@ -1,0 +1,48 @@
+item,variable_id,headroom_s,script_references_module_procedure_line
+CascadeAdd2Seconds,50,0.592,OperatorConsole.R3Update@687
+CascadeAddElapsedSeconds,69,0.933,no literal/resolved Num reference
+CascadeAddFrequencyRaw,48,0.592,OperatorConsole.R3Update@696
+CascadePressureDelta,47,0.592,OperatorConsole.R3Update@694
+CascadeRemoveElapsedSeconds,70,0.933,no literal/resolved Num reference
+CascadeRemoveFrequencyRaw,49,0.592,OperatorConsole.R3Update@696
+CascadeRemoveSeconds,53,0.592,OperatorConsole.R3Update@690
+CascadeReturnDelta,54,0.592,OperatorConsole.R3Update@695
+CurrentExportHeartbeat,30,2.930,OperatorConsole.R3Update@509
+CurrentExportVersion,29,2.930,OperatorConsole.R3Update@508
+FollowersFrequencyRaw,64,0.592,OperatorConsole.R3Update@554
+LeaderPump,27,1.950,OperatorConsole.R3Update@534 | OperatorConsole.R3Update@697
+PlcSchemaVersion,25,2.258,StationDiagnostics.SpControlGate@401 | StationDiagnostics.StationProcessUpdate@681 | StationDiagnostics.ResetLive@952 | StationDiagnostics.RemoteLive@1278 | OperatorConsole.UiSample@153 | OperatorConsole.R3BaseFresh@417 | OperatorConsole.R3Update@541
+PressurePV_x100,2,1.950,StationDiagnostics.StationProcessUpdate@694 | OperatorConsole.UiSample@166 | OperatorConsole.R3Update@550 | Script_49.body@9 | Script_49.body@14
+PressureSP_Command,21,0.592,StationDiagnostics.SpControlGate@424 | StationDiagnostics.SpControlGate@426 | StationDiagnostics.SpControlGate@429
+PressureSP_x100,4,2.601,StationDiagnostics.SpControlGate@406 | StationDiagnostics.StationProcessUpdate@696 | OperatorConsole.UiSample@160 | OperatorConsole.R3Update@552 | Script_49.body@10 | Script_49.body@17
+PressureSource,26,1.950,StationDiagnostics.StationProcessUpdate@694 | OperatorConsole.UiSample@165 | OperatorConsole.R3Update@549 | Script_49.body@15
+PressureSourceOK,3,1.950,StationDiagnostics.StationProcessUpdate@695 | OperatorConsole.UiSample@163 | OperatorConsole.R3Update@549 | Script_49.body@15
+Pump1AutoMember,75,0.209,OperatorConsole.R3Update@592
+Pump1ManualFrequencyViewRaw,65,1.303,OperatorConsole.R3Update@580
+Pump1RunMinutes,71,1.303,OperatorConsole.R3Update@579 | OperatorConsole.R3Update@619
+Pump2AutoMember,76,0.209,OperatorConsole.R3Update@592
+Pump2ManualFrequencyViewRaw,66,1.303,OperatorConsole.R3Update@580
+Pump2RunMinutes,72,1.303,OperatorConsole.R3Update@579 | OperatorConsole.R3Update@619
+Pump3AutoMember,77,0.209,OperatorConsole.R3Update@592
+Pump3ManualFrequencyViewRaw,67,1.303,OperatorConsole.R3Update@580
+Pump3RunMinutes,73,1.303,OperatorConsole.R3Update@579 | OperatorConsole.R3Update@619
+Pump4AutoMember,78,0.209,OperatorConsole.R3Update@592
+Pump4ManualFrequencyViewRaw,68,1.303,OperatorConsole.R3Update@580
+Pump4RunMinutes,74,1.617,OperatorConsole.R3Update@579 | OperatorConsole.R3Update@619
+PumpRunOutputMask,28,1.950,OperatorConsole.R3Update@531
+RotationElapsedMinutes,63,0.933,OperatorConsole.R3Update@692
+RotationIntervalMinutes,61,0.933,OperatorConsole.R3Update@693
+RotationPhase,62,0.933,OperatorConsole.R3Update@693
+StationMode,13,1.950,StationDiagnostics.SpControlGate@420 | StationDiagnostics.StationProcessUpdate@906 | StationDiagnostics.RemoteModeMatches@1301 | StationDiagnostics.OshRemoteObserve@1415 | StationDiagnostics.OshRemoteObserve@1418 | StationDiagnostics.OshRemoteObserve@1420 | OperatorConsole.UiSample@159 | OperatorConsole.R3Update@516 | OperatorConsole.R3Update@533
+Vfd1CurrentSnapshotRaw,31,2.930,StationDiagnostics.StationProcessUpdate@704 | OperatorConsole.R3Update@566 | OperatorConsole.R3Update@605
+Vfd1FreqRaw,5,2.930,StationDiagnostics.StationProcessUpdate@697 | OperatorConsole.R3Update@563 | Script_49.body@11 | Script_49.body@19
+Vfd1FreqState,6,2.930,StationDiagnostics.StationProcessUpdate@698 | OperatorConsole.R3Update@562 | Script_49.body@12 | Script_49.body@20
+Vfd2CurrentSnapshotRaw,34,2.930,OperatorConsole.R3Update@566 | OperatorConsole.R3Update@605
+Vfd2FreqRaw,32,2.930,OperatorConsole.R3Update@563
+Vfd2FreqState,33,2.930,OperatorConsole.R3Update@562
+Vfd3CurrentSnapshotRaw,39,2.930,OperatorConsole.R3Update@566 | OperatorConsole.R3Update@605
+Vfd3FreqRaw,37,2.930,OperatorConsole.R3Update@563
+Vfd3FreqState,38,2.930,OperatorConsole.R3Update@562
+Vfd4CurrentSnapshotRaw,44,2.930,OperatorConsole.R3Update@566 | OperatorConsole.R3Update@605
+Vfd4FreqRaw,42,2.930,OperatorConsole.R3Update@563
+Vfd4FreqState,43,2.930,OperatorConsole.R3Update@562
