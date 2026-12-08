@@ -263,20 +263,28 @@ def check_scan_target(host, port, simulator):
 
 
 def windows_owner_check():
-    # A read-only query, returning a count rather than other connections/process details.
-    code = ("$ErrorActionPreference='Stop'; "
-            "$c=@(Get-NetTCPConnection -ErrorAction Stop | Where-Object { "
-            "[string]$_.State -notin @('Listen','Closed','TimeWait','DeleteTCB') -and "
-            "$_.RemotePort -eq 50008 -and "
-            "($_.RemoteAddress -eq '127.0.0.1' -or $_.RemoteAddress -eq '::1' -or "
-            "$_.RemoteAddress -eq '::ffff:127.0.0.1') }); "
-            "[Console]::Out.Write($c.Count)")
-    powershell = str(Path(os.environ.get("SystemRoot", r"C:\Windows")) /
-                     "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe")
-    result = subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", code],
-                            capture_output=True, text=True, timeout=20, check=True)
-    if result.stdout.strip() != "0":
-        raise ValueError("Main already has a client, or ownership could not be established")
+    # Read both TCP families without the CIM provider's startup delay.
+    executable = Path(os.environ.get("SystemRoot", "C:/Windows")) / "System32/netstat.exe"
+    result = subprocess.run([str(executable), "-ano"], capture_output=True,
+                            encoding="ascii", errors="replace", timeout=20, check=True)
+    listener_seen = False
+    for line in result.stdout.splitlines():
+        fields = line.split()
+        if not fields or fields[0] != "TCP":
+            continue
+        if len(fields) != 5 or not fields[4].isdigit():
+            raise ValueError("Cannot identify TCP owner")
+        _, local, peer, state, _ = fields
+        if local in {"0.0.0.0:50008", "127.0.0.1:50008", "[::]:50008", "[::1]:50008"}:
+            listener_seen |= state == "LISTENING"
+        if peer.endswith(":50008") and state not in {"TIME_WAIT", "CLOSED", "DELETE_TCB"}:
+            address = ipaddress.ip_address(peer.rsplit(":", 1)[0].strip("[]"))
+            if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+                address = address.ipv4_mapped
+            if address.is_loopback:
+                raise ValueError("Main already has a client")
+    if not listener_seen:
+        raise ValueError("Main listener not confirmed")
 
 
 @contextlib.contextmanager

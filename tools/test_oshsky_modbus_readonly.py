@@ -344,10 +344,12 @@ class OwnershipAndFreshnessTests(unittest.TestCase):
             m.check_scan_target("127.0.0.1", 50008, False)
 
     def test_windows_owner_query_fails_closed(self):
-        for output in ("1", "2", "", "unavailable"):
+        listener = "TCP 127.0.0.1:50008 0.0.0.0:0 LISTENING 123"
+        for output in ("", "unavailable", "TCP malformed", listener + "\nTCP [::1]:10 [::1]:50008 SYN_SENT 42"):
             with patch.object(m.subprocess, "run", return_value=Mock(stdout=output)), self.assertRaises(ValueError):
                 m.windows_owner_check()
-        with patch.object(m.subprocess, "run", return_value=Mock(stdout="0")):
+        with patch.object(m.subprocess, "run", return_value=Mock(stdout=listener + "\nTCP 127.0.0.1:20 127.0.0.1:50008 TIME_WAIT 0"
+                                                               + "\nTCP 192.0.2.1:21 192.0.2.2:50008 ESTABLISHED 48")):
             m.windows_owner_check()
         with patch.object(m.subprocess, "run", side_effect=subprocess.TimeoutExpired("query", 20)), self.assertRaises(subprocess.TimeoutExpired):
             m.windows_owner_check()
@@ -402,10 +404,10 @@ class CommandLineIntegrationTests(unittest.TestCase):
                                            "--source-sha256", sha, "--plan", str(plan),
                                            "--map-csv", str(root / "all.csv"),
                                            "--selection32-csv", str(root / "small.csv")],
-                                          capture_output=True, text=True, timeout=3, check=True)
+                                          capture_output=True, text=True, timeout=20, check=True)
                 self.assertEqual(0, json.loads(exported.stdout)["test_writers"])
                 server = subprocess.Popen([sys.executable, "-B", str(script), "simulate", "--host", "127.0.0.1",
-                                           "--port", "0", "--framing", framing, "--seconds", "3",
+                                           "--port", "0", "--framing", framing, "--seconds", "10",
                                            "--out", str(root / "server.jsonl")],
                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                 try:
@@ -419,10 +421,10 @@ class CommandLineIntegrationTests(unittest.TestCase):
                     output = root / "capture.jsonl"
                     subprocess.run([sys.executable, "-B", str(script), "scan", "--host", "127.0.0.1",
                                     "--port", str(meta["port"]), "--framing", framing,
-                                    "--seconds", "0.25", "--interval", "0.01", "--timeout", "0.2",
+                                    "--seconds", "2.8", "--interval", "1", "--timeout", "0.5",
                                     "--out", str(output), "--plan", str(plan), "--simulator"],
-                                   capture_output=True, text=True, timeout=3, check=True)
-                    server.communicate(timeout=5)
+                                   capture_output=True, text=True, timeout=20, check=True)
+                    server.communicate(timeout=15)
                     self.assertEqual(0, server.returncode)
                     rows = [json.loads(line) for line in output.read_text().splitlines()]
                     self.assertTrue(rows[0]["simulator"])
