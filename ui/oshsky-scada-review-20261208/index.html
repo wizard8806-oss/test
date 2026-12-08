@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ошский — предложение экрана SCADA</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1520;--panel:#152131;--layer:#1a293a;--line:#2a3b4e;--text:#edf4fb;--muted:#b2c2d2;--accent:#51c8b2;--input:#8ed8ff;--warning:#f0c16b;--danger:#ff9494;--running:#66d59a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.3}
+button{font:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--input);outline-offset:3px}button:disabled{cursor:default}
+::selection{background:#2c5e68;color:white}.reviewbar{min-height:42px;padding:7px 24px;display:flex;align-items:center;gap:14px;justify-content:space-between;background:#e3ebf1;color:#233543;font-size:13px}
+.reviewbar strong{font-weight:650}.scenarios{display:flex;gap:6px;flex-wrap:wrap}.scenario{padding:4px 11px;border:1px solid #9aabb8;border-radius:4px;background:transparent;color:#233543;font-size:13px}
+.scenario[aria-pressed=true]{background:#233543;color:#fff;border-color:#233543}.scenario:hover{background:#cbd7e0}.scenario[aria-pressed=true]:hover{background:#314a5d}
+.screen{height:768px;min-width:1180px;display:grid;grid-template-rows:44px 1fr 28px;background:var(--bg)}
+.native-tabs{display:flex;background:#4d4d4d;border-bottom:1px solid #747474;gap:1px}
+.native-tab{display:flex;align-items:center;padding:0 18px;background:#505050;color:#eee;font-size:14px;border-right:1px solid #3f3f3f;white-space:nowrap}
+.native-tab.selected{background:#646464;border-bottom:2px solid #a8b1b9;font-weight:600}.native-tools{margin-left:auto;width:44px;display:grid;place-items:center;color:#eee}
+.content{padding:12px 24px;display:grid;grid-template-rows:46px 82px 34px minmax(0,1fr) 58px 94px;gap:10px;min-height:0}
+.station-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}.identity{display:flex;gap:16px;align-items:center}.identity h1{font-size:29px;font-weight:600;margin:0;letter-spacing:-.015em}.identity .sub{font-size:15px;color:var(--muted)}
+.mode{border:1px solid #728397;border-radius:4px;padding:5px 12px;font-weight:600;font-size:15px;color:#d4dfe9}
+.connection{display:flex;align-items:center;gap:9px;font-size:14px;line-height:1.45}.connection .main{color:var(--accent);font-weight:600}.connection .service{color:var(--warning);font-weight:400}.connection.off .main{color:var(--warning)}.connection svg{flex:none}
+.summary{display:grid;grid-template-columns:1.12fr 1fr 1fr 1fr;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 0}
+.metric{padding:0 20px;border-left:1px solid var(--line)}.metric:first-child{border:0;padding-left:0}.label{color:var(--muted);font-size:14px}.metric-value{font-size:32px;font-weight:550;line-height:1.05;margin-top:3px;font-variant-numeric:tabular-nums}.metric-value .unit{font-size:17px;font-weight:400;color:var(--muted);margin-left:6px}.metric small{display:block;color:var(--warning);font-size:12px;line-height:1.2;margin-top:0}
+.alarmline{display:flex;align-items:center;gap:10px;color:var(--warning);font-size:14px;background:#302b22;padding:6px 12px;border-radius:4px}.alarmline .alarm-detail{color:#f3dbaa}.alarmline .action-link{margin-left:auto;color:#f3dbaa}
+.action-link{display:inline-flex;gap:6px;align-items:center;background:none;border:0;padding:0;color:var(--accent);font-size:14px;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.alarmline.fault{background:#332630;color:var(--danger)}.alarmline.fault .alarm-detail,.alarmline.fault .action-link{color:#ffd1d1}
+.pump-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;min-height:0}
+.pump{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:13px 16px;display:flex;flex-direction:column;min-width:0}
+.pump-head{display:flex;align-items:center;gap:8px;justify-content:space-between}.pump h2{margin:0;font-size:21px;font-weight:600}.state{font-size:12px;display:flex;align-items:center;gap:5px;color:#cfdae5}.state svg{flex:none}.state.warning{color:var(--muted)}.state.fault{color:var(--danger)}
+.role{font-size:13px;margin-top:4px;color:var(--muted)}.readings{display:flex;align-items:center;gap:10px;flex:1;min-height:76px}
+.numbers{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.numbers .label{font-size:13px}.number{font-size:32px;font-weight:550;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}.pump-symbol{width:44px;height:78px;flex:none;color:#6faad0}.pump.no-data .pump-symbol{color:#708496}
+.pump-bottom{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:14px;padding:4px 0 8px}.hours{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.explanation{display:flex;align-items:center;gap:8px;min-height:29px;border-top:1px solid var(--line);padding-top:7px;font-size:13px;color:var(--muted)}.explanation .code{white-space:nowrap}.explanation .fault-copy{color:var(--danger);line-height:1.2}
+.pump-actions{display:flex;align-items:center;gap:17px;padding-top:8px;height:34px;flex:none}.pump-actions .action-link{font-size:13px}.reset{margin-left:auto;border:1px solid #d57d7d;background:#392a32;border-radius:4px;padding:3px 9px;color:var(--danger);font-size:13px}
+.setpoint{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 0}
+.setpoint-label{width:145px;flex:none}.setpoint-label strong{display:block;font-size:15px;font-weight:600}.setpoint-label small{font-size:12px;color:var(--muted)}
+.edit-group{display:flex;gap:5px;align-items:center}.step{width:34px;height:34px;border:1px solid #536e83;background:var(--layer);color:var(--input);border-radius:4px;font-size:20px}.draft{min-width:82px;display:flex;align-items:center;justify-content:center;gap:5px;color:var(--input);font-size:22px;font-variant-numeric:tabular-nums}.draft small{font-size:14px}
+.apply,.cancel{height:34px;border-radius:4px;padding:0 17px;font-weight:600;font-size:14px}.apply{border:1px solid var(--accent);background:#1d4d49;color:#dcfff5}.cancel{border:1px solid #536779;background:transparent;color:var(--text);font-weight:400}.setpoint-help{margin-left:12px;color:var(--muted);font-size:13px;max-width:350px}
+.setpoint.off .draft,.setpoint.off .step,.setpoint.off .apply{color:#a8b8c7;border-color:#405364;background:transparent}
+.lower{display:grid;grid-template-columns:1.6fr 1fr;gap:28px;min-height:0}.lower-heading{font-size:14px;font-weight:600;margin:0 0 5px;display:flex;align-items:center;justify-content:space-between}.lower-heading .action-link{font-weight:400;font-size:13px}
+.events{font-size:13px;line-height:1.45;color:var(--muted)}.event{display:flex;gap:12px}.event time{color:#d4e1ec;flex:none;font-variant-numeric:tabular-nums}.event-rest{margin-top:4px;font-size:12px;color:#b5c8d9}
+.rotation{border-left:1px solid var(--line);padding-left:24px}.rotation-row{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-bottom:5px}.rotation-row span:first-child{color:var(--muted)}.rotation-row strong{font-weight:400;font-variant-numeric:tabular-nums}.rotation-note{font-size:12px;color:var(--muted)}
+.footer{padding:0 24px;display:flex;align-items:center;gap:10px;background:#3e444a;font-size:12px;color:#e1e8ee}.footer .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.notice{position:fixed;left:50%;bottom:38px;transform:translateX(-50%);background:#e3ebf1;color:#233543;padding:9px 16px;border-radius:4px;font-size:14px;z-index:5;box-shadow:0 4px 16px #0005}
+.unknown{color:#c7d3df}.screen button:not(.scenario):hover{filter:brightness(1.18)}.action-link[aria-disabled=true]{color:var(--muted);cursor:default;text-decoration:none}
+@media(min-width:1600px){.content{padding-left:40px;padding-right:40px;gap:12px}.pump{padding:15px 22px}.pump-grid{gap:20px}.number{font-size:36px}.pump-symbol{width:58px;height:90px}.metric-value{font-size:35px}.footer{padding:0 40px}}
+@media(max-width:1250px){.native-tab{padding:0 13px}.content{padding-left:18px;padding-right:18px}.connection{font-size:13px}.identity .sub{display:none}.pump{padding-left:12px;padding-right:12px}.pump-grid{gap:10px}.number{font-size:29px}.setpoint-help{max-width:280px}}
+</style>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+<defs>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14l4-4m-6 7H7a5 5 0 010-10h3m4 0h3a5 5 0 010 10h-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+<symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3L2.5 20h19zM12 9v5m0 3v.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<symbol id="i-stop" viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+<symbol id="i-unknown" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2a2.3 2.3 0 014.3 1c0 1.5-2.3 1.5-2.3 3.2m0 2.1v.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h17M7 15l4-5 4 3 5-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="i-pump" viewBox="0 0 44 82"><path d="M12 3h20v6H12zM10 9h24v22H10zM15 31h14v7H15zM13 38h18v30H13zM9 68h26v9H9zM5 77h34v3H5z" fill="#254761" stroke="currentColor" stroke-width="1.4"/><path d="M15 12v16m5-16v16m5-16v16m5-16v16M17 41v24m5-24v24m5-24v24M12 50h20M12 58h20" fill="none" stroke="currentColor" stroke-width="1.1"/><circle cx="22" cy="72.5" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+</defs>
+</svg>
+<div class="stage">
+<div class="reviewbar">
+ <span><strong>Эскиз SCADA</strong> · иллюстративные архивные сценарии · управление не подключено</span>
+ <div class="scenarios" aria-label="Сценарии эскиза">
+  <button class="scenario" data-state="archive" aria-pressed="true">ПЛК отвечает</button>
+  <button class="scenario" data-state="offline" aria-pressed="false">Нет данных ПЛК</button>
+  <button class="scenario" data-state="fault" aria-pressed="false">Ошибка ПЧ 1</button>
+ </div>
+</div>
+<div class="screen">
+ <nav class="native-tabs" aria-label="Существующие вкладки Simple-Scada">
+  <span class="native-tab">Все станции</span><span class="native-tab selected">Станция</span>
+  <span class="native-tab">Диагностика</span><span class="native-tab">Аварии</span><span class="native-tab">Графики</span>
+  <span class="native-tab">Настройки</span><span class="native-tab">Насосы и каскад</span><span class="native-tab">Пуск / Стоп</span>
+  <span class="native-tools"><svg width="23" height="23"><use href="#i-chart"/></svg></span>
+ </nav>
+ <main class="content" id="content"></main>
+ <div class="footer"><span>Ошский · Станция</span><span class="right">Режим шкафа задаётся физическим селектором</span></div>
+</div>
+</div>
+<script>
+const content=document.getElementById('content');
+let state='archive';
+const icon=(name,size)=>'<svg width="'+(size||18)+'" height="'+(size||18)+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
+function pump(n,off,fault){
+ const own=!off&&n===1;
+ const alarm=own&&fault;
+ const status=off?'Нет данных':alarm?'Авария':own?'Остановлен':'Нет данных ПЧ';
+ const symbol=alarm?'warning':own?'stop':'unknown';
+ const cls=alarm?'fault':own?'':'warning';
+ const role=off?'Роль и участие в АВТО неизвестны':'СТОП · АВТО: нет';
+ const freq=own?'0.0':'—',current=own?'0.0':'—',hours=off?'—':n===1?'2 184.5':'0.0';
+ const cause=alarm?'<span class="fault-copy">Пониженное напряжение (Err09)</span>':own?'<span class="code">Код ПЧ: 0</span>':'<span>'+(off?'Нет подтверждённых данных ПЛК':'Нет достоверных показаний ПЧ '+n)+'</span>';
+ return '<section class="pump '+(!own?'no-data':'')+'" aria-label="Насос '+n+'">'+
+ '<div class="pump-head"><h2>Насос '+n+'</h2><span class="state '+cls+'">'+icon(symbol,16)+status+'</span></div>'+
+ '<div class="role">'+role+'</div>'+
+ '<div class="readings"><div class="numbers"><div><div class="label">Частота, Гц</div><div class="number">'+freq+'</div></div>'+
+ '<div><div class="label">Ток, А</div><div class="number">'+current+'</div></div></div><svg class="pump-symbol" aria-hidden="true"><use href="#i-pump"/></svg></div>'+
+ '<div class="pump-bottom"><span class="label">Наработка, ч</span><span class="hours">'+hours+'</span></div>'+
+ '<div class="explanation">'+cause+'</div><div class="pump-actions">'+
+ '<button class="action-link" data-review="Штатные графики насоса '+n+'">'+icon('chart',16)+'Графики</button>'+
+ '<button class="action-link" data-review="Штатный журнал ПЧ '+n+'">Журнал</button>'+
+ (alarm?'<button class="reset" data-review="Однократный Reset: существующий обработчик и проверки сохраняются">Сброс</button>':'')+
+ '</div></section>';
+}
+function render(next){
+ state=next;const off=state==='offline',fault=state==='fault';
+ const summary=off?'Нет подтверждённых данных ПЛК':'Данные ПЛК подтверждены · 6 с назад';
+ const alert=off?'Показания станции неизвестны':'Есть активные сообщения';
+ const detail=off?'Проверьте диагностику связи':fault?'ПЧ 1: пониженное напряжение':'Давление недостоверно · Нет данных ПЧ 2–4';
+ content.innerHTML=
+ '<header class="station-heading"><div class="identity"><h1>Ошский</h1><span class="sub">Насосная станция</span><span class="mode">'+(off?'РЕЖИМ НЕИЗВЕСТЕН':'СТОП')+'</span></div>'+
+ '<div class="connection '+(off?'off':'')+'">'+icon('link',21)+'<div><div class="main">'+summary+'</div><div class="service">Диагностика модема: нет свежих данных</div></div></div></header>'+
+ '<section class="summary" aria-label="Сводные показания">'+
+ '<div class="metric"><div class="label">Давление</div><div class="metric-value">—<span class="unit">бар</span></div><small>'+(off?'Нет данных ПЛК':'Нет достоверного измерения')+'</small></div>'+
+ '<div class="metric"><div class="label">Действующая уставка</div><div class="metric-value">'+(off?'—':'4.3')+'<span class="unit">бар</span></div></div>'+
+ '<div class="metric"><div class="label">Команды RUN</div><div class="metric-value">'+(off?'—':'0')+'<span class="unit">из 4</span></div></div>'+
+ '<div class="metric"><div class="label">Задание ведомых</div><div class="metric-value">'+(off?'—':'35.0')+'<span class="unit">Гц</span></div></div></section>'+
+ '<div class="alarmline '+(fault?'fault':'')+'">'+icon('warning',18)+'<strong>'+alert+'</strong><span class="alarm-detail">'+detail+'</span><button class="action-link" data-review="Существующая панель сообщений">Открыть журнал</button></div>'+
+ '<div class="pump-grid">'+[1,2,3,4].map(n=>pump(n,off,fault)).join('')+'</div>'+
+ '<section class="setpoint '+(off?'off':'')+'" aria-label="Существующий черновик уставки">'+
+ '<div class="setpoint-label"><strong>Новая уставка</strong><small>Черновик значения</small></div>'+
+ '<div class="edit-group"><button class="step" data-review="Существующий шаг уменьшения уставки" '+(off?'disabled':'')+'>−</button><span class="draft">'+(off?'—':'4.3')+'<small>бар</small></span><button class="step" data-review="Существующий шаг увеличения уставки" '+(off?'disabled':'')+'>+</button></div>'+
+ '<button class="apply" data-review="Существующий Apply: права и проверки сохраняются" '+(off?'disabled':'')+'>Применить</button><button class="cancel" data-review="Существующая отмена черновика">Отмена</button>'+
+ '<span class="setpoint-help">'+(off?'Изменение недоступно: нет подтверждённых данных ПЛК.':'Выберите новое значение и нажмите «Применить».')+'</span></section>'+
+ '<section class="lower"><div><h3 class="lower-heading">Изменения сеанса<button class="action-link" data-review="Полная сохранённая лента изменений и штатный архив">Вся лента и архив</button></h3>'+
+ '<div class="events">'+(off?'<div>Новых подтверждённых событий нет.</div><div class="event-rest">Состояния станции во время перерыва неизвестны.</div>':
+ '<div class="event"><time>19:20:08</time><span>Обмен с ПЛК восстановлен</span></div><div class="event"><time>19:19:42</time><span>Нет подтверждённых данных ПЛК</span></div><div class="event-rest">Ещё 3 изменения — открыть полную ленту</div>')+
+ '</div></div><div class="rotation"><h3 class="lower-heading">Ротация и наработка</h3>'+
+ '<div class="rotation-row"><span>Ротация: прошло / период</span><strong>'+(off?'— / —':'0.0 / 24.0')+' ч</strong></div>'+
+ '<div class="rotation-row"><span>Ведущий</span><strong>'+(off?'Нет данных':'Не назначен')+'</strong></div>'+
+ '<div class="rotation-note">Разница наработки: '+(off?'нет данных':'2 184 ч 32 мин')+'</div></div></section>';
+ document.querySelectorAll('[data-state]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.state===state)));
+}
+document.addEventListener('click',event=>{
+ const scenario=event.target.closest('[data-state]');if(scenario){render(scenario.dataset.state);return;}
+ const button=event.target.closest('[data-review]');if(!button)return;
+ document.querySelector('.notice')?.remove();
+ const note=document.createElement('div');note.className='notice';note.setAttribute('role','status');
+ note.textContent='Эскиз: '+button.dataset.review+'. Команда не отправляется.';document.body.append(note);
+ setTimeout(()=>note.remove(),3500);
+});
+render(state);
+</script>
+</html>

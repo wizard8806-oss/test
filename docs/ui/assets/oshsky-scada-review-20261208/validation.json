@@ -1,0 +1,105 @@
+{
+  "kind": "HTML design reference only; not native Simple-Scada acceptance",
+  "checks": [
+    {
+      "width": 1280,
+      "state": "archive",
+      "overflow": false,
+      "pump_baselines_equal": true
+    },
+    {
+      "width": 1280,
+      "state": "offline",
+      "overflow": false,
+      "pump_baselines_equal": true
+    },
+    {
+      "width": 1280,
+      "state": "fault",
+      "overflow": false,
+      "pump_baselines_equal": true
+    },
+    {
+      "width": 1366,
+      "state": "archive",
+      "overflow": false,
+      "pump_baselines_equal": true
+    },
+    {
+      "width": 1366,
+      "state": "offline",
+      "overflow": false,
+      "pump_baselines_equal": true
+    },
+    {
+      "width": 1366,
+      "state": "fault",
+      "overflow": false,
+      "pump_baselines_equal": true
+    },
+    {
+      "width": 1920,
+      "state": "archive",
+      "overflow": false,
+      "pump_baselines_equal": true
+    },
+    {
+      "width": 1920,
+      "state": "offline",
+      "overflow": false,
+      "pump_baselines_equal": true
+    },
+    {
+      "width": 1920,
+      "state": "fault",
+      "overflow": false,
+      "pump_baselines_equal": true
+    }
+  ],
+  "numeric_extremes_fit": true,
+  "network_requests": 0,
+  "page_errors": [],
+  "hardware_connected": false,
+  "visual_passes": 2,
+  "contrast_checks": {
+    "text/background": 16.53,
+    "text/panel": 14.63,
+    "muted/panel": 8.92,
+    "accent/panel": 7.93,
+    "warning/warning_background": 8.4,
+    "danger/danger_background": 6.79
+  },
+  "native_simple_scada_tested": false,
+  "native_hmi_tested": false,
+  "dpr": 1,
+  "font_limit": "Segoe UI requested; actual Linux fallback differs from Windows native rendering",
+  "prototype_source": "ui/oshsky-scada-review-20261208/index.html",
+  "prototype_sha256": "4d6e87838acf0c64d8bc8640d484d74cc868441360be67672a261bd0d399442a",
+  "screenshots": [
+    {
+      "path": "docs/ui/assets/oshsky-scada-review-20261208/archive-1366.png",
+      "width": 1366,
+      "height": 810,
+      "sha256": "04257fd25fca0a3883cb29edecbca0d451f19f7fe5f9ce0af5fc71dce7876c6e"
+    },
+    {
+      "path": "docs/ui/assets/oshsky-scada-review-20261208/archive-1920.png",
+      "width": 1920,
+      "height": 810,
+      "sha256": "3dfcaecae2673754d2108c7993667619fd084d35be98a7e4c1df6f33289381da"
+    },
+    {
+      "path": "docs/ui/assets/oshsky-scada-review-20261208/fault-1366.png",
+      "width": 1366,
+      "height": 810,
+      "sha256": "e4cce9d7ea0a44c15927270f64f5ff472edc08e2179f1d9d72bb1b2c8b1a95b9"
+    },
+    {
+      "path": "docs/ui/assets/oshsky-scada-review-20261208/offline-1366.png",
+      "width": 1366,
+      "height": 810,
+      "sha256": "9b7590be3e6d77cdf45c524144523756b8c10a12462d1b3876a2d46592f92918"
+    }
+  ],
+  "wording_note": "Unknown VFD readings are labelled as missing data, not an inferred transport failure."
+}
