@@ -1,0 +1,17 @@
+--- OperatorConsole/clean
++++ OperatorConsole/candidate
+@@ -547 +547 @@
+-  R4LinkText.Text:=Reason;
++  R4LinkText.Text:='ПЛК: '+Reason+#13#10+'Service: '+DiagRadioNote.Text;
+@@ -684 +684,7 @@
+-  if AnyFault then R3Summary.Text:='Есть авария'
++  if AnyFault then begin
++    R3Summary.Text:='Авария станции · подробности в журнале';
++    if (R3Cell34.Text<>'--') and (R3Cell34.Text<>'0') then R3Summary.Text:='ПЧ4 · код '+R3Cell34.Text;
++    if (R3Cell24.Text<>'--') and (R3Cell24.Text<>'0') then R3Summary.Text:='ПЧ3 · код '+R3Cell24.Text;
++    if (R3Cell14.Text<>'--') and (R3Cell14.Text<>'0') then R3Summary.Text:='ПЧ2 · код '+R3Cell14.Text;
++    if (R3Cell04.Text<>'--') and (R3Cell04.Text<>'0') then R3Summary.Text:='ПЧ1 · код '+R3Cell04.Text;
++  end
+@@ -728 +734 @@
+-  if KnownCount = 0 then UiOverviewMetric2Value.Text := 'Нет данных'
++  if KnownCount = 0 then UiOverviewMetric2Value.Text := '--'
