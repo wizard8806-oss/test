@@ -1,0 +1,39 @@
+{
+  "kind": "Static transparent equipment symbols; no measurements, RUN inference or field connection",
+  "reference_commit": "4439010737b355e85848543386924ac715b78bd7",
+  "source": "ui/oshsky-scada-review-20261208/index.html",
+  "source_sha256": "4d6e87838acf0c64d8bc8640d484d74cc868441360be67672a261bd0d399442a",
+  "svg_symbol": "i-pump",
+  "png_pixels": [
+    88,
+    164
+  ],
+  "native_import_tested": false,
+  "native_size": "Scale in measured page coordinates, preserving aspect ratio; PNG pixels do not establish native DPI.",
+  "files": [
+    {
+      "path": "assets/scada/oshsky-ui-20261208/pump-neutral.svg",
+      "sha256": "5b51d8dbba08a21194ef941db1ab31c34aafa044b513f3258c8409fc8960c324",
+      "bytes": 457,
+      "state": "neutral"
+    },
+    {
+      "path": "assets/scada/oshsky-ui-20261208/pump-neutral.png",
+      "sha256": "7b9a85f862cb849ac72e0271d2b3049ab5ab0e667524652a64d23f7c549e0eed",
+      "bytes": 1673,
+      "state": "neutral"
+    },
+    {
+      "path": "assets/scada/oshsky-ui-20261208/pump-unknown.svg",
+      "sha256": "684cc29b518cbe2b525dc840390ff94d97cc10205c92e0a2ed678a906a318a20",
+      "bytes": 457,
+      "state": "unknown"
+    },
+    {
+      "path": "assets/scada/oshsky-ui-20261208/pump-unknown.png",
+      "sha256": "8afce2fd647fd91d25957ee99ec92cfa351ed650714ab2b314948821b82e8200",
+      "bytes": 1643,
+      "state": "unknown"
+    }
+  ]
+}
