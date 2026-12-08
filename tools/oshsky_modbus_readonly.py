@@ -29,6 +29,7 @@ from review_masteropc_process_tags_01 import review
 SCHEMA = "oshsky-fc03-scan-v1"
 WRITERS = {"PressureSP_Command": 2100, "ResetScadaPrepare": 3792,
            "ResetScadaConfirm": 3793, "RemotePrepare": 3640, "RemoteConfirm": 3641}
+COUNTERS = {f"Pump{i + 1}RunMinutes": 2200 + i * 2 for i in range(4)}
 MAX_REGISTERS = 28
 MAX_GAP = 16
 FRESHNESS_SECONDS = 15
@@ -43,11 +44,9 @@ def register_count(tag):
 
 
 def supported_source(name, address, device_type):
-    if device_type == "uint16":
-        return True
-    return device_type == "uint32" and (name, address) in {
-        (f"Pump{i + 1}RunMinutes", 2200 + i * 2) for i in range(4)
-    }
+    if name in COUNTERS:
+        return address == COUNTERS[name] and device_type == "uint32"
+    return device_type == "uint16"
 
 
 def read_blocks(tags):
@@ -76,6 +75,7 @@ def validate_plan(plan):
         raise ValueError("Expected all 117 source tags")
     names = set()
     actual_writers = {}
+    actual_counters = {}
     for tag in tags:
         name, address = tag.get("name", ""), tag.get("address")
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,99}", name) or name in names:
@@ -91,8 +91,12 @@ def validate_plan(plan):
             raise ValueError("Unrecognized source access")
         if tag["source_access"] == "ReadWrite":
             actual_writers[name] = address
+        if tag["device_type"] == "uint32":
+            actual_counters[name] = address
     if actual_writers != WRITERS:
         raise ValueError("The five original writable endpoints differ")
+    if actual_counters != COUNTERS:
+        raise ValueError("The four two-register runtime counters differ")
     if plan.get("blocks") != read_blocks(tags):
         raise ValueError("Read blocks do not match the bounded address plan")
     return plan

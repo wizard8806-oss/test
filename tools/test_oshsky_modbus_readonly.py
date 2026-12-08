@@ -20,6 +20,7 @@ import oshsky_modbus_readonly as m
 
 def native_tags():
     addresses = dict(m.WRITERS)
+    addresses.update(m.COUNTERS)
     addresses.update(dict(zip(("RemotePrepare", "RemoteConfirm", "RemoteVersion", "RemotePhase",
                                "RemoteAction", "RemoteTicket", "RemoteReason", "RemoteSource",
                                "RemoteAliveCounter", "RemoteResetSnapshot"), range(3640, 3650))))
@@ -27,7 +28,8 @@ def native_tags():
     for i in range(117 - len(addresses)):
         addresses["Synthetic" + str(i)] = 5000 + i
     return [dict(NameInTree=name, Category="Teg", Address=str(address), Region="HOLDING_REGISTERS",
-                 TypeInDevice="uint16", Type="uint32", Access="ReadWrite" if name in m.WRITERS else "ReadOnly",
+                 TypeInDevice="uint32" if name in m.COUNTERS else "uint16", Type="uint32",
+                 Access="ReadWrite" if name in m.WRITERS else "ReadOnly",
                  Enabled="True", TegCalculation="False", KoffA="1.0", KoffB="0.0")
             for name, address in addresses.items()]
 
@@ -88,6 +90,12 @@ class PlanTests(unittest.TestCase):
             plan = m.export_plan(path, sha)
             self.assertEqual(path.read_bytes(), before)
             self.assertEqual(117, len(plan["tags"]))
+            self.assertEqual(4, sum(t["device_type"] == "uint32" for t in plan["tags"]))
+            self.assertEqual(113, sum(t["device_type"] == "uint16" for t in plan["tags"]))
+            for tag in plan["tags"]:
+                self.assertTrue(any(b["address"] <= tag["address"] and
+                                    tag["address"] + m.register_count(tag) <= b["address"] + b["count"]
+                                    for b in plan["blocks"]))
             self.assertEqual(m.WRITERS, {t["name"]: t["address"] for t in plan["tags"] if t["source_access"] == "ReadWrite"})
             self.assertTrue(all(t["test_access"] == "ReadOnly" for t in plan["tags"]))
             self.assertNotIn(str(path), json.dumps(plan))
@@ -107,13 +115,30 @@ class PlanTests(unittest.TestCase):
         self.assertFalse(m.supported_source("Pump1RunMinutes", 2201, "uint32"))
 
     def test_counter_change_in_second_register(self):
-        tag = {"name": "Pump1RunMinutes", "address": 2200, "device_type": "uint32"}
-        plan = {"tags": [tag], "blocks": [{"address": 2200, "count": 2}]}
-        records = [dict(ok=True, address=2200, count=2, cycle=i, words=[7, i],
-                        response_elapsed=i + 0.5, send_elapsed=i)
-                   for i in range(2)]
-        result = m.summarize(plan, records, 2)
-        self.assertEqual(result["tags"]["Pump1RunMinutes"]["changes"], 1)
+        for name, address in m.COUNTERS.items():
+            with self.subTest(name=name):
+                tag = dict(name=name, address=address, device_type="uint32")
+                plan = dict(tags=[tag], blocks=[dict(address=address, count=2)])
+                records = [dict(ok=True, address=address, count=2, cycle=i, words=[7, i],
+                                response_elapsed=i + 0.5, send_elapsed=i) for i in range(2)]
+                result = m.summarize(plan, records, 2)
+                self.assertEqual(1, result["tags"][name]["changes"])
+                partial = dict(ok=True, address=address, count=1, cycle=0, words=[7],
+                               response_elapsed=0.5, send_elapsed=0)
+                rejected = m.summarize(plan, [partial], 2)
+                self.assertEqual(0, rejected["tags"][name]["samples"])
+                self.assertIsNone(rejected["tags"][name]["final_sample_age_seconds"])
+
+    def test_known_counters_cannot_be_narrowed_or_shifted(self):
+        for name, address in m.COUNTERS.items():
+            for change in (dict(TypeInDevice="uint16"), dict(Address=str(address + 1))):
+                with self.subTest(name=name, change=change), tempfile.TemporaryDirectory() as d:
+                    tags = native_tags()
+                    next(t for t in tags if t["NameInTree"] == name).update(change)
+                    path = Path(d) / "counter.mbp"
+                    sha = seed(path, tags)
+                    with self.assertRaises(ValueError):
+                        m.export_plan(path, sha)
 
     def test_reject_unreviewed_writer_alias_scaling_type_and_source_changes(self):
         changes = (
