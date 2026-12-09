@@ -1,3 +1,5 @@
+09.12.2026 — [Проверка Client и runtime preview на 8f24e99](reports/oshsky-preview-runtime-8f24e99.md). Окно не открылось, Client возвращён к clean.
+
 ## 09.12.2026 — Cloud-разбор9989497, исправить конкретный UI-остаток5.2
 
 База 9989497bef44e53872029ab12fc3595df7b0b1d2, Cloud/Linux. Прочитан
