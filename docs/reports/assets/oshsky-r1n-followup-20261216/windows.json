@@ -1,0 +1,1327 @@
+{
+  "baseline": {
+    "msk": "00:22:00–00:37:00",
+    "gateway": {
+      "tx": [
+        2158,
+        0.309,
+        0.4,
+        4.593,
+        0,
+        0
+      ],
+      "wait": [
+        2159,
+        0.03,
+        1.057,
+        3.228,
+        0,
+        0
+      ],
+      "cycles": [
+        119,
+        7.373,
+        8.605,
+        11.573,
+        0,
+        0
+      ],
+      "slow": [
+        [
+          "00:23:13.203",
+          "rx",
+          "tx",
+          3153
+        ],
+        [
+          "00:25:40.576",
+          "rx",
+          "tx",
+          3228
+        ],
+        [
+          "00:28:04.936",
+          "tx",
+          "rx",
+          4593
+        ]
+      ]
+    },
+    "service": {
+      "count": 131,
+      "interval": [
+        130,
+        6.0,
+        11,
+        39,
+        2,
+        33
+      ],
+      "age": [
+        818,
+        4.788,
+        14.612,
+        40.232,
+        37,
+        376.566
+      ],
+      "lag": [
+        131,
+        1,
+        2,
+        6,
+        0,
+        0
+      ],
+      "status": {
+        "STATUS=MODEM_TIMEOUT_CMD148": 23,
+        "STATUS=OK": 818
+      }
+    },
+    "signal_network_mv": [
+      [
+        20,
+        24
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        11395,
+        11921
+      ]
+    ],
+    "lost_samples": 2,
+    "service_recovery": [
+      {
+        "first_seen": "2026-12-15T21:22:00.401297+00:00",
+        "last_seen": "2026-12-15T21:22:22.841299+00:00",
+        "observation_count": 23,
+        "states": [
+          2
+        ],
+        "kinds": [
+          "failure_state"
+        ],
+        "end_reason": "fresh_observation",
+        "first_fresh_seen": "2026-12-15T21:22:23.846385+00:00",
+        "observed_recovery_elapsed_seconds": 23.445088
+      },
+      {
+        "first_seen": "2026-12-15T21:23:21.911939+00:00",
+        "last_seen": "2026-12-15T21:23:46.232046+00:00",
+        "observation_count": 25,
+        "states": [
+          0
+        ],
+        "kinds": [
+          "stale_success"
+        ],
+        "end_reason": "fresh_observation",
+        "first_fresh_seen": "2026-12-15T21:23:47.254486+00:00",
+        "observed_recovery_elapsed_seconds": 25.342547
+      },
+      {
+        "first_seen": "2026-12-15T21:24:53.849156+00:00",
+        "last_seen": "2026-12-15T21:24:53.849156+00:00",
+        "observation_count": 1,
+        "states": [
+          0
+        ],
+        "kinds": [
+          "stale_success"
+        ],
+        "end_reason": "fresh_observation",
+        "first_fresh_seen": "2026-12-15T21:24:54.894446+00:00",
+        "observed_recovery_elapsed_seconds": 1.04529
+      },
+      {
+        "first_seen": "2026-12-15T21:27:14.730591+00:00",
+        "last_seen": "2026-12-15T21:27:14.730591+00:00",
+        "observation_count": 1,
+        "states": [
+          0
+        ],
+        "kinds": [
+          "stale_success"
+        ],
+        "end_reason": "fresh_observation",
+        "first_fresh_seen": "2026-12-15T21:27:15.817483+00:00",
+        "observed_recovery_elapsed_seconds": 1.086892
+      },
+      {
+        "first_seen": "2026-12-15T21:27:35.647175+00:00",
+        "last_seen": "2026-12-15T21:27:37.729225+00:00",
+        "observation_count": 3,
+        "states": [
+          0
+        ],
+        "kinds": [
+          "stale_success"
+        ],
+        "end_reason": "fresh_observation",
+        "first_fresh_seen": "2026-12-15T21:27:40.034446+00:00",
+        "observed_recovery_elapsed_seconds": 4.387271
+      },
+      {
+        "first_seen": "2026-12-15T21:27:47.314897+00:00",
+        "last_seen": "2026-12-15T21:27:47.314897+00:00",
+        "observation_count": 1,
+        "states": [
+          0
+        ],
+        "kinds": [
+          "stale_success"
+        ],
+        "end_reason": "fresh_observation",
+        "first_fresh_seen": "2026-12-15T21:27:50.468993+00:00",
+        "observed_recovery_elapsed_seconds": 3.154096
+      },
+      {
+        "first_seen": "2026-12-15T21:28:42.634819+00:00",
+        "last_seen": "2026-12-15T21:28:47.752309+00:00",
+        "observation_count": 6,
+        "states": [
+          0
+        ],
+        "kinds": [
+          "stale_success"
+        ],
+        "end_reason": "fresh_observation",
+        "first_fresh_seen": "2026-12-15T21:28:48.767186+00:00",
+        "observed_recovery_elapsed_seconds": 6.132367
+      }
+    ],
+    "cache": {
+      "quality": {
+        "192": 100620
+      },
+      "ticks": [
+        859,
+        1.031,
+        1.107,
+        4.721,
+        0,
+        0
+      ],
+      "ages": [
+        860,
+        9.759,
+        13.366,
+        17.717,
+        11,
+        12.722
+      ],
+      "moves": {
+        "PlcAliveCounter": [
+          119,
+          7.271,
+          8.962,
+          11.669,
+          0,
+          0
+        ],
+        "CurrentExportHeartbeat": [
+          119,
+          7.271,
+          8.962,
+          11.669,
+          0,
+          0
+        ],
+        "CascadeExportHeartbeat": [
+          119,
+          7.271,
+          8.962,
+          11.669,
+          0,
+          0
+        ],
+        "FaultExportHeartbeat": [
+          119,
+          7.271,
+          8.962,
+          11.669,
+          0,
+          0
+        ],
+        "RemoteAliveCounter": [
+          119,
+          7.271,
+          8.962,
+          11.669,
+          0,
+          0
+        ],
+        "Vfd1FaultSequence": [
+          119,
+          7.271,
+          8.962,
+          11.669,
+          0,
+          0
+        ]
+      },
+      "worst": [
+        [
+          "Pump1AutoMember",
+          [
+            17.717,
+            "00:28:11.220"
+          ]
+        ],
+        [
+          "Pump2AutoMember",
+          [
+            17.717,
+            "00:28:11.220"
+          ]
+        ],
+        [
+          "Pump3AutoMember",
+          [
+            17.717,
+            "00:28:11.220"
+          ]
+        ],
+        [
+          "Pump4AutoMember",
+          [
+            17.717,
+            "00:28:11.220"
+          ]
+        ],
+        [
+          "PressureSP_Command",
+          [
+            17.396,
+            "00:28:11.220"
+          ]
+        ],
+        [
+          "FollowersFrequencyRaw",
+          [
+            17.396,
+            "00:28:11.220"
+          ]
+        ]
+      ],
+      "windows": [
+        [
+          "00:23:22.537",
+          "00:23:23.568",
+          1.031
+        ],
+        [
+          "00:25:47.921",
+          "00:25:49.957",
+          2.036
+        ],
+        [
+          "00:25:55.115",
+          "00:25:57.161",
+          2.046
+        ],
+        [
+          "00:28:09.108",
+          "00:28:12.295",
+          3.187
+        ],
+        [
+          "00:28:16.600",
+          "00:28:19.759",
+          3.159
+        ]
+      ],
+      "late": 11,
+      "fixed": {
+        "PressureSP_Command": [
+          430,
+          430,
+          1,
+          121
+        ],
+        "StationMode": [
+          0,
+          0,
+          1,
+          121
+        ],
+        "PumpRunOutputMask": [
+          0,
+          0,
+          1,
+          121
+        ],
+        "Vfd1FaultCode": [
+          0,
+          0,
+          1,
+          121
+        ],
+        "PlcAliveCounter": [
+          49711,
+          50612,
+          121,
+          121
+        ],
+        "Vfd1FaultSequence": [
+          5428,
+          5675,
+          121,
+          121
+        ]
+      },
+      "first_seen": {
+        "PlcAliveCounter": [
+          120,
+          2.342,
+          2.732,
+          3.366,
+          0,
+          0
+        ],
+        "Pump1AutoMember": [
+          120,
+          6.528,
+          7.411,
+          10.938,
+          0,
+          0
+        ],
+        "CurrentExportHeartbeat": [
+          120,
+          3.729,
+          4.337,
+          8.024,
+          0,
+          0
+        ],
+        "RemoteAliveCounter": [
+          120,
+          0.966,
+          1.343,
+          1.428,
+          0,
+          0
+        ],
+        "StationMode": [
+          120,
+          4.736,
+          5.482,
+          9.106,
+          0,
+          0
+        ]
+      },
+      "cohorts": {
+        "117": 120
+      }
+    }
+  },
+  "same": {
+    "msk": "00:41:00–00:56:00",
+    "gateway": {
+      "tx": [
+        2285,
+        0.297,
+        0.359,
+        0.622,
+        0,
+        0
+      ],
+      "wait": [
+        2285,
+        0.031,
+        1.048,
+        2.749,
+        0,
+        0
+      ],
+      "cycles": [
+        125,
+        7.001,
+        7.641,
+        8.531,
+        0,
+        0
+      ],
+      "slow": []
+    },
+    "service": {
+      "count": 153,
+      "interval": [
+        152,
+        6.0,
+        6,
+        8,
+        0,
+        0
+      ],
+      "age": [
+        881,
+        4.215,
+        6.953,
+        8.783,
+        0,
+        0
+      ],
+      "lag": [
+        153,
+        1,
+        1,
+        1,
+        0,
+        0
+      ],
+      "status": {
+        "STATUS=OK": 881
+      }
+    },
+    "signal_network_mv": [
+      [
+        20,
+        25
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        11419,
+        11932
+      ]
+    ],
+    "lost_samples": 0,
+    "service_recovery": [],
+    "cache": {
+      "quality": {
+        "192": 103545
+      },
+      "ticks": [
+        884,
+        1.015,
+        1.046,
+        1.154,
+        0,
+        0
+      ],
+      "ages": [
+        885,
+        9.253,
+        12.417,
+        13.922,
+        0,
+        0
+      ],
+      "moves": {
+        "PlcAliveCounter": [
+          126,
+          7.111,
+          8.119,
+          9.082,
+          0,
+          0
+        ],
+        "CurrentExportHeartbeat": [
+          126,
+          7.111,
+          8.119,
+          9.082,
+          0,
+          0
+        ],
+        "CascadeExportHeartbeat": [
+          126,
+          7.111,
+          8.119,
+          9.082,
+          0,
+          0
+        ],
+        "FaultExportHeartbeat": [
+          126,
+          7.111,
+          8.119,
+          9.082,
+          0,
+          0
+        ],
+        "RemoteAliveCounter": [
+          126,
+          7.111,
+          8.119,
+          9.082,
+          0,
+          0
+        ],
+        "Vfd1FaultSequence": [
+          126,
+          7.111,
+          8.119,
+          9.082,
+          0,
+          0
+        ]
+      },
+      "worst": [
+        [
+          "Pump1AutoMember",
+          [
+            13.922,
+            "00:48:40.130"
+          ]
+        ],
+        [
+          "Pump2AutoMember",
+          [
+            13.922,
+            "00:48:40.130"
+          ]
+        ],
+        [
+          "Pump3AutoMember",
+          [
+            13.922,
+            "00:48:40.130"
+          ]
+        ],
+        [
+          "Pump4AutoMember",
+          [
+            13.922,
+            "00:48:40.130"
+          ]
+        ],
+        [
+          "PressureSP_Command",
+          [
+            13.546,
+            "00:48:40.130"
+          ]
+        ],
+        [
+          "FollowersFrequencyRaw",
+          [
+            13.546,
+            "00:48:40.130"
+          ]
+        ]
+      ],
+      "windows": [],
+      "late": 0,
+      "fixed": {
+        "PressureSP_Command": [
+          430,
+          430,
+          1,
+          128
+        ],
+        "StationMode": [
+          0,
+          0,
+          1,
+          128
+        ],
+        "PumpRunOutputMask": [
+          0,
+          0,
+          1,
+          128
+        ],
+        "Vfd1FaultCode": [
+          0,
+          0,
+          1,
+          128
+        ],
+        "PlcAliveCounter": [
+          50856,
+          51758,
+          128,
+          128
+        ],
+        "Vfd1FaultSequence": [
+          5742,
+          5989,
+          128,
+          128
+        ]
+      },
+      "first_seen": {
+        "PlcAliveCounter": [
+          127,
+          2.179,
+          2.678,
+          2.899,
+          0,
+          0
+        ],
+        "Pump1AutoMember": [
+          127,
+          6.203,
+          6.762,
+          7.486,
+          0,
+          0
+        ],
+        "CurrentExportHeartbeat": [
+          127,
+          3.532,
+          4.052,
+          4.797,
+          0,
+          0
+        ],
+        "RemoteAliveCounter": [
+          127,
+          0.883,
+          1.346,
+          1.637,
+          0,
+          0
+        ],
+        "StationMode": [
+          127,
+          4.468,
+          5.023,
+          5.767,
+          0,
+          0
+        ]
+      },
+      "cohorts": {
+        "117": 127
+      }
+    }
+  },
+  "steady": {
+    "msk": "00:56:00–01:11:00",
+    "gateway": {
+      "tx": [
+        2269,
+        0.298,
+        0.359,
+        0.842,
+        0,
+        0
+      ],
+      "wait": [
+        2269,
+        0.031,
+        1.061,
+        2.62,
+        0,
+        0
+      ],
+      "cycles": [
+        125,
+        7.032,
+        7.735,
+        9.116,
+        0,
+        0
+      ],
+      "slow": []
+    },
+    "service": {
+      "count": 152,
+      "interval": [
+        151,
+        6,
+        6,
+        10,
+        0,
+        0
+      ],
+      "age": [
+        874,
+        4.323,
+        6.951,
+        11.517,
+        0,
+        0
+      ],
+      "lag": [
+        152,
+        1.0,
+        1,
+        2,
+        0,
+        0
+      ],
+      "status": {
+        "STATUS=OK": 874
+      }
+    },
+    "signal_network_mv": [
+      [
+        20,
+        24
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        11507,
+        11905
+      ]
+    ],
+    "lost_samples": 0,
+    "service_recovery": [],
+    "cache": {
+      "quality": {
+        "192": 102609
+      },
+      "ticks": [
+        876,
+        1.015,
+        1.048,
+        5.159,
+        0,
+        0
+      ],
+      "ages": [
+        877,
+        9.284,
+        12.472,
+        14.286,
+        0,
+        0
+      ],
+      "moves": {
+        "PlcAliveCounter": [
+          125,
+          7.108,
+          8.141,
+          9.181,
+          0,
+          0
+        ],
+        "CurrentExportHeartbeat": [
+          125,
+          7.108,
+          8.141,
+          9.181,
+          0,
+          0
+        ],
+        "CascadeExportHeartbeat": [
+          125,
+          7.108,
+          8.141,
+          9.181,
+          0,
+          0
+        ],
+        "FaultExportHeartbeat": [
+          125,
+          7.108,
+          8.141,
+          9.181,
+          0,
+          0
+        ],
+        "RemoteAliveCounter": [
+          125,
+          7.108,
+          8.141,
+          9.181,
+          0,
+          0
+        ],
+        "Vfd1FaultSequence": [
+          125,
+          7.108,
+          8.141,
+          9.181,
+          0,
+          0
+        ]
+      },
+      "worst": [
+        [
+          "Pump1AutoMember",
+          [
+            14.286,
+            "01:01:44.736"
+          ]
+        ],
+        [
+          "Pump2AutoMember",
+          [
+            14.286,
+            "01:01:44.736"
+          ]
+        ],
+        [
+          "Pump3AutoMember",
+          [
+            14.286,
+            "01:01:44.736"
+          ]
+        ],
+        [
+          "Pump4AutoMember",
+          [
+            14.286,
+            "01:01:44.736"
+          ]
+        ],
+        [
+          "PressureSP_Command",
+          [
+            13.918,
+            "01:01:44.736"
+          ]
+        ],
+        [
+          "FollowersFrequencyRaw",
+          [
+            13.918,
+            "01:01:44.736"
+          ]
+        ]
+      ],
+      "windows": [],
+      "late": 0,
+      "fixed": {
+        "PressureSP_Command": [
+          430,
+          430,
+          1,
+          127
+        ],
+        "StationMode": [
+          0,
+          0,
+          1,
+          127
+        ],
+        "PumpRunOutputMask": [
+          0,
+          0,
+          1,
+          127
+        ],
+        "Vfd1FaultCode": [
+          0,
+          0,
+          1,
+          127
+        ],
+        "PlcAliveCounter": [
+          51758,
+          52657,
+          127,
+          127
+        ],
+        "Vfd1FaultSequence": [
+          5989,
+          6236,
+          127,
+          127
+        ]
+      },
+      "first_seen": {
+        "PlcAliveCounter": [
+          126,
+          2.236,
+          2.677,
+          2.9,
+          0,
+          0
+        ],
+        "Pump1AutoMember": [
+          126,
+          6.222,
+          6.803,
+          7.777,
+          0,
+          0
+        ],
+        "CurrentExportHeartbeat": [
+          126,
+          3.534,
+          4.017,
+          4.846,
+          0,
+          0
+        ],
+        "RemoteAliveCounter": [
+          126,
+          0.913,
+          1.348,
+          1.501,
+          0,
+          0
+        ],
+        "StationMode": [
+          126,
+          4.505,
+          5.019,
+          5.804,
+          0,
+          0
+        ]
+      },
+      "cohorts": {
+        "117": 126
+      }
+    }
+  },
+  "post": {
+    "msk": "00:41:00–01:41:00",
+    "gateway": {
+      "tx": [
+        9141,
+        0.298,
+        0.359,
+        2.485,
+        0,
+        0
+      ],
+      "wait": [
+        9141,
+        0.031,
+        1.049,
+        2.749,
+        0,
+        0
+      ],
+      "cycles": [
+        506,
+        7.007,
+        7.703,
+        9.23,
+        0,
+        0
+      ],
+      "slow": []
+    },
+    "service": {
+      "count": 612,
+      "interval": [
+        611,
+        6,
+        6,
+        13,
+        0,
+        0
+      ],
+      "age": [
+        3532,
+        4.227,
+        6.908,
+        13.497,
+        0,
+        0
+      ],
+      "lag": [
+        612,
+        1.0,
+        1,
+        2,
+        0,
+        0
+      ],
+      "status": {
+        "STATUS=OK": 3532
+      }
+    },
+    "signal_network_mv": [
+      [
+        19,
+        25
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        11419,
+        11970
+      ]
+    ],
+    "lost_samples": 0,
+    "service_recovery": [],
+    "cache": {
+      "quality": {
+        "192": 413829
+      },
+      "ticks": [
+        3536,
+        1.015,
+        1.041,
+        5.159,
+        0,
+        0
+      ],
+      "ages": [
+        3537,
+        9.235,
+        12.417,
+        14.895,
+        0,
+        0
+      ],
+      "moves": {
+        "PlcAliveCounter": [
+          506,
+          7.094,
+          8.11,
+          9.181,
+          0,
+          0
+        ],
+        "CurrentExportHeartbeat": [
+          506,
+          7.094,
+          8.11,
+          9.181,
+          0,
+          0
+        ],
+        "CascadeExportHeartbeat": [
+          506,
+          7.094,
+          8.11,
+          9.181,
+          0,
+          0
+        ],
+        "FaultExportHeartbeat": [
+          506,
+          7.094,
+          8.11,
+          9.181,
+          0,
+          0
+        ],
+        "RemoteAliveCounter": [
+          506,
+          7.094,
+          8.11,
+          9.181,
+          0,
+          0
+        ],
+        "Vfd1FaultSequence": [
+          506,
+          7.094,
+          8.11,
+          9.181,
+          0,
+          0
+        ]
+      },
+      "worst": [
+        [
+          "Pump1AutoMember",
+          [
+            14.895,
+            "01:35:08.401"
+          ]
+        ],
+        [
+          "Pump2AutoMember",
+          [
+            14.895,
+            "01:35:08.401"
+          ]
+        ],
+        [
+          "Pump3AutoMember",
+          [
+            14.895,
+            "01:35:08.401"
+          ]
+        ],
+        [
+          "Pump4AutoMember",
+          [
+            14.895,
+            "01:35:08.401"
+          ]
+        ],
+        [
+          "PressureSP_Command",
+          [
+            14.529,
+            "01:35:08.401"
+          ]
+        ],
+        [
+          "FollowersFrequencyRaw",
+          [
+            14.529,
+            "01:35:08.401"
+          ]
+        ]
+      ],
+      "windows": [],
+      "late": 0,
+      "fixed": {
+        "PressureSP_Command": [
+          430,
+          430,
+          1,
+          508
+        ],
+        "StationMode": [
+          0,
+          0,
+          1,
+          508
+        ],
+        "PumpRunOutputMask": [
+          0,
+          0,
+          1,
+          508
+        ],
+        "Vfd1FaultCode": [
+          0,
+          0,
+          1,
+          508
+        ],
+        "PlcAliveCounter": [
+          50856,
+          54453,
+          508,
+          508
+        ],
+        "Vfd1FaultSequence": [
+          5742,
+          6728,
+          508,
+          508
+        ]
+      },
+      "first_seen": {
+        "PlcAliveCounter": [
+          507,
+          2.188,
+          2.677,
+          4.685,
+          0,
+          0
+        ],
+        "Pump1AutoMember": [
+          507,
+          6.192,
+          6.762,
+          8.813,
+          0,
+          0
+        ],
+        "CurrentExportHeartbeat": [
+          507,
+          3.524,
+          4.033,
+          6.047,
+          0,
+          0
+        ],
+        "RemoteAliveCounter": [
+          507,
+          0.891,
+          1.346,
+          1.637,
+          0,
+          0
+        ],
+        "StationMode": [
+          507,
+          4.484,
+          5.016,
+          7.001,
+          0,
+          0
+        ]
+      },
+      "cohorts": {
+        "117": 507
+      }
+    }
+  },
+  "solo": {
+    "msk": "01:41:45–01:46:55",
+    "gateway": {
+      "tx": [
+        785,
+        0.3,
+        0.358,
+        1.374,
+        0,
+        0
+      ],
+      "wait": [
+        785,
+        0.031,
+        1.048,
+        1.788,
+        0,
+        0
+      ],
+      "cycles": [
+        42,
+        7.054,
+        7.663,
+        7.979,
+        0,
+        0
+      ],
+      "slow": []
+    },
+    "service": {
+      "count": 54,
+      "interval": [
+        53,
+        6,
+        6,
+        7,
+        0,
+        0
+      ],
+      "age": [
+        307,
+        4.328,
+        6.859,
+        8.177,
+        0,
+        0
+      ],
+      "lag": [
+        54,
+        1.0,
+        1,
+        2,
+        0,
+        0
+      ],
+      "status": {
+        "STATUS=OK": 307
+      }
+    },
+    "signal_network_mv": [
+      [
+        19,
+        24
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        11500,
+        11882
+      ]
+    ],
+    "lost_samples": 0,
+    "service_recovery": []
+  }
+}
