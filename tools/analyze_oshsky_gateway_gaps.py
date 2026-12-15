@@ -1,0 +1,129 @@
+"""Offline timing of one Oshsky Main window from a reduced Gateway CSV.
+
+ms,event,bytes = elapsed integer milliseconds, tx/rx/break, frame length
+(empty when unknown). Use log order. Insert break at every session change,
+timeout, missing section or ambiguous exchange. Never include frame contents.
+Lengths locate a recurring observation point, not an address or a fault cause.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+from pathlib import Path
+from statistics import median
+from typing import NamedTuple
+
+
+class Event(NamedTuple):
+    ms: int
+    kind: str
+    size: int | None
+
+
+def events(stream):
+    rows = csv.reader(stream, strict=True)
+    if next(rows, None) != ["ms", "event", "bytes"]:
+        raise ValueError("Expected ms,event,bytes")
+    previous = 0
+    for number, row in enumerate(rows, 2):
+        try:
+            time, kind, length = row
+            ms = int(time)
+            size = int(length) if length else None
+        except ValueError:
+            raise ValueError(f"Malformed event at row {number}") from None
+        if ms < previous or kind not in ("tx", "rx", "break"):
+            raise ValueError(f"Invalid clock or event at row {number}")
+        if size is not None and (size <= 0 or kind == "break"):
+            raise ValueError(f"Invalid size at row {number}")
+        yield Event(ms, kind, size)
+        previous = ms
+
+
+def stats(intervals):
+    if not intervals:
+        return {"n": 0}
+    values = sorted(end.ms - start.ms for start, end in intervals)
+    longest = max(intervals, key=lambda pair: pair[1].ms - pair[0].ms)
+    return {
+        "n": len(values), "median_ms": median(values),
+        "p95_ms": values[95 * (len(values) - 1) // 100],
+        "max_ms": values[-1], "max_start_ms": longest[0].ms,
+        "sum_ms": sum(values), "ge_1000_ms": sum(v >= 1000 for v in values),
+        "ge_5000_ms": sum(v >= 5000 for v in values),
+    }
+
+
+def periods(segment):
+    """From one 45-byte reply to the next at the same observed position."""
+    marks = [i for i in range(2, len(segment) - 2)
+             if segment[i].kind == "rx"
+             and [e.size for e in segment[i-2:i+3]] == [25, 8, 45, 8, 13]]
+    for first, last in zip(marks, marks[1:]):
+        # Restrict the phase split to complete 18-block patterns compatible
+        # with the current profile. Leave other adjacent timings in totals.
+        if last - first != 36:
+            continue
+        block = segment[first:last+1]
+        if any(e.size != 8 for e in block[1::2]) or any(
+                e.size not in range(7, 62, 2) for e in block[::2]):
+            continue
+        yield block
+
+
+def analyze(stream):
+    segments = []
+    segment = []
+    breaks = repeats = 0
+    for event in events(stream):
+        if event.kind == "break":
+            breaks += 1
+            segment = []
+            continue
+        if segment and segment[-1].kind == event.kind:
+            repeats += 1
+            segment = []
+        if not segment:
+            segments.append(segment)
+        segment.append(event)
+    if not segments:
+        raise ValueError("No Main events")
+
+    responses, waits, marked, other, spans, detail = [], [], [], [], [], []
+    for segment in segments:
+        for a, b in zip(segment, segment[1:]):
+            (responses if a.kind == "tx" else waits).append((a, b))
+        for block in periods(segment):
+            spans.append((block[0], block[-1]))
+            marked.append((block[0], block[1]))
+            other.extend(zip(block[2::2], block[3::2]))
+            elapsed = block[-1].ms - block[0].ms
+            response = sum(b.ms - a.ms for a, b in zip(block[1::2], block[2::2]))
+            gap = block[1].ms - block[0].ms
+            detail.append({"start_ms": block[0].ms, "elapsed_ms": elapsed,
+                           "responses_ms": response, "after_45_ms": gap,
+                           "other_waits_ms": elapsed - response - gap})
+    return {
+        "breaks": breaks, "repeated_directions": repeats,
+        "tx_to_rx": stats(responses), "rx_to_tx": stats(waits),
+        "period_18": stats(spans), "after_45_in_period": stats(marked),
+        "other_17_in_period": stats(other),
+        "waits_outside_periods": len(waits) - len(marked) - len(other),
+        "periods": detail,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("csv", type=Path)
+    args = parser.parse_args()
+    try:
+        with args.csv.open(encoding="utf-8-sig", newline="") as stream:
+            print(json.dumps(analyze(stream), indent=2))
+    except (ValueError, csv.Error, OSError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()
