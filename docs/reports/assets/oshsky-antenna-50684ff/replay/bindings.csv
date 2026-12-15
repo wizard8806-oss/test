@@ -1,0 +1,118 @@
+item,candidate_item,variable_id,pdu,words,device_type,permission,base_order,group,group_order,nominal_ms,references
+codex.Device1.Pump1AutoMember,codex.Device1.Pump1AutoMember,75,720,1,uint16,ReadOnly,1,Device1,1,1000,OperatorConsole.R3Update@592
+codex.Device1.Pump2AutoMember,codex.Device1.Pump2AutoMember,76,721,1,uint16,ReadOnly,1,Device1,1,1000,OperatorConsole.R3Update@592
+codex.Device1.Pump3AutoMember,codex.Device1.Pump3AutoMember,77,722,1,uint16,ReadOnly,1,Device1,1,1000,OperatorConsole.R3Update@592
+codex.Device1.Pump4AutoMember,codex.Device1.Pump4AutoMember,78,723,1,uint16,ReadOnly,1,Device1,1,1000,OperatorConsole.R3Update@592
+codex.Device1.PressureSP_Command,codex.Device1.PressureSP_Command,21,2100,1,uint16,ReadWrite,2,Device1,2,1000,StationDiagnostics.SpControlGate@424 | StationDiagnostics.SpControlGate@426 | StationDiagnostics.SpControlGate@429
+codex.Device1.FollowersFrequencyRaw,codex.Device1.FollowersFrequencyRaw,64,2110,1,uint16,ReadOnly,2,Device1,2,1000,OperatorConsole.R3Update@554
+codex.Device1.CascadePressureDelta,codex.Device1.CascadePressureDelta,47,2120,1,uint16,ReadOnly,2,Device1,2,1000,OperatorConsole.R3Update@694
+codex.Device1.CascadeAddFrequencyRaw,codex.Device1.CascadeAddFrequencyRaw,48,2121,1,uint16,ReadOnly,2,Device1,2,1000,OperatorConsole.R3Update@696
+codex.Device1.CascadeRemoveFrequencyRaw,codex.Device1.CascadeRemoveFrequencyRaw,49,2122,1,uint16,ReadOnly,2,Device1,2,1000,OperatorConsole.R3Update@696
+codex.Device1.CascadeAdd2Seconds,codex.Device1.CascadeAdd2Seconds,50,2123,1,uint16,ReadOnly,2,Device1,2,1000,OperatorConsole.R3Update@687
+codex.Device1.CascadeRemoveSeconds,codex.Device1.CascadeRemoveSeconds,53,2124,1,uint16,ReadOnly,2,Device1,2,1000,OperatorConsole.R3Update@690
+codex.Device1.CascadeReturnDelta,codex.Device1.CascadeReturnDelta,54,2125,1,uint16,ReadOnly,2,Device1,2,1000,OperatorConsole.R3Update@695
+codex.Device1.CascadeAddElapsedSeconds,codex.Device1.Detail.CascadeAddElapsedSeconds,69,2132,1,uint16,ReadOnly,3,Detail,1,2000,unresolved
+codex.Device1.CascadeRemoveElapsedSeconds,codex.Device1.Detail.CascadeRemoveElapsedSeconds,70,2133,1,uint16,ReadOnly,3,Detail,1,2000,unresolved
+codex.Device1.RotationIntervalMinutes,codex.Device1.Detail.RotationIntervalMinutes,61,2140,1,uint16,ReadOnly,3,Detail,1,2000,OperatorConsole.R3Update@693
+codex.Device1.RotationPhase,codex.Device1.Detail.RotationPhase,62,2150,1,uint16,ReadOnly,3,Detail,1,2000,OperatorConsole.R3Update@693
+codex.Device1.RotationElapsedMinutes,codex.Device1.Detail.RotationElapsedMinutes,63,2151,1,uint16,ReadOnly,3,Detail,1,2000,OperatorConsole.R3Update@692
+codex.Device1.Pump1ManualFrequencyViewRaw,codex.Device1.Pump1ManualFrequencyViewRaw,65,2180,1,uint16,ReadOnly,4,Device1,3,1000,OperatorConsole.R3Update@580
+codex.Device1.Pump2ManualFrequencyViewRaw,codex.Device1.Pump2ManualFrequencyViewRaw,66,2181,1,uint16,ReadOnly,4,Device1,3,1000,OperatorConsole.R3Update@580
+codex.Device1.Pump3ManualFrequencyViewRaw,codex.Device1.Pump3ManualFrequencyViewRaw,67,2182,1,uint16,ReadOnly,4,Device1,3,1000,OperatorConsole.R3Update@580
+codex.Device1.Pump4ManualFrequencyViewRaw,codex.Device1.Pump4ManualFrequencyViewRaw,68,2183,1,uint16,ReadOnly,4,Device1,3,1000,OperatorConsole.R3Update@580
+codex.Device1.Pump1RunMinutes,codex.Device1.Detail.Pump1RunMinutes,71,2200,2,uint32,ReadOnly,4,Detail,2,2000,OperatorConsole.R3Update@579 | OperatorConsole.R3Update@619
+codex.Device1.Pump2RunMinutes,codex.Device1.Detail.Pump2RunMinutes,72,2202,2,uint32,ReadOnly,4,Detail,2,2000,OperatorConsole.R3Update@579 | OperatorConsole.R3Update@619
+codex.Device1.Pump3RunMinutes,codex.Device1.Detail.Pump3RunMinutes,73,2204,2,uint32,ReadOnly,4,Detail,2,2000,OperatorConsole.R3Update@579 | OperatorConsole.R3Update@619
+codex.Device1.Pump4RunMinutes,codex.Device1.Detail.Pump4RunMinutes,74,2206,2,uint32,ReadOnly,5,Detail,2,2000,OperatorConsole.R3Update@579 | OperatorConsole.R3Update@619
+codex.Device1.StationMode,codex.Device1.StationMode,13,2300,1,uint16,ReadOnly,6,Device1,4,1000,OperatorConsole.R3Update@516 | OperatorConsole.R3Update@533 | OperatorConsole.UiSample@159 | StationDiagnostics.OshRemoteObserve@1415 | StationDiagnostics.OshRemoteObserve@1418 | StationDiagnostics.OshRemoteObserve@1420 | StationDiagnostics.RemoteModeMatches@1301 | StationDiagnostics.SpControlGate@420 | StationDiagnostics.StationProcessUpdate@906
+codex.Device1.PressurePV_x100,codex.Device1.PressurePV_x100,2,2302,1,uint16,ReadOnly,6,Device1,4,1000,OperatorConsole.R3Update@550 | OperatorConsole.UiSample@166 | Script_49.body@14 | Script_49.body@9 | StationDiagnostics.StationProcessUpdate@694
+codex.Device1.PressureSourceOK,codex.Device1.PressureSourceOK,3,2303,1,uint16,ReadOnly,6,Device1,4,1000,OperatorConsole.R3Update@549 | OperatorConsole.UiSample@163 | Script_49.body@15 | StationDiagnostics.StationProcessUpdate@695
+codex.Device1.LeaderPump,codex.Device1.LeaderPump,27,2304,1,uint16,ReadOnly,6,Device1,4,1000,OperatorConsole.R3Update@534 | OperatorConsole.R3Update@697
+codex.Device1.PumpRunOutputMask,codex.Device1.PumpRunOutputMask,28,2306,1,uint16,ReadOnly,6,Device1,4,1000,OperatorConsole.R3Update@531
+codex.Device1.PressureSource,codex.Device1.PressureSource,26,2308,1,uint16,ReadOnly,6,Device1,4,1000,OperatorConsole.R3Update@549 | OperatorConsole.UiSample@165 | Script_49.body@15 | StationDiagnostics.StationProcessUpdate@694
+codex.Device1.PlcSchemaVersion,codex.Device1.PlcSchemaVersion,25,2329,1,uint16,ReadOnly,7,Device1,5,1000,OperatorConsole.R3BaseFresh@417 | OperatorConsole.R3Update@541 | OperatorConsole.UiSample@153 | StationDiagnostics.RemoteLive@1278 | StationDiagnostics.ResetLive@952 | StationDiagnostics.SpControlGate@401 | StationDiagnostics.StationProcessUpdate@681
+codex.Device1.PressureSP_x100,codex.Device1.PressureSP_x100,4,2360,1,uint16,ReadOnly,8,Device1,6,1000,OperatorConsole.R3Update@552 | OperatorConsole.UiSample@160 | Script_49.body@10 | Script_49.body@17 | StationDiagnostics.SpControlGate@406 | StationDiagnostics.StationProcessUpdate@696
+codex.Device1.Vfd1FreqRaw,codex.Device1.Vfd1FreqRaw,5,2500,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@563 | Script_49.body@11 | Script_49.body@19 | StationDiagnostics.StationProcessUpdate@697
+codex.Device1.Vfd2FreqRaw,codex.Device1.Vfd2FreqRaw,32,2501,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@563
+codex.Device1.Vfd3FreqRaw,codex.Device1.Vfd3FreqRaw,37,2502,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@563
+codex.Device1.Vfd4FreqRaw,codex.Device1.Vfd4FreqRaw,42,2503,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@563
+codex.Device1.Vfd1CurrentSnapshotRaw,codex.Device1.Vfd1CurrentSnapshotRaw,31,2504,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@566 | OperatorConsole.R3Update@605 | StationDiagnostics.StationProcessUpdate@704
+codex.Device1.Vfd2CurrentSnapshotRaw,codex.Device1.Vfd2CurrentSnapshotRaw,34,2505,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@566 | OperatorConsole.R3Update@605
+codex.Device1.Vfd3CurrentSnapshotRaw,codex.Device1.Vfd3CurrentSnapshotRaw,39,2506,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@566 | OperatorConsole.R3Update@605
+codex.Device1.Vfd4CurrentSnapshotRaw,codex.Device1.Vfd4CurrentSnapshotRaw,44,2507,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@566 | OperatorConsole.R3Update@605
+codex.Device1.CurrentExportHeartbeat,codex.Device1.CurrentExportHeartbeat,30,2508,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@509
+codex.Device1.CurrentExportVersion,codex.Device1.CurrentExportVersion,29,2509,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@508
+codex.Device1.Vfd1FreqState,codex.Device1.Vfd1FreqState,6,2510,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@562 | Script_49.body@12 | Script_49.body@20 | StationDiagnostics.StationProcessUpdate@698
+codex.Device1.Vfd2FreqState,codex.Device1.Vfd2FreqState,33,2511,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@562
+codex.Device1.Vfd3FreqState,codex.Device1.Vfd3FreqState,38,2512,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@562
+codex.Device1.Vfd4FreqState,codex.Device1.Vfd4FreqState,43,2513,1,uint16,ReadOnly,9,Device1,7,1000,OperatorConsole.R3Update@562
+codex.Device1.AlarmLo,codex.Device1.AlarmLo,7,2550,1,uint16,ReadOnly,10,Device1,8,1000,OperatorConsole.R3Update@526 | StationDiagnostics.StationProcessUpdate@669 | StationDiagnostics.StationProcessUpdate@699 | StationDiagnostics.StationProcessUpdate@840
+codex.Device1.AlarmHi,codex.Device1.AlarmHi,8,2551,1,uint16,ReadOnly,10,Device1,8,1000,OperatorConsole.R3Update@527 | StationDiagnostics.StationProcessUpdate@669 | StationDiagnostics.StationProcessUpdate@700 | StationDiagnostics.StationProcessUpdate@840
+codex.Device1.MapVersion,codex.Device1.MapVersion,0,2554,1,uint16,ReadOnly,10,Device1,8,1000,OperatorConsole.R3BaseFresh@416 | OperatorConsole.R3Update@539 | OperatorConsole.UiSample@151 | StationDiagnostics.RemoteLive@1277 | StationDiagnostics.ResetLive@951 | StationDiagnostics.SpControlGate@399 | StationDiagnostics.StationProcessUpdate@680
+codex.Device1.CL50S_TxCount,codex.Device1.Detail.CL50S_TxCount,1,2669,1,uint16,ReadOnly,11,Detail,3,2000,unresolved
+codex.Device1.Vfd1NativeState,codex.Device1.Vfd1NativeState,9,2800,1,uint16,ReadOnly,12,Device1,9,1000,OperatorConsole.R3Update@568 | OperatorConsole.R3Update@582 | StationDiagnostics.StationProcessUpdate@703
+codex.Device1.Vfd1FaultCode,codex.Device1.Vfd1FaultCode,10,2801,1,uint16,ReadOnly,12,Device1,9,1000,unresolved
+codex.Device1.Vfd1CurrentRaw,codex.Device1.Vfd1CurrentRaw,11,2806,1,uint16,ReadOnly,12,Device1,9,1000,unresolved
+codex.Device1.Vfd2NativeState,codex.Device1.Vfd2NativeState,35,2808,1,uint16,ReadOnly,12,Device1,9,1000,OperatorConsole.R3Update@568 | OperatorConsole.R3Update@582
+codex.Device1.Vfd2FaultCode,codex.Device1.Vfd2FaultCode,36,2809,1,uint16,ReadOnly,12,Device1,9,1000,unresolved
+codex.Device1.Vfd3NativeState,codex.Device1.Vfd3NativeState,40,2816,1,uint16,ReadOnly,12,Device1,9,1000,OperatorConsole.R3Update@568 | OperatorConsole.R3Update@582
+codex.Device1.Vfd3FaultCode,codex.Device1.Vfd3FaultCode,41,2817,1,uint16,ReadOnly,12,Device1,9,1000,unresolved
+codex.Device1.Vfd4NativeState,codex.Device1.Vfd4NativeState,45,2824,1,uint16,ReadOnly,12,Device1,9,1000,OperatorConsole.R3Update@568 | OperatorConsole.R3Update@582
+codex.Device1.Vfd4FaultCode,codex.Device1.Vfd4FaultCode,46,2825,1,uint16,ReadOnly,12,Device1,9,1000,unresolved
+codex.Device1.PlcAliveCounter,codex.Device1.PlcAliveCounter,12,2840,1,uint16,ReadOnly,13,Device1,10,1000,OperatorConsole.R3BaseFresh@417 | OperatorConsole.R3Update@536 | OperatorConsole.UiSample@154 | StationDiagnostics.RemoteLive@1279 | StationDiagnostics.ResetLive@953 | StationDiagnostics.SpControlGate@403 | StationDiagnostics.StationProcessUpdate@685
+codex.Device1.SpFeedbackVersion,codex.Device1.SpFeedbackVersion,14,2850,1,uint16,ReadOnly,13,Device1,10,1000,StationDiagnostics.SpControlGate@410 | StationDiagnostics.SpFeedbackView@238
+codex.Device1.SpConfirmedDrive,codex.Device1.SpConfirmedDrive,15,2851,1,uint16,ReadOnly,13,Device1,10,1000,StationDiagnostics.SpControlGate@412 | StationDiagnostics.SpFeedbackView@254
+codex.Device1.SpConfirmed_x100,codex.Device1.SpConfirmed_x100,16,2852,1,uint16,ReadOnly,13,Device1,10,1000,StationDiagnostics.SpControlGate@413 | StationDiagnostics.SpFeedbackView@256
+codex.Device1.SpApplyPhase,codex.Device1.SpApplyPhase,17,2853,1,uint16,ReadOnly,13,Device1,10,1000,StationDiagnostics.SpControlGate@414 | StationDiagnostics.SpFeedbackView@258
+codex.Device1.SpApplyError,codex.Device1.SpApplyError,18,2854,1,uint16,ReadOnly,13,Device1,10,1000,StationDiagnostics.SpControlGate@415 | StationDiagnostics.SpFeedbackView@260
+codex.Device1.SpApplyDetail,codex.Device1.SpApplyDetail,19,2855,1,uint16,ReadOnly,13,Device1,10,1000,StationDiagnostics.SpControlGate@416 | StationDiagnostics.SpFeedbackView@262
+codex.Device1.SpApplyFlags,codex.Device1.SpApplyFlags,20,2856,1,uint16,ReadOnly,13,Device1,10,1000,StationDiagnostics.SpControlGate@417 | StationDiagnostics.SpFeedbackView@264
+codex.Device1.CascadeAdd3Seconds,codex.Device1.Detail.CascadeAdd3Seconds,51,2884,1,uint16,ReadOnly,14,Detail,4,2000,OperatorConsole.R3Update@688
+codex.Device1.CascadeAdd4Seconds,codex.Device1.Detail.CascadeAdd4Seconds,52,2885,1,uint16,ReadOnly,14,Detail,4,2000,OperatorConsole.R3Update@689
+codex.Device1.CascadeExportVersion,codex.Device1.CascadeExportVersion,55,3120,1,uint16,ReadOnly,15,Device1,11,1000,OperatorConsole.R3Update@512
+codex.Device1.CascadeAction,codex.Device1.CascadeAction,56,3121,1,uint16,ReadOnly,15,Device1,11,1000,OperatorConsole.R3Update@517
+codex.Device1.CascadeTargetPump,codex.Device1.CascadeTargetPump,57,3122,1,uint16,ReadOnly,15,Device1,11,1000,OperatorConsole.R3Update@517
+codex.Device1.CascadeRemainingSeconds,codex.Device1.CascadeRemainingSeconds,58,3123,1,uint16,ReadOnly,15,Device1,11,1000,OperatorConsole.R3Update@518
+codex.Device1.CascadeSelectedPreset,codex.Device1.CascadeSelectedPreset,59,3124,1,uint16,ReadOnly,15,Device1,11,1000,OperatorConsole.R3Update@518
+codex.Device1.CascadeExportHeartbeat,codex.Device1.CascadeExportHeartbeat,60,3125,1,uint16,ReadOnly,15,Device1,11,1000,OperatorConsole.R3Update@513 | OperatorConsole.R3Update@519
+codex.Device1.FaultExportVersion,codex.Device1.FaultExportVersion,86,3610,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@427 | StationDiagnostics.ResetOwnFault@973
+codex.Device1.FaultExportHeartbeat,codex.Device1.FaultExportHeartbeat,87,3611,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@428
+codex.Device1.Vfd1FaultConfirmed,codex.Device1.Vfd1FaultConfirmed,88,3612,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@430-436 | StationDiagnostics.ResetOwnFault@974-981
+codex.Device1.Vfd2FaultConfirmed,codex.Device1.Vfd2FaultConfirmed,91,3613,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@430-436 | StationDiagnostics.ResetOwnFault@974-981
+codex.Device1.Vfd3FaultConfirmed,codex.Device1.Vfd3FaultConfirmed,94,3614,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@430-436 | StationDiagnostics.ResetOwnFault@974-981
+codex.Device1.Vfd4FaultConfirmed,codex.Device1.Vfd4FaultConfirmed,97,3615,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@430-436 | StationDiagnostics.ResetOwnFault@974-981
+codex.Device1.Vfd1FaultOwnFresh,codex.Device1.Vfd1FaultOwnFresh,89,3616,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@430-436 | StationDiagnostics.ResetOwnFault@974-981
+codex.Device1.Vfd2FaultOwnFresh,codex.Device1.Vfd2FaultOwnFresh,92,3617,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@430-436 | StationDiagnostics.ResetOwnFault@974-981
+codex.Device1.Vfd3FaultOwnFresh,codex.Device1.Vfd3FaultOwnFresh,95,3618,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@430-436 | StationDiagnostics.ResetOwnFault@974-981
+codex.Device1.Vfd4FaultOwnFresh,codex.Device1.Vfd4FaultOwnFresh,98,3619,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@430-436 | StationDiagnostics.ResetOwnFault@974-981
+codex.Device1.Vfd1FaultSequence,codex.Device1.Vfd1FaultSequence,90,3624,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@430-436 | StationDiagnostics.ResetOwnFault@974-981
+codex.Device1.Vfd2FaultSequence,codex.Device1.Vfd2FaultSequence,93,3625,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@430-436 | StationDiagnostics.ResetOwnFault@974-981
+codex.Device1.Vfd3FaultSequence,codex.Device1.Vfd3FaultSequence,96,3626,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@430-436 | StationDiagnostics.ResetOwnFault@974-981
+codex.Device1.Vfd4FaultSequence,codex.Device1.Vfd4FaultSequence,99,3627,1,uint16,ReadOnly,16,Device1,12,1000,OperatorConsole.R4OshReadFault@430-436 | StationDiagnostics.ResetOwnFault@974-981
+codex.Device1.RemotePrepare,codex.Device1.RemotePrepare,117,3640,1,uint16,ReadWrite,17,Device1,13,1000,StationDiagnostics.OshRemotePrepare@1347 | StationDiagnostics.RemoteWrite@1312
+codex.Device1.RemoteConfirm,codex.Device1.RemoteConfirm,118,3641,1,uint16,ReadWrite,17,Device1,13,1000,StationDiagnostics.OshRemoteConfirm@1392 | StationDiagnostics.RemoteWrite@1312
+codex.Device1.RemoteVersion,codex.Device1.RemoteVersion,119,3642,1,uint16,ReadOnly,17,Device1,13,1000,StationDiagnostics.RemoteLive@1282
+codex.Device1.RemotePhase,codex.Device1.RemotePhase,120,3643,1,uint16,ReadOnly,17,Device1,13,1000,StationDiagnostics.RemoteLive@1288 | StationDiagnostics.RemoteLive@1293
+codex.Device1.RemoteAction,codex.Device1.RemoteAction,121,3644,1,uint16,ReadOnly,17,Device1,13,1000,StationDiagnostics.RemoteLive@1289
+codex.Device1.RemoteTicket,codex.Device1.RemoteTicket,122,3645,1,uint16,ReadOnly,17,Device1,13,1000,StationDiagnostics.RemoteLive@1287 | StationDiagnostics.RemoteLive@1292
+codex.Device1.RemoteReason,codex.Device1.RemoteReason,123,3646,1,uint16,ReadOnly,17,Device1,13,1000,StationDiagnostics.RemoteLive@1290
+codex.Device1.RemoteSource,codex.Device1.RemoteSource,124,3647,1,uint16,ReadOnly,17,Device1,13,1000,StationDiagnostics.RemoteLive@1291
+codex.Device1.RemoteAliveCounter,codex.Device1.RemoteAliveCounter,125,3648,1,uint16,ReadOnly,17,Device1,13,1000,StationDiagnostics.RemoteLive@1284
+codex.Device1.RemoteResetSnapshot,codex.Device1.RemoteResetSnapshot,126,3649,1,uint16,ReadOnly,17,Device1,13,1000,unresolved
+codex.Device1.ResetVersion,codex.Device1.ResetVersion,100,3780,1,uint16,ReadOnly,18,Device1,14,1000,StationDiagnostics.ResetLive@956
+codex.Device1.ResetPhase,codex.Device1.ResetPhase,101,3781,1,uint16,ReadOnly,18,Device1,14,1000,StationDiagnostics.ResetLive@958 | StationDiagnostics.ResetLive@964
+codex.Device1.ResetSource,codex.Device1.ResetSource,102,3782,1,uint16,ReadOnly,18,Device1,14,1000,StationDiagnostics.ResetLive@959
+codex.Device1.ResetDrive,codex.Device1.ResetDrive,103,3783,1,uint16,ReadOnly,18,Device1,14,1000,StationDiagnostics.ResetLive@960
+codex.Device1.ResetTicket,codex.Device1.ResetTicket,104,3784,1,uint16,ReadOnly,18,Device1,14,1000,StationDiagnostics.ResetLive@957 | StationDiagnostics.ResetLive@963
+codex.Device1.ResetInitialFault,codex.Device1.ResetInitialFault,105,3785,1,uint16,ReadOnly,18,Device1,14,1000,StationDiagnostics.ResetLive@961
+codex.Device1.ResetReason,codex.Device1.ResetReason,106,3786,1,uint16,ReadOnly,18,Device1,14,1000,StationDiagnostics.ResetLive@962
+codex.Device1.ResetVerifiedFromSeq,codex.Device1.ResetVerifiedFromSeq,107,3787,1,uint16,ReadOnly,18,Device1,14,1000,unresolved
+codex.Device1.ResetReplyStatus,codex.Device1.ResetReplyStatus,108,3788,1,uint16,ReadOnly,18,Device1,14,1000,unresolved
+codex.Device1.ResetReplyStationFunction,codex.Device1.ResetReplyStationFunction,109,3789,1,uint16,ReadOnly,18,Device1,14,1000,unresolved
+codex.Device1.ResetScadaPrepare,codex.Device1.ResetScadaPrepare,110,3792,1,uint16,ReadWrite,18,Device1,14,1000,StationDiagnostics.OshResetPrepare@1062 | StationDiagnostics.ResetWrite@1033
+codex.Device1.ResetScadaConfirm,codex.Device1.ResetScadaConfirm,111,3793,1,uint16,ReadWrite,18,Device1,14,1000,StationDiagnostics.OshResetConfirm@1084 | StationDiagnostics.ResetWrite@1033
+codex.Device1.ResetScadaReply,codex.Device1.ResetScadaReply,112,3795,1,uint16,ReadOnly,18,Device1,14,1000,unresolved
+codex.Device1.ResetInhibit1,codex.Device1.ResetInhibit1,113,3796,1,uint16,ReadOnly,18,Device1,14,1000,StationDiagnostics.ResetOwnFault@979
+codex.Device1.ResetInhibit2,codex.Device1.ResetInhibit2,114,3797,1,uint16,ReadOnly,18,Device1,14,1000,StationDiagnostics.ResetOwnFault@979
+codex.Device1.ResetInhibit3,codex.Device1.ResetInhibit3,115,3798,1,uint16,ReadOnly,18,Device1,14,1000,StationDiagnostics.ResetOwnFault@979
+codex.Device1.ResetInhibit4,codex.Device1.ResetInhibit4,116,3799,1,uint16,ReadOnly,18,Device1,14,1000,StationDiagnostics.ResetOwnFault@979

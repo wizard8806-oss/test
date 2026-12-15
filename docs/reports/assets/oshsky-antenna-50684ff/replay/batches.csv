@@ -1,0 +1,10 @@
+scheme,batch,group,complete,start_ms,end_ms,elapsed_ms,tags,oldest_at_end_ms
+base,1,base,1,0,9029,9029,117,6897
+base,2,base,1,9029,30430,21401,117,19637
+base,3,base,1,30430,38001,7571,117,5444
+split,1,Device1,1,0,7284,7284,105,5152
+split,2,Detail,1,7284,9029,1745,12,1236
+split,3,Device1,1,9029,25198,16169,105,14405
+split,4,Device1,1,25198,35445,10247,105,7471
+split,5,Detail,1,35445,36743,1298,12,985
+split,6,Device1,0,36743,38001,1258,22,993
