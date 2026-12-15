@@ -1,12 +1,13 @@
 """Offline regressions for the Main event timing report."""
 from io import StringIO
+from pathlib import Path
 import unittest
 
 from analyze_oshsky_gateway_gaps import analyze
 
 
-def report(rows):
-    return analyze(StringIO("ms,event,bytes\n" + "\n".join(rows)))
+def report(rows, **options):
+    return analyze(StringIO("ms,event,bytes\n" + "\n".join(rows)), **options)
 
 
 def cycles(count=2, middle=15):
@@ -83,6 +84,43 @@ class GatewayTests(unittest.TestCase):
                 report(rows)
         with self.assertRaises(ValueError):
             analyze(StringIO("missing header"))
+
+    def test_same_position_requires_identical_adjacent_patterns(self):
+        rows = list(cycles(2))
+        self.assertNotIn("cadence", report(rows))
+        result = report(rows, include_cadence=True)["cadence"]
+        self.assertEqual(result["adjacent_matching_periods"], 1)
+        self.assertEqual([r["max_ms"] for r in result["same_position"]], [6840] * 18)
+        self.assertEqual(result["sliding_rx_spans"][17]["n"], 21)
+        rows[11] = rows[11].rsplit(",", 1)[0] + ",9"
+        result = report(rows, include_cadence=True)["cadence"]
+        self.assertEqual(result["adjacent_matching_periods"], 0)
+        self.assertTrue(all(r["n"] == 0 for r in result["same_position"]))
+        rows = list(cycles(3))
+        rows[49] = rows[49].rsplit(",", 1)[0] + ","
+        self.assertEqual(report(rows, include_cadence=True)["cadence"]["adjacent_matching_periods"], 0)
+
+    def test_sliding_spans_exclude_session_gaps_and_count_threshold_exactly(self):
+        rows = ["0,rx,13", "1,tx,8", "10000,rx,7", "10500,tx,8", "15000,rx,7",
+                "15001,break,", "70000,rx,7", "70010,tx,8", "70100,rx,7"]
+        spans = report(rows, include_cadence=True)["cadence"]["sliding_rx_spans"]
+        self.assertEqual((spans[0]["n"], spans[0]["over_10000_ms"]), (3, 0))
+        self.assertEqual((spans[1]["n"], spans[1]["ge_15000_ms"]), (1, 1))
+        self.assertEqual(spans[2]["n"], 0)
+
+    def test_december_15_control_positions_and_long_responses(self):
+        inputs = (Path(__file__).resolve().parents[1] / "docs/reports/assets"
+                  / "oshsky-antenna-50684ff/intervals")
+        with (inputs / "control.csv").open(encoding="utf-8-sig") as stream:
+            result = analyze(stream, include_cadence=True)
+        self.assertEqual(result["tx_to_rx"]["ge_1000_ms"], 8)
+        worst = max(result["periods"], key=lambda p: p["elapsed_ms"])
+        self.assertEqual((worst["responses_ms"], worst["elapsed_ms"]), (19768, 21401))
+        timing = result["cadence"]
+        self.assertEqual(timing["adjacent_matching_periods"], 120)
+        self.assertEqual([r["ge_15000_ms"] for r in timing["same_position"]], [1] * 18)
+        self.assertEqual(min(r["max_ms"] for r in timing["same_position"]), 15179)
+        self.assertEqual([r["max_ms"] for r in timing["sliding_rx_spans"][8:10]], [14464, 15434])
 
 
 if __name__ == "__main__":

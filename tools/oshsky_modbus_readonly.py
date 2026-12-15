@@ -409,7 +409,17 @@ def summarize(plan, records, elapsed):
                 freshness_seconds=15, tags=by_tag)
 
 
-def simulator_reply(request, framing, unit):
+# Observed tx -> rx times only, in request order. The client supplies all
+# inter-request waits. Source: oshsky-antenna-50684ff/intervals/control.csv,
+# periods starting at 542288, 551317 and 572718 ms. Verified in the tests.
+REPLAY_1633_MS = (
+    281, 347, 724, 398, 250, 370, 339, 282, 406, 294, 349, 370, 388, 260, 478, 385, 281, 492,
+    623, 883, 486, 375, 397, 1250, 939, 4132, 1190, 1545, 1107, 640, 515, 547, 2745, 1751, 316, 327,
+    250, 343, 267, 300, 250, 298, 269, 297, 305, 294, 281, 322, 313, 257, 250, 333, 252, 303,
+)
+
+
+def simulator_reply(request, framing, unit, *, sample_offset=0):
     if framing == "rtu-over-tcp":
         if len(request) != 8 or crc16(request[:-2]) != struct.unpack("<H", request[-2:])[0]:
             raise ProtocolError("Invalid simulated RTU request")
@@ -427,23 +437,31 @@ def simulator_reply(request, framing, unit):
     elif not 1 <= count <= 28 or address + count > 65536:
         body = bytes((unit, 0x83, 3))
     else:
-        words = [((address + i) * 17 + 7) & 0xFFFF for i in range(count)]
+        words = [((address + i) * 17 + 7 + sample_offset) & 0xFFFF for i in range(count)]
         body = bytes((unit, 3, 2 * count)) + struct.pack(">" + "H" * count, *words)
     if framing == "rtu-over-tcp":
         return body + struct.pack("<H", crc16(body))
     return struct.pack(">HHH", tx, 0, len(body)) + body
 
 
-def serve_simulator(host, port, framing, unit, seconds, output):
+def serve_simulator(host, port, framing, unit, seconds, output, *, replay_1633=False):
     loopback_address(host)
     if port == 50008:
         raise ValueError("Simulator port must differ from Main50008")
+    if replay_1633 and (host, framing, unit) != ("127.0.0.1", "rtu-over-tcp", 1):
+        raise ValueError("16:33 replay requires local RTU-over-TCP, unit 1")
     with socket.socket() as listener, Path(output).open("x", encoding="utf-8") as log:
         listener.bind((host, port))
+        if listener.getsockname()[1] == 50008:
+            raise ValueError("System assigned reserved Main port")
         listener.listen(1)
         listener.settimeout(0.5)
         header = dict(scope="SIMULATOR ONLY; address pattern is not PLC data",
                       host=host, port=listener.getsockname()[1], framing=framing)
+        if replay_1633:
+            header.update(replay="16:33 by ordinal; synthetic changing words",
+                          expected_reads=len(REPLAY_1633_MS))
+        ordinal = 0
         print(json.dumps(header), flush=True)
         log.write(json.dumps(header) + "\n")
         log.flush()
@@ -458,21 +476,43 @@ def serve_simulator(host, port, framing, unit, seconds, output):
                     try:
                         request = recv_exact(client, 8 if framing == "rtu-over-tcp" else 12,
                                              min(end, time.monotonic() + 5))
-                        response = simulator_reply(request, framing, unit)
+                        response = simulator_reply(request, framing, unit,
+                                                   sample_offset=ordinal + 1 if replay_1633 else 0)
                         function = request[1 if framing == "rtu-over-tcp" else 7]
                         start = 2 if framing == "rtu-over-tcp" else 8
                         address, count = struct.unpack_from(">HH", request, start)
-                        log.write(json.dumps(dict(utc=utc_now(), function=function,
-                                                  address=address, count=count,
-                                                  unsupported_function=function != 3,
-                                                  write_refused=function in (5, 6, 15, 16, 22, 23),
-                                                  response_exception=bool(response[1 if framing == "rtu-over-tcp" else 7] & 0x80))) + "\n")
-                        log.flush()
+                        row = dict(utc=utc_now(), function=function, address=address, count=count,
+                                   unsupported_function=function != 3,
+                                   write_refused=function in (5, 6, 15, 16, 22, 23),
+                                   response_exception=bool(response[1 if framing == "rtu-over-tcp" else 7] & 0x80))
+                        if not replay_1633:
+                            log.write(json.dumps(row) + "\n")
+                            log.flush()
+                            client.sendall(response)
+                            continue
+                        if not row["response_exception"]:
+                            delay_ms = REPLAY_1633_MS[ordinal]
+                            if time.monotonic() + delay_ms / 1000 >= end:
+                                raise TimeoutError("Simulation window exhausted")
+                            time.sleep(delay_ms / 1000)
+                            ordinal += 1
+                            row.update(ordinal=ordinal, target_delay_ms=delay_ms)
                         client.sendall(response)
+                        row["sent_utc"] = utc_now()
+                        log.write(json.dumps(row) + "\n")
+                        log.flush()
+                        if row["response_exception"]:
+                            raise ProtocolError("Replay accepts only valid reads")
+                        if ordinal == len(REPLAY_1633_MS):
+                            return
                     except (OSError, ProtocolError, TimeoutError) as exc:
                         log.write(json.dumps(dict(utc=utc_now(), error=type(exc).__name__)) + "\n")
                         log.flush()
+                        if replay_1633:
+                            raise
                         break
+        if replay_1633:
+            raise TimeoutError(f"Only {ordinal} of {len(REPLAY_1633_MS)} reads completed")
 
 
 def main():
@@ -497,6 +537,9 @@ def main():
             p.add_argument("--interval", type=float, default=1)
             p.add_argument("--timeout", type=float, default=5)
             p.add_argument("--simulator", action="store_true")
+        else:
+            p.add_argument("--replay-1633", action="store_true",
+                           help="One local simulation of 54 recorded response delays, synthetic values")
     args = parser.parse_args()
     if args.action == "export":
         targets = (args.plan, args.map_csv, args.selection32_csv)
@@ -514,7 +557,8 @@ def main():
     if not 0 < args.seconds <= 1800 or not 1 <= args.unit <= 247 or not port_valid:
         raise ValueError("Invalid duration/unit/port bounds")
     if args.action == "simulate":
-        serve_simulator(args.host, args.port, args.framing, args.unit, args.seconds, args.out)
+        serve_simulator(args.host, args.port, args.framing, args.unit, args.seconds, args.out,
+                        replay_1633=args.replay_1633)
         return
     if not 0.01 <= args.interval <= 10 or not 0.01 <= args.timeout <= 5:
         raise ValueError("Invalid poll/timeout bounds")

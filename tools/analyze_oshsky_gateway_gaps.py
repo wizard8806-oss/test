@@ -72,7 +72,49 @@ def periods(segment):
         yield block
 
 
-def analyze(stream):
+def cadence(segments):
+    """Observed reply spacings only. Changing a schedule also changes timings."""
+    by_step = [[] for _ in range(18)]
+    by_position = [[] for _ in range(18)]
+    matches = 0
+    for segment in segments:
+        replies = [e for e in segment if e.kind == "rx"]
+        for step, pairs in enumerate(by_step, 1):
+            pairs.extend(zip(replies, replies[step:]))
+
+        previous = None
+        for block in periods(segment):
+            # A shared endpoint and identical length sequences are required.
+            # Two 45-byte replies occur in this profile, so size alone is
+            # not a unique reference. Do not bridge a rejected partial scan.
+            current = block[2::2]
+            if (previous is not None and previous[-1] is block[0]
+                    and all(a.size == b.size for a, b in zip(previous, current))):
+                matches += 1
+                for pairs, a, b in zip(by_position, previous, current):
+                    pairs.append((a, b))
+            previous = current
+
+    def summary(pairs):
+        if not pairs:
+            return {"n": 0}
+        durations = [b.ms - a.ms for a, b in pairs]
+        start, end = pairs[durations.index(max(durations))]
+        return {"n": len(pairs), "max_ms": end.ms - start.ms,
+                "max_start_ms": start.ms, "max_end_ms": end.ms,
+                "over_10000_ms": sum(t > 10000 for t in durations),
+                "ge_15000_ms": sum(t >= 15000 for t in durations)}
+
+    return {
+        "adjacent_matching_periods": matches,
+        "same_position": [dict(position=i, **summary(pairs))
+                          for i, pairs in enumerate(by_position, 1)],
+        "sliding_rx_spans": [dict(steps=i, **summary(pairs))
+                             for i, pairs in enumerate(by_step, 1)],
+    }
+
+
+def analyze(stream, *, include_cadence=False):
     segments = []
     segment = []
     breaks = repeats = 0
@@ -104,7 +146,7 @@ def analyze(stream):
             detail.append({"start_ms": block[0].ms, "elapsed_ms": elapsed,
                            "responses_ms": response, "after_45_ms": gap,
                            "other_waits_ms": elapsed - response - gap})
-    return {
+    result = {
         "breaks": breaks, "repeated_directions": repeats,
         "tx_to_rx": stats(responses), "rx_to_tx": stats(waits),
         "period_18": stats(spans), "after_45_in_period": stats(marked),
@@ -112,15 +154,20 @@ def analyze(stream):
         "waits_outside_periods": len(waits) - len(marked) - len(other),
         "periods": detail,
     }
+    if include_cadence:
+        result["cadence"] = cadence(segments)
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", type=Path)
+    parser.add_argument("--cadence", action="store_true",
+                        help="Compare matching positions and spans of 1–18 reply steps")
     args = parser.parse_args()
     try:
         with args.csv.open(encoding="utf-8-sig", newline="") as stream:
-            print(json.dumps(analyze(stream), indent=2))
+            print(json.dumps(analyze(stream, include_cadence=args.cadence), indent=2))
     except (ValueError, csv.Error, OSError) as exc:
         parser.error(str(exc))
 

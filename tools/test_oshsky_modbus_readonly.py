@@ -324,6 +324,40 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(expected(100, 1), [struct.unpack(">H", response[3:5])[0]])
 
 
+class DelayReplayTests(unittest.TestCase):
+    def test_replay_matches_three_recorded_periods_without_client_waits(self):
+        from analyze_oshsky_gateway_gaps import events, periods
+        path = (Path(__file__).resolve().parents[1] /
+                "docs/reports/assets/oshsky-antenna-50684ff/intervals/control.csv")
+        with path.open(encoding="utf-8-sig") as stream:
+            blocks = list(periods(list(events(stream))))
+        worst = max(range(len(blocks)), key=lambda i: blocks[i][-1].ms - blocks[i][0].ms)
+        durations = [tuple(rx.ms - tx.ms for tx, rx in zip(b[1::2], b[2::2]))
+                     for b in blocks[worst-1:worst+2]]
+        self.assertEqual([sum(row) for row in durations], [6694, 19768, 5184])
+        self.assertEqual(tuple(t for row in durations for t in row), m.REPLAY_1633_MS)
+
+    def test_replay_rejects_wrong_target_or_protocol_before_listening(self):
+        for host, port, framing, unit in [
+                ("127.0.0.1", 50008, "rtu-over-tcp", 1),
+                ("192.0.2.1", 15008, "rtu-over-tcp", 1),
+                ("127.0.0.1", 15008, "tcp", 1),
+                ("127.0.0.1", 15008, "rtu-over-tcp", 2)]:
+            with self.subTest(host=host, port=port, framing=framing, unit=unit):
+                with self.assertRaises(ValueError):
+                    m.serve_simulator(host, port, framing, unit, 1, None, replay_1633=True)
+
+    def test_replay_changes_only_synthetic_words_and_still_refuses_writes(self):
+        def answer(function, sample):
+            body = struct.pack(">BBHH", 1, function, 100, 1)
+            frame = body + struct.pack("<H", m.crc16(body))
+            result = m.simulator_reply(frame, "rtu-over-tcp", 1, sample_offset=sample)
+            self.assertEqual(m.crc16(result[:-2]), struct.unpack("<H", result[-2:])[0])
+            return result
+        self.assertNotEqual(answer(3, 1), answer(3, 19))
+        self.assertEqual(answer(6, 1)[:3], bytes((1, 0x86, 1)))
+
+
 class OwnershipAndFreshnessTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "win32", "The actual mutex requires Windows")
     def test_actual_windows_mutex_excludes_a_second_probe_and_releases(self):
