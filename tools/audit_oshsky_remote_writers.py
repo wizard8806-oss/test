@@ -147,7 +147,7 @@ def master_tables(records):
         raise ValueError("Master table inventory differs")
     return tables
 
-def bus_audit(codes, records):
+def bus_audit(codes, records, *, include_sources=False):
     from collections import defaultdict
     tables=master_tables(records)
     seed={}
@@ -190,14 +190,17 @@ def bus_audit(codes, records):
                         definitions[dst]=[expr]
                     else:
                         definitions[dst].append(expr)
-    def ranges():
+    def ranges(operation=1, descriptor_words=None):
         result=[]
         for label,sr,wr in workers:
             magic=possible_values(sr,seed,definitions)
             headers=possible_values(sr+2,seed,definitions)
             if magic!={0xa550} or not headers or any(h>>8!=7 or not 1<=h&255<=18 for h in headers):
                 raise ValueError("Unresolved communication header: "+label)
-            for slot in range(max(h&255 for h in headers)):
+            slots = max(h&255 for h in headers)
+            if descriptor_words is not None:
+                descriptor_words[label] = 2 + 7*slots
+            for slot in range(slots):
                 fields=[possible_values(sr+2*(2+7*slot+k),seed,definitions)
                         for k in (1,2,3,4)]
                 if any(v is None for v in fields):
@@ -205,14 +208,15 @@ def bus_audit(codes, records):
                 ops,counts,types,locals=fields
                 if not ops<={1,3} or not types<={12,13} or not all(1<=n<=128 for n in counts):
                     raise ValueError("Unreviewed descriptor fields: "+label)
-                if 1 not in ops:
+                if operation not in ops:
                     continue
                 for typ in types:
                     for local in locals:
                         count=max(counts)
                         limit=3840 if typ==12 else 4096
                         if local+count>limit:
-                            raise ValueError("Receive range leaves general register bank")
+                            kind = "Receive" if operation == 1 else "Transmit"
+                            raise ValueError(kind + " range leaves general register bank")
                         result.append(dict(label=label,slot=slot,
                             kind="word",type=typ,reference=local,
                             start=(0xa00 if typ==12 else 0x4000)+2*local,count=count))
@@ -226,12 +230,18 @@ def bus_audit(codes, records):
     closed=ranges()
     if receive!=closed:
         raise ValueError("Receive-pointer closure changed")
+    extra = {}
+    if include_sources:
+        # After closing receive effects, include all possible local FC06 sources
+        # and the used header + rows. Do not treat bus data as write-only.
+        widths = {}
+        extra.update(transmitRanges=ranges(3, widths), descriptorWords=widths)
     return dict(romTableCount=len(tables),workerCount=len(workers),
                 receiveRanges=closed,unresolvedPointers=[],
                 unexpectedReceiveWriters=[x for x in closed if overlaps(x,PROTECTED)],
                 headerDominance=[copy_key,clamp_key],
                 initializedDescriptorClosure=True,
-                coldRetainControlFlowStillRequiresHardware=True)
+                coldRetainControlFlowStillRequiresHardware=True, **extra)
 
 def audit(path):
     before = path.read_bytes()

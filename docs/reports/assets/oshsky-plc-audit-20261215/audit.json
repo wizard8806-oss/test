@@ -1,0 +1,961 @@
+{
+  "areas": {
+    "10": {
+      "networks": 5,
+      "words": 20
+    },
+    "20": {
+      "networks": 3,
+      "words": 11
+    },
+    "30": {
+      "networks": 12,
+      "words": 56
+    },
+    "30.CMDL": {
+      "networks": 1,
+      "words": 4
+    },
+    "30.R": {
+      "networks": 65,
+      "words": 314
+    },
+    "40": {
+      "networks": 6,
+      "words": 76
+    },
+    "50": {
+      "networks": 9,
+      "words": 68
+    },
+    "50.AI": {
+      "networks": 4,
+      "words": 12
+    },
+    "60": {
+      "networks": 149,
+      "words": 1455
+    },
+    "60.RT": {
+      "networks": 97,
+      "words": 973
+    },
+    "65": {
+      "networks": 71,
+      "words": 653
+    },
+    "65.A": {
+      "networks": 6,
+      "words": 53
+    },
+    "65.C": {
+      "networks": 177,
+      "words": 1346
+    },
+    "65.CFS": {
+      "networks": 47,
+      "words": 666
+    },
+    "65.CMD": {
+      "networks": 75,
+      "words": 659
+    },
+    "65.CNF": {
+      "networks": 79,
+      "words": 678
+    },
+    "65.CSR": {
+      "networks": 129,
+      "words": 1569
+    },
+    "65.CSRG": {
+      "networks": 8,
+      "words": 24
+    },
+    "65.F": {
+      "networks": 37,
+      "words": 497
+    },
+    "65.G": {
+      "networks": 59,
+      "words": 561
+    },
+    "65.H": {
+      "networks": 13,
+      "words": 158
+    },
+    "65.I": {
+      "networks": 2,
+      "words": 8
+    },
+    "65.J": {
+      "networks": 54,
+      "words": 366
+    },
+    "65.K": {
+      "networks": 93,
+      "words": 783
+    },
+    "65.L": {
+      "networks": 6,
+      "words": 57
+    },
+    "65.M": {
+      "networks": 199,
+      "words": 1388
+    },
+    "65.MSD": {
+      "networks": 2,
+      "words": 18
+    },
+    "65.P": {
+      "networks": 27,
+      "words": 255
+    },
+    "65.R": {
+      "networks": 22,
+      "words": 169
+    },
+    "65.S": {
+      "networks": 69,
+      "words": 515
+    },
+    "65.T": {
+      "networks": 37,
+      "words": 321
+    },
+    "70": {
+      "networks": 31,
+      "words": 181
+    },
+    "90": {
+      "networks": 9,
+      "words": 98
+    },
+    "90.M": {
+      "networks": 1,
+      "words": 4
+    },
+    "95": {
+      "networks": 166,
+      "words": 956
+    },
+    "95.A": {
+      "networks": 57,
+      "words": 312
+    },
+    "95.AI": {
+      "networks": 4,
+      "words": 48
+    },
+    "95.M": {
+      "networks": 53,
+      "words": 331
+    },
+    "95.PI_ELIGIBLE_MASK": {
+      "networks": 5,
+      "words": 28
+    },
+    "95.PUMP_AVAILABLE_MASK": {
+      "networks": 5,
+      "words": 28
+    },
+    "95.R": {
+      "networks": 18,
+      "words": 128
+    },
+    "95.ROT": {
+      "networks": 1,
+      "words": 23
+    },
+    "95.S": {
+      "networks": 70,
+      "words": 376
+    },
+    "95.SD+SR": {
+      "networks": 358,
+      "words": 2007
+    },
+    "95.SENSOR_LOW_MASK": {
+      "networks": 5,
+      "words": 28
+    },
+    "95.SP": {
+      "networks": 7,
+      "words": 28
+    },
+    "95.U": {
+      "networks": 16,
+      "words": 84
+    },
+    "95.W": {
+      "networks": 32,
+      "words": 196
+    },
+    "96.AR": {
+      "networks": 157,
+      "words": 1211
+    },
+    "96.L": {
+      "networks": 115,
+      "words": 337
+    }
+  },
+  "bindingsLfSha256": "4d9101e711598f2a31dbbd1e9016c3257742ac720324b524ec1cdc78bff4c2a5",
+  "duplicateBodies": [
+    {
+      "networks": [
+        "30.R038",
+        "30.R049"
+      ],
+      "wordsPerNetwork": 4
+    },
+    {
+      "networks": [
+        "95.SD0066",
+        "95.SD0178",
+        "95.SD0289",
+        "95.SD0404"
+      ],
+      "wordsPerNetwork": 4
+    },
+    {
+      "networks": [
+        "95.SR0068",
+        "95.SR0180",
+        "95.SR0291",
+        "95.SR0406"
+      ],
+      "wordsPerNetwork": 5
+    },
+    {
+      "networks": [
+        "95.SD0175",
+        "95.SD0287",
+        "95.SD0398",
+        "95.SD0513"
+      ],
+      "wordsPerNetwork": 12
+    },
+    {
+      "networks": [
+        "95.SD0053",
+        "95.SD0056",
+        "95.SD0060",
+        "95.SD0063"
+      ],
+      "wordsPerNetwork": 4
+    },
+    {
+      "networks": [
+        "95.SD0054",
+        "95.SD0057",
+        "95.SD0061",
+        "95.SD0064"
+      ],
+      "wordsPerNetwork": 5
+    },
+    {
+      "networks": [
+        "65.CSR035",
+        "65.CSR038"
+      ],
+      "wordsPerNetwork": 5
+    },
+    {
+      "networks": [
+        "65.CSR040",
+        "65.CSR043",
+        "65.CSR046",
+        "65.CSR049"
+      ],
+      "wordsPerNetwork": 9
+    },
+    {
+      "networks": [
+        "65.C079N001",
+        "65.C087N001"
+      ],
+      "wordsPerNetwork": 4
+    },
+    {
+      "networks": [
+        "65.C079N002",
+        "65.C087N002"
+      ],
+      "wordsPerNetwork": 4
+    },
+    {
+      "networks": [
+        "65.C079N003",
+        "65.C087N003"
+      ],
+      "wordsPerNetwork": 7
+    },
+    {
+      "networks": [
+        "65.C079N004",
+        "65.C087N004"
+      ],
+      "wordsPerNetwork": 7
+    },
+    {
+      "networks": [
+        "65.C079N005",
+        "65.C087N005"
+      ],
+      "wordsPerNetwork": 7
+    },
+    {
+      "networks": [
+        "65.C079N006",
+        "65.C087N006"
+      ],
+      "wordsPerNetwork": 7
+    },
+    {
+      "networks": [
+        "90.02\u201390.05",
+        "90.03",
+        "90.04",
+        "90.05"
+      ],
+      "wordsPerNetwork": 1
+    },
+    {
+      "networks": [
+        "96.ARSR014",
+        "96.ARSR130"
+      ],
+      "wordsPerNetwork": 5
+    },
+    {
+      "networks": [
+        "96.AR034",
+        "96.AR098"
+      ],
+      "wordsPerNetwork": 4
+    },
+    {
+      "networks": [
+        "96.AR038",
+        "96.AR102"
+      ],
+      "wordsPerNetwork": 4
+    },
+    {
+      "networks": [
+        "96.AR042",
+        "96.AR106"
+      ],
+      "wordsPerNetwork": 4
+    },
+    {
+      "networks": [
+        "96.AR046",
+        "96.AR110"
+      ],
+      "wordsPerNetwork": 4
+    },
+    {
+      "networks": [
+        "96.AR050",
+        "96.AR114"
+      ],
+      "wordsPerNetwork": 4
+    },
+    {
+      "networks": [
+        "96.AR054",
+        "96.AR118"
+      ],
+      "wordsPerNetwork": 4
+    },
+    {
+      "networks": [
+        "96.AR058",
+        "96.AR122"
+      ],
+      "wordsPerNetwork": 4
+    },
+    {
+      "networks": [
+        "96.AR062",
+        "96.AR126"
+      ],
+      "wordsPerNetwork": 4
+    }
+  ],
+  "groups": {
+    "driveStillMapped": {
+      "destinations": [
+        "R3620",
+        "R3621",
+        "R3622",
+        "R3623"
+      ],
+      "hmi": [
+        "R3620",
+        "R3621",
+        "R3622",
+        "R3623"
+      ],
+      "ids": [
+        "65.CNF053",
+        "65.CNF060",
+        "65.CNF067",
+        "65.CNF074"
+      ],
+      "inherited": 0,
+      "networks": 4,
+      "opc": [],
+      "otherAlignedMentions": [],
+      "otherReaders": [],
+      "otherWriters": [],
+      "words": 20
+    },
+    "flagsReviewOnly": {
+      "destinations": [
+        "M462",
+        "M463",
+        "M464",
+        "M465",
+        "M467",
+        "M1271",
+        "M1273",
+        "M1530",
+        "M1531",
+        "M1532",
+        "M1545"
+      ],
+      "hmi": [],
+      "ids": [
+        "60.78",
+        "60.79",
+        "60.80",
+        "60.81",
+        "60.83",
+        "65.C111",
+        "65.C113",
+        "95.A004",
+        "95.M006",
+        "95.M018",
+        "95.M030"
+      ],
+      "inherited": 11,
+      "networks": 11,
+      "opc": [],
+      "otherAlignedMentions": [
+        "M464"
+      ],
+      "otherReaders": [],
+      "otherWriters": [],
+      "words": 71
+    },
+    "internalPiStatus": {
+      "destinations": [
+        "D657",
+        "D658",
+        "D659",
+        "D660"
+      ],
+      "hmi": [],
+      "ids": [
+        "65.K18",
+        "65.K47B",
+        "65.K54",
+        "65.K60",
+        "65.K69",
+        "65.K70",
+        "65.K71"
+      ],
+      "inherited": 7,
+      "networks": 7,
+      "opc": [],
+      "otherAlignedMentions": [],
+      "otherReaders": [],
+      "otherWriters": [],
+      "words": 28
+    },
+    "manualStillMapped": {
+      "destinations": [
+        "R2420",
+        "R2421",
+        "R2422",
+        "R2423"
+      ],
+      "hmi": [
+        "R2420",
+        "R2421",
+        "R2422",
+        "R2423"
+      ],
+      "ids": [
+        "65.M034",
+        "65.M035",
+        "65.M036",
+        "65.M037",
+        "65.M124",
+        "65.M134",
+        "65.M144",
+        "65.M154"
+      ],
+      "inherited": 8,
+      "networks": 8,
+      "opc": [],
+      "otherAlignedMentions": [
+        "R2423"
+      ],
+      "otherReaders": [],
+      "otherWriters": [],
+      "words": 52
+    },
+    "oldManual": {
+      "destinations": [
+        "M365",
+        "M370",
+        "M371",
+        "M372",
+        "M373",
+        "M390",
+        "M391",
+        "M392",
+        "M393",
+        "R710",
+        "R711",
+        "R712",
+        "R713",
+        "R750",
+        "R751",
+        "R752",
+        "R753",
+        "R754",
+        "R755",
+        "R756",
+        "R757"
+      ],
+      "hmi": [],
+      "ids": [
+        "65.M125",
+        "65.M135",
+        "65.M145",
+        "65.M155",
+        "70.05",
+        "70.05",
+        "70.07",
+        "70.08",
+        "70.09",
+        "70.40",
+        "70.41",
+        "70.42",
+        "70.43",
+        "70.44",
+        "70.45",
+        "70.46",
+        "70.47"
+      ],
+      "inherited": 17,
+      "networks": 17,
+      "opc": [],
+      "otherAlignedMentions": [],
+      "otherReaders": [],
+      "otherWriters": [],
+      "words": 133
+    },
+    "operatorMirrors": {
+      "destinations": [
+        "R2130",
+        "R2131",
+        "R2152",
+        "R2153",
+        "R2154",
+        "R2155",
+        "R2156",
+        "R2158",
+        "R2159",
+        "R2167",
+        "R2305",
+        "R2309"
+      ],
+      "hmi": [],
+      "ids": [
+        "60.RT088",
+        "60.RT089",
+        "60.RT090",
+        "60.RT091",
+        "60.RT092",
+        "60.RT094",
+        "60.RT095",
+        "65.C114",
+        "65.C115",
+        "95.092",
+        "95.104",
+        "95.105",
+        "95.S072",
+        "95.S073"
+      ],
+      "inherited": 14,
+      "networks": 14,
+      "opc": [],
+      "otherAlignedMentions": [
+        "R2130",
+        "R2155",
+        "R2156"
+      ],
+      "otherReaders": [],
+      "otherWriters": [],
+      "words": 56
+    },
+    "orphanBoot": {
+      "destinations": [
+        "M1804",
+        "M1805",
+        "M1806",
+        "M1809",
+        "M1813",
+        "M1814",
+        "M1870"
+      ],
+      "hmi": [],
+      "ids": [
+        "96.L006",
+        "96.L007",
+        "96.L008",
+        "96.L011",
+        "96.L015",
+        "96.L016",
+        "96.L041"
+      ],
+      "inherited": 7,
+      "networks": 7,
+      "opc": [],
+      "otherAlignedMentions": [],
+      "otherReaders": [],
+      "otherWriters": [],
+      "words": 14
+    },
+    "pidReview": {
+      "destinations": [
+        "R410",
+        "R411",
+        "R412",
+        "R413",
+        "R414",
+        "R415",
+        "R416",
+        "R417",
+        "R420",
+        "R430",
+        "R431",
+        "R432",
+        "R433",
+        "R434",
+        "R435",
+        "R436",
+        "R440",
+        "R441",
+        "R442",
+        "R443",
+        "R444",
+        "R445",
+        "R446",
+        "R450"
+      ],
+      "hmi": [],
+      "ids": [
+        "40.01",
+        "40.02",
+        "40.03",
+        "40.04",
+        "40.05",
+        "40.06"
+      ],
+      "inherited": 6,
+      "networks": 6,
+      "opc": [],
+      "otherAlignedMentions": [],
+      "otherReaders": [],
+      "otherWriters": [],
+      "words": 76
+    },
+    "port2Capture": {
+      "destinations": [
+        "M1807",
+        "M1808",
+        "M1810",
+        "M1811",
+        "M1812",
+        "R2671",
+        "R3583",
+        "R3594",
+        "R3595",
+        "R3596",
+        "R3597",
+        "R3598",
+        "R3599",
+        "R3600",
+        "R3601"
+      ],
+      "hmi": [],
+      "ids": [
+        "96.AR022",
+        "96.AR143",
+        "96.AR144",
+        "96.AR148",
+        "96.AR149",
+        "96.AR150",
+        "96.AR151",
+        "96.AR152",
+        "96.AR153",
+        "96.AR154",
+        "96.AR155",
+        "96.AR156",
+        "96.AR157",
+        "96.L009",
+        "96.L010",
+        "96.L012",
+        "96.L013",
+        "96.L014",
+        "96.L052"
+      ],
+      "inherited": 6,
+      "networks": 19,
+      "opc": [],
+      "otherAlignedMentions": [],
+      "otherReaders": [],
+      "otherWriters": [],
+      "words": 72
+    },
+    "port2StillMapped": {
+      "destinations": [
+        "R2660",
+        "R2661",
+        "R2662",
+        "R2663",
+        "R2664",
+        "R2665",
+        "R2666",
+        "R2667",
+        "R2668",
+        "R2669",
+        "R3584",
+        "R3585",
+        "R3586",
+        "R3587",
+        "R3588",
+        "R3589",
+        "R3590",
+        "R3591",
+        "R3592",
+        "R3593"
+      ],
+      "hmi": [
+        "R3585",
+        "R3586"
+      ],
+      "ids": [
+        "96.AR133",
+        "96.L042",
+        "96.L043",
+        "96.L044",
+        "96.L045",
+        "96.L046",
+        "96.L047",
+        "96.L048",
+        "96.L049",
+        "96.L050",
+        "96.L051",
+        "96.L076"
+      ],
+      "inherited": 11,
+      "networks": 12,
+      "opc": [
+        "R2669"
+      ],
+      "otherAlignedMentions": [
+        "R2660"
+      ],
+      "otherReaders": [
+        "96.AR022"
+      ],
+      "otherWriters": [],
+      "words": 49
+    }
+  },
+  "hmi": {
+    "batches": {
+      "AlarmWords": [
+        2550,
+        5
+      ],
+      "CascadeBlock": [
+        3120,
+        6
+      ],
+      "CascadeMode": [
+        2300,
+        1
+      ],
+      "MapVersion": [
+        2554,
+        1
+      ],
+      "OshContract": [
+        2329,
+        1
+      ],
+      "OshFault": [
+        3610,
+        18
+      ],
+      "OshRemoteStatus": [
+        3640,
+        10
+      ],
+      "OshResetStatus": [
+        3780,
+        20
+      ],
+      "OshTelemetry": [
+        2500,
+        14
+      ]
+    },
+    "frameBindings": {
+      "R3240": 76,
+      "R3320": 76,
+      "R3400": 76,
+      "R3480": 76
+    },
+    "screen23": {
+      "ND62137": "R3585",
+      "ND62139": "R3586",
+      "ND62141": "R3602",
+      "ND62143": "R3603",
+      "ND62171": "R3605"
+    }
+  },
+  "markers": {
+    "R3839writers": [],
+    "benchIdOperands": [],
+    "names": [],
+    "oldCl50Worker": []
+  },
+  "modbus": {
+    "receiveRanges": 35,
+    "tables": 9,
+    "transmitRanges": 4,
+    "unresolvedPointers": [],
+    "workers": 12
+  },
+  "opcItems": 117,
+  "opcWords": 121,
+  "overwrittenBeforeRead": [
+    {
+      "beforeRead": "60.RT036",
+      "first": "60.RT014",
+      "reason": "unconditional",
+      "target": "D934",
+      "words": 4
+    },
+    {
+      "beforeRead": "60.RT022",
+      "first": "60.RT016",
+      "reason": "unconditional",
+      "target": "D936",
+      "words": 4
+    },
+    {
+      "beforeRead": "65.M050",
+      "first": "65.M015",
+      "reason": "sameBootOr",
+      "target": "M1624",
+      "words": 2
+    },
+    {
+      "beforeRead": "65.M057",
+      "first": "65.M016",
+      "reason": "sameBootOr",
+      "target": "M1625",
+      "words": 2
+    },
+    {
+      "beforeRead": "65.M064",
+      "first": "65.M017",
+      "reason": "sameBootOr",
+      "target": "M1626",
+      "words": 2
+    },
+    {
+      "beforeRead": "65.M071",
+      "first": "65.M018",
+      "reason": "sameBootOr",
+      "target": "M1627",
+      "words": 2
+    },
+    {
+      "beforeRead": "65.M051",
+      "first": "65.M038",
+      "reason": "sameBootOr",
+      "target": "R2390",
+      "words": 4
+    },
+    {
+      "beforeRead": "65.M058",
+      "first": "65.M039",
+      "reason": "sameBootOr",
+      "target": "R2391",
+      "words": 4
+    },
+    {
+      "beforeRead": "65.M065",
+      "first": "65.M040",
+      "reason": "sameBootOr",
+      "target": "R2392",
+      "words": 4
+    },
+    {
+      "beforeRead": "65.M072",
+      "first": "65.M041",
+      "reason": "sameBootOr",
+      "target": "R2393",
+      "words": 4
+    },
+    {
+      "beforeRead": "95.SD0066",
+      "first": "95.SD0003",
+      "reason": "unconditional",
+      "target": "R3205",
+      "words": 11
+    },
+    {
+      "beforeRead": "96.L078",
+      "first": "96.L003",
+      "reason": "unconditional",
+      "target": "M1801",
+      "words": 2
+    },
+    {
+      "beforeRead": "96.L076",
+      "first": "96.L046",
+      "reason": "unconditional",
+      "target": "R2664",
+      "words": 4
+    }
+  ],
+  "pdwSha256": "e8d350a60f996efb409b6b8e133abf9c1f8d5406a850bc501a2ac806b527a90c",
+  "program": {
+    "free": 71,
+    "headerAndLeadWords": 15,
+    "instructions": 11123,
+    "networks": 2673,
+    "unchangedFrom04": {
+      "networks": 1685,
+      "words": 12065
+    },
+    "used": 20152,
+    "words": 20137
+  },
+  "scope": "saved files and static references only",
+  "skmSha256": "835156ec52e11e4c1ab0cc2df9ddfe9294b39b2c5ec4efde3cafbb4158065fca"
+}
