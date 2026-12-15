@@ -1,0 +1,116 @@
+[
+  [
+    "StationDiagnostics",
+    849,
+    "RouteText := 'Обновление ПЛК подтверждено. Счётчик: ' + IntToStr(AliveCounter) +",
+    "RouteText := 'Счётчик ПЛК меняется. Значение: ' + IntToStr(AliveCounter) +"
+  ],
+  [
+    "StationDiagnostics",
+    850,
+    "'. Без изменения: ' + IntToStr(RouteAge) + ' с.';",
+    "'. С последнего изменения: ' + IntToStr(RouteAge) + ' с.';"
+  ],
+  [
+    "OperatorConsole",
+    150,
+    "UiStatusText[Index] := 'Нет подтверждения обновления ПЛК';",
+    "UiStatusText[Index] := 'Нет движения счётчика ПЛК';"
+  ],
+  [
+    "OperatorConsole",
+    158,
+    "UiStatusText[Index] := 'Обновление ПЛК подтверждено';",
+    "UiStatusText[Index] := 'Счётчик ПЛК меняется';"
+  ],
+  [
+    "OperatorConsole",
+    545,
+    "else Reason:='Данные ПЛК подтверждены';",
+    "else Reason:='счётчик меняется';"
+  ],
+  [
+    "OperatorConsole",
+    546,
+    "if R3Primed[0] then Reason:=Reason+' · движение '+IntToStr(Trunc(Now*86400.0-R3Changed[0]))+' с назад';",
+    "if R3Primed[0] then Reason:=Reason+' · изменение '+IntToStr(Trunc(Now*86400.0-R3Changed[0]))+' с назад';"
+  ],
+  [
+    "OperatorConsole",
+    731,
+    "else if FreshCount = 0 then UiOverviewMetric3Note.Text := 'Нет свежих данных ПЛК'",
+    "else if FreshCount = 0 then UiOverviewMetric3Note.Text := 'Нет движения счётчика ПЛК'"
+  ],
+  [
+    "OperatorConsole",
+    732,
+    "else if FreshCount = UiStationCount then UiOverviewMetric3Note.Text := 'Все станции обновляются'",
+    "else if FreshCount = UiStationCount then UiOverviewMetric3Note.Text := 'Все счётчики меняются'"
+  ],
+  [
+    "OperatorConsole",
+    733,
+    "else UiOverviewMetric3Note.Text := 'Есть станции без свежих данных';",
+    "else UiOverviewMetric3Note.Text := 'Есть неподвижные счётчики';"
+  ],
+  [
+    "OperatorConsole",
+    737,
+    "UiOverviewUpdated.Text := 'Нет обновлений';",
+    "UiOverviewUpdated.Text := 'Нет движения';"
+  ],
+  [
+    "OperatorConsole",
+    744,
+    "UiCardConnectionText.Text := 'Нет свежих данных ПЛК. Подробности — вкладка «Диагностика».';",
+    "UiCardConnectionText.Text := 'Нет движения счётчика ПЛК. См. «Диагностика».';"
+  ],
+  [
+    "OperatorConsole",
+    747,
+    "UiOverviewUpdated.Text := 'Счётчик: ' + IntToStr(Round(Now * 86400.0 - UiLastProgress[0])) + ' с';",
+    "UiOverviewUpdated.Text := 'Смена ' + IntToStr(Round(Now * 86400.0 - UiLastProgress[0])) + ' с назад';"
+  ],
+  [
+    "OperatorConsole",
+    748,
+    "UiCardConnectionText.Text := 'Счётчик ПЛК обновлялся ' + IntToStr(Round(Now * 86400.0 - UiLastProgress[0])) + ' с назад. Подробности — вкладка «Диагностика».';",
+    "UiCardConnectionText.Text := 'Счётчик ПЛК изменился ' + IntToStr(Round(Now * 86400.0 - UiLastProgress[0])) + ' с назад. Возраст отдельных показаний неизвестен.';"
+  ],
+  [
+    "Pages",
+    0,
+    "ДАННЫЕ ПЛК СВЕЖИЕ",
+    "СЧЁТЧИК ПЛК РАСТЁТ"
+  ],
+  [
+    "Pages",
+    0,
+    "БЕЗ СВЕЖИХ ДАННЫХ",
+    "БЕЗ ПОДТВЕРЖДЕНИЯ"
+  ],
+  [
+    "Pages",
+    0,
+    "По изменению счётчика ПЛК",
+    "Возраст тегов неизвестен"
+  ],
+  [
+    "Pages",
+    0,
+    "ОБНОВЛЕНИЕ",
+    "СЧЁТЧИК ПЛК"
+  ],
+  [
+    "Pages",
+    0,
+    "Ожидается обновление ПЛК",
+    "Нет движения счётчика"
+  ],
+  [
+    "Pages",
+    0,
+    "Нет обновлений",
+    "Нет движения"
+  ]
+]

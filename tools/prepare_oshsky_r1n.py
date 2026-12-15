@@ -46,10 +46,19 @@ def compare_saved(expected, actual):
     b, after = indexed(actual)
     if list(before.items()) != list(after.items()):
         raise ValueError("Saved networks, order or bodies changed")
-    if a["image"] != b["image"] or a["payload"] != b["payload"]:
+    # Both native frames use the same repeating key. A fresh key changes
+    # the stored bytes of the second frame even with identical table data.
+    def data_image(part):
+        key = part["key"]
+        return bytes(v ^ key[i % len(key)] for i, v in enumerate(part["payload"]))
+
+    if a["image"] != b["image"] or data_image(a) != data_image(b):
         raise ValueError("Decoded program, settings or data image changed")
     if a["records"] != b["records"]:
         raise ValueError("Saved project records differ; inspect separately before use")
+    if (expected[:a["first"] + 4] != actual[:b["first"] + 4]
+            or expected[a["checksum"] + 2:] != actual[b["checksum"] + 2:]):
+        raise ValueError("Saved outer project metadata changed")
     return hashlib.sha256(actual).hexdigest()
 
 
