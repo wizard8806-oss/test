@@ -42,6 +42,10 @@ foreach($case in 'silence','other-device','target-other-command','success','conf
    }
    $errorCode=''
    try{$client.Authenticate([byte[]]@())}catch{$errorCode=$_.Exception.GetBaseException().Message}
+   if($client.PSObject.Properties['FailedCommand']){
+    $expectedCommand=if($case -in 'success','conflict'){0}else{78}
+    if($client.FailedCommand -ne $expectedCommand){throw "Wrong command attribution for $case"}
+   }
    switch($case){
     'success' {if($errorCode){throw $errorCode}}
     'conflict' {if($errorCode -ne 'CLOUD_SESSION_DISCONNECTED'){throw "Conflict case failed"}}

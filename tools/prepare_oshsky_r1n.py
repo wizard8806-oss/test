@@ -101,8 +101,8 @@ def prepare(pdw, skm):
                            nativeCompileObserved=False, hardwareObserved=False)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def offline_cli(build, description):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("pdw", type=Path, help="Unchanged saved r1m")
     parser.add_argument("skm", type=Path, help="Unchanged HMI r1l")
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -113,7 +113,7 @@ def main():
     if file.suffix.lower() != ".pdw" or file.is_symlink() or file.resolve() in {
             args.pdw.resolve(), args.skm.resolve()}:
         parser.error("Use a distinct .pdw path")
-    candidate, report = prepare(args.pdw, args.skm)
+    candidate, report = build(args.pdw, args.skm)
     if args.out:
         with file.open("xb") as output:
             output.write(candidate)
@@ -122,6 +122,10 @@ def main():
     if compared != file.read_bytes():
         raise ValueError("File changed while comparing")
     print(json.dumps(report, indent=2, sort_keys=True))
+
+
+def main():
+    offline_cli(prepare, __doc__)
 
 
 if __name__ == "__main__":

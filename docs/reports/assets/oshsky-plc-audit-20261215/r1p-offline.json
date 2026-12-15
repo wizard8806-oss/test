@@ -1,0 +1,31 @@
+{
+  "baselineR1nSHA256": "5d8f62b5d4789a19316cd750d09b7c3c60fbff398fe9de8704e0ce6b74ef82c5",
+  "candidateBytes": 208228,
+  "candidateSHA256": "93c04f1d799ce24ac4376bae71522fe0ed5e67db71bde28f39cf2b36b738357d",
+  "comparedSHA256": "93c04f1d799ce24ac4376bae71522fe0ed5e67db71bde28f39cf2b36b738357d",
+  "freeWords": 257,
+  "hardwareObserved": false,
+  "hmiSHA256": "835156ec52e11e4c1ab0cc2df9ddfe9294b39b2c5ec4efde3cafbb4158065fca",
+  "modbusWorkers": 12,
+  "nativeCompileObserved": false,
+  "offlineOnly": true,
+  "remainingNetworks": 2638,
+  "removedFromR1n": [
+    "96.AR149",
+    "96.AR151",
+    "96.AR153",
+    "96.AR155",
+    "96.AR157",
+    "96.L009 | BOOT_1807#1",
+    "96.L010 | BOOT_1808#1",
+    "96.L012 | BOOT_1810#1",
+    "96.L013 | BOOT_1811#1",
+    "96.L014 | BOOT_1812#1",
+    "96.L052 | BOOT_R2671#1"
+  ],
+  "removedWordsFromR1n": 39,
+  "replacedFromR1n": "96.AR143",
+  "sourceSHA256": "e8d350a60f996efb409b6b8e133abf9c1f8d5406a850bc501a2ac806b527a90c",
+  "tablesAndDataPreserved": true,
+  "usedWords": 19966
+}
