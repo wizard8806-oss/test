@@ -1,0 +1,87 @@
+{
+  "observation_count": 1741,
+  "unknown_observations": 2,
+  "state_observation_counts": {
+    "0": 1739
+  },
+  "publication_count": 303,
+  "stale_success_observations": 2,
+  "maximum_sample_age_seconds": 21.785198,
+  "unmatched_status_observations": 8,
+  "freshness_seconds": 15,
+  "max_gap_seconds": 5,
+  "sampling_gaps": [
+    {
+      "from": "2026-12-16T08:08:22.775022+00:00",
+      "to": "2026-12-16T08:08:28.435293+00:00",
+      "seconds": 5.660271
+    },
+    {
+      "from": "2026-12-16T08:08:28.435293+00:00",
+      "to": "2026-12-16T08:08:37.367879+00:00",
+      "seconds": 8.932586
+    }
+  ],
+  "sequence_gaps": [],
+  "unavailable_episodes": [
+    {
+      "first_seen": "2026-12-16T08:08:37.367879+00:00",
+      "last_seen": "2026-12-16T08:08:40.785198+00:00",
+      "observation_count": 2,
+      "states": [
+        0
+      ],
+      "kinds": [
+        "stale_success"
+      ],
+      "end_reason": "fresh_observation",
+      "first_fresh_seen": "2026-12-16T08:08:42.106588+00:00",
+      "observed_recovery_elapsed_seconds": 4.738709
+    }
+  ],
+  "incomplete_last_jsonl_line": false,
+  "retained_commands": [
+    {
+      "sequence": 687,
+      "cmd": 148,
+      "status": "MODEM_TIMEOUT_CMD148",
+      "utc": "2026-12-15T22:47:42.144484+00:00",
+      "publication_observed": false
+    }
+  ],
+  "gateway": {
+    "msk": [
+      "10:59:06",
+      "11:29:04"
+    ],
+    "units": "seconds",
+    "columns": [
+      "count",
+      "p50",
+      "p95",
+      "max"
+    ],
+    "request_to_response": [
+      4580,
+      0.301,
+      0.365,
+      0.786
+    ],
+    "response_to_request": [
+      4581,
+      0.017,
+      1.044,
+      12.634
+    ]
+  },
+  "client": {
+    "samples": 817,
+    "frames": 444,
+    "copy_failed_msk": [
+      "11:08:24",
+      "11:08:41"
+    ],
+    "service_back_msk": "11:08:42",
+    "counter_back_msk": "11:08:45"
+  }
+}
