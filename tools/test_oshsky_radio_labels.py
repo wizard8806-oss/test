@@ -39,20 +39,22 @@ class RadioLabelsTests(unittest.TestCase):
                 label_errors(altered, 7)
 
 
-def exercise_pascal():
+def exercise_pascal(data=None, extra_vars="", extra_tests="", test_helpers=""):
     """Linux only. Exercise the Pascal branches with controlled file API results."""
     import subprocess
     import tempfile
     from _runtime import fpc, fpc_units
     from validate_radio_display_01 import STUB
 
-    data = label_errors(patch(FIXTURE.read_bytes()), 7)
+    if data is None:
+        data = label_errors(patch(FIXTURE.read_bytes()), 7)
     body = next("\n".join(s[3]) for s in parse_scripts(data) if s[1] == "StationRadioDiagnostics")
     variables = """
 const GetUserFilesPath = '.'; fomReset = 0;
 var FailCopy,FailOpen:Boolean; Opens,Closes,Cursor:Integer;
     Lines:array[0..9] of string;
 """
+    variables += extra_vars
     api = """
 function CopyFile(A,B:string;Overwrite:Boolean):Boolean;
 begin Result:=not FailCopy;end;
@@ -66,6 +68,7 @@ procedure TextFileClose;begin Inc(Closes);end;
 {{$mode objfpc}}{{$H+}}{{$codepage utf8}}
 uses cwstring,SysUtils,RadioStubs,RadioUi;
 var N:Integer;
+{test_helpers}
 procedure Check(B:Boolean);begin Inc(N);if not B then raise Exception.Create(IntToStr(N));end;
 procedure Tick;begin StationRadioUpdate;end;
 procedure Hidden;begin Check(Pos('нет данных',DiagRadio.Text)>0);end;
@@ -74,6 +77,7 @@ begin
  Lines[0]:='ARADIO1';Lines[1]:='SERVICE';Lines[2]:='0123456789abcdef0123456789abcdef';
  Lines[3]:='687';Lines[4]:='1700000000';Lines[5]:=Lines[4];Lines[6]:='0';
  Lines[7]:='20';Lines[8]:='2';Lines[9]:='11687';
+ {extra_tests}
  Tick;Check(Pos('4G',DiagRadio.Text)>0);Check(Closes=1);
  FailCopy:=True;Tick;Hidden;Check(DiagRadioNote.Text='{COPY_ERROR}');Check(Opens=1);
  FailCopy:=False;FailOpen:=True;Tick;Hidden;Check(DiagRadioNote.Text='{OPEN_ERROR}');

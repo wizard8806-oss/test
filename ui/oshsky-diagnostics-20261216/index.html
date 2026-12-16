@@ -77,7 +77,7 @@ h2 {font-size:20px;font-weight:620;letter-spacing:-.01em}
 .badge {gap:7px;font-size:var(--base);font-weight:600;white-space:nowrap}
 .badge svg,.state svg {width:18px;height:18px;stroke-width:2}
 .metrics {display:grid;grid-template-columns:1.2fr 1fr .85fr;gap:8px;padding-top:13px;border-top:1px solid var(--line)}
-.radio {grid-template-columns:1.28fr 1fr .72fr 1.05fr}
+.radio {grid-template-columns:1.22fr 1.18fr .6fr 1fr}
 .metrics dt {font-size:var(--small);color:var(--muted);margin-bottom:3px}
 .metrics dd {white-space:nowrap;font-size:30px;line-height:1.24;font-weight:600;letter-spacing:-.02em}
 .metrics small {font-size:.64em;font-weight:500}
@@ -121,9 +121,12 @@ button:hover .state {filter:brightness(1.15)}
 .tech dl div {display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0;gap:12px}
 .tech dt {color:var(--muted)}
 .tech dd {font-weight:600;text-align:right}
-.tech p {max-width:95ch}
+.tech p {max-width:115ch}
 .technicalNote {display:flex;align-items:flex-start;gap:12px}
 .technicalNote svg {color:var(--accent)}
+@media(min-width:981px) and (max-height:780px) {
+  .tech dl div {padding-block:6px}
+}
 .original {display:grid;position:relative;flex:1;width:100%;place-items:center;background:#0b1019;min-height:305px;border:1px solid var(--line)}
 .original img {position:absolute;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
 .original button {position:absolute;right:10px;top:10px}
@@ -259,7 +262,7 @@ dialog img {display:block;max-width:100%;max-height:calc(97vh - 66px);margin:aut
             </div>
             <dl class="metrics radio">
               <div><dt>Успешный опрос</dt><dd id="sample"></dd></div>
-              <div><dt>Сигнал CSQ</dt><dd id="signal"></dd></div>
+              <div><dt>Уровень сигнала</dt><dd id="signal"></dd></div>
               <div><dt>Сеть</dt><dd id="network"></dd></div>
               <div><dt>Питание</dt><dd id="volts"></dd></div>
             </dl>
@@ -285,6 +288,7 @@ dialog img {display:block;max-width:100%;max-height:calc(97vh - 66px);margin:aut
         <div><dt>Порог без изменения счётчика</dt><dd>15 с</dd></div>
       </dl>
       <div class="technicalNote"><svg aria-hidden="true"><use href="#i-info"/></svg><p id="techLine"></p></div>
+      <p><strong id="signalCode"></strong> · Уровень сигнала TELEOFIS. В диапазоне 0–32 большее число означает более сильный сигнал. Код 99 — уровень неизвестен.</p>
       <p class="note">На кадре нет имени непрочитанного тега. Число тегов ПЧ не показывает количество доступных приводов. Слова ПЛК не являются кодами ошибок ПЧ.</p>
     </section>
     <figure hidden class="original" id="picture">
@@ -382,6 +386,7 @@ function show(which) {
 function select(i) {
   pos=i;
   const f=frames[i],live=plcOK(f),modem=radioOK(f);
+  const knownSignal=modem && Number.isInteger(f.csq) && f.csq>=0 && f.csq<=32;
   const severity=!live?'error':f.event==='both'?'ok':'warn';
   el('summary').className='summary '+severity;
   el('alertIcon').setAttribute('href','#i-'+severity);
@@ -391,12 +396,17 @@ function select(i) {
   el('selectedTime').textContent=time(f);
   el('selectedTime').dateTime='2026-12-16T'+time(f)+'+03:00';
   badge('plcStatus',live?'ok':'error',live?'В пределах 15 с':'Задержка');
-  badge('modemStatus',modem?'ok':'warn',modem?'Есть показания':f.event==='copy'?'Сбой копирования':'Проба устарела');
+  let radioStatus='Есть показания';
+  if(!modem) radioStatus=f.event==='copy'?'Сбой копирования':'Проба устарела';
+  else if(!knownSignal) radioStatus='Уровень неизвестен';
+  else if(f.csq<12) radioStatus='Слабый сигнал';
+  badge('modemStatus',knownSignal && f.csq>=12?'ok':'warn',radioStatus);
   number('counter',f.n);
   number('age',live?f.age:'> 15','с',live?'':'error');
   number('mode',live?'СТОП':null);
   number('sample',f.sample,'с назад');
-  number('signal',f.csq);
+  number('signal',knownSignal?f.csq:null);
+  el('signalCode').textContent='CSQ '+(knownSignal || (modem && f.csq===99)?f.csq:'—');
   number('network',modem?'4G':null);
   number('volts',f.v,'В');
   el('pressure').textContent=live?'Нет достоверных данных':'Нет подтверждения ПЛК';
