@@ -6,13 +6,15 @@ param(
     [ValidateRange(1,3600)][int]$DurationSeconds = 600,
     [ValidateRange(1,30)][int]$IntervalSeconds = 1,
     [ValidatePattern('^\d{0,8}$')][string]$ExpectedSuffix = '',
+    [switch]$IncludeLastFailure,
     [switch]$Once
 )
 $ErrorActionPreference = 'Stop'
 $radioPath = Join-Path $RadioDirectory 'radio.txt'
 $statusPath = Join-Path $RadioDirectory 'radio-service-status.txt'
 $destination = [IO.Path]::GetFullPath($OutputPath)
-foreach($name in @('radio.txt','radio-service-status.txt','collector.lock','radio.stop')) {
+foreach($name in @('radio.txt','radio-service-status.txt','radio-command-last.txt',
+                   'radio-transport-last.txt','collector.lock','radio.stop')) {
     if([StringComparer]::OrdinalIgnoreCase.Equals(
         $destination,[IO.Path]::GetFullPath((Join-Path $RadioDirectory $name)))) {
         throw 'Output must not replace collector files'
@@ -36,6 +38,33 @@ function Read-SharedSnapshotLines([string]$snapshotPath) {
         while($null -ne ($line = $reader.ReadLine())) { $result.Add($line) }
         return $result.ToArray()
     } finally { $reader.Dispose() }
+}
+function Read-LastRadioFailure {
+    # Both files can outlive a successful poll. Only the command has RUN/SEQ.
+    # Keep independent observations. Never export an unparsed line.
+    $result = [ordered]@{ command = $null; transport = $null }
+    $stamp = '([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{7}Z)'
+    $commands = '(78|123|131|148)'
+    try {
+        $lines = @(Read-SharedSnapshotLines (Join-Path $RadioDirectory 'radio-command-last.txt'))
+        $pattern = '^UTC='+$stamp+' RUN=([0-9a-f]{32}) SEQ=([1-9][0-9]*) CMD='+$commands+
+                   ' STATUS=(MODEM_AUTH_REQUIRED|MODEM_AUTH_REJECTED|MODEM_COMMAND_ERROR|MODEM_TIMEOUT_CMD\4)$'
+        if($lines.Count -ne 1 -or $lines[0] -cnotmatch $pattern) { throw 'Unexpected command format' }
+        $result.command = [ordered]@{
+            utc = $Matches[1]; run_id = $Matches[2]; sequence = [long]$Matches[3]
+            cmd = [int]$Matches[4]; status = $Matches[5]
+        }
+    } catch { $result['command_error'] = $_.Exception.GetType().Name }
+    try {
+        $lines = @(Read-SharedSnapshotLines (Join-Path $RadioDirectory 'radio-transport-last.txt'))
+        $pattern = '^'+$stamp+' cmd='+$commands+' sent=1 targetSelected=1 frames=([0-9]+) targetFrames=([0-9]+) ms=([0-9]+)$'
+        if($lines.Count -ne 1 -or $lines[0] -cnotmatch $pattern) { throw 'No timeout record' }
+        $result.transport = [ordered]@{
+            utc = $Matches[1]; cmd = [int]$Matches[2]; frames = [int]$Matches[3]
+            target_frames = [int]$Matches[4]; elapsed_ms = [long]$Matches[5]
+        }
+    } catch { $result['transport_error'] = $_.Exception.GetType().Name }
+    return $result
 }
 try {
     do {
@@ -90,6 +119,7 @@ try {
             at = $now.ToString('o'); radio = $radio; radio_read_error = $readError
             collector_status = $status; status_read_error = $statusError
         }
+        if($IncludeLastFailure) { $row['last_failure'] = Read-LastRadioFailure }
         $writer.WriteLine(($row | ConvertTo-Json -Depth 6 -Compress))
         $writer.Flush(); $count++
         if($Once) { break }

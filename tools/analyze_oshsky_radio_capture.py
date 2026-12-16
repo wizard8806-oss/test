@@ -17,6 +17,29 @@ import re
 from analyze_oshsky_data_capture import instant, integer, load_samples
 
 
+def remember_command(row, recorded):
+    # This is the last failure, not necessarily the latest publication.
+    # The transport record has no RUN/SEQ, so never auto-join it here.
+    detail = row.get("last_failure")
+    item = detail.get("command") if isinstance(detail, dict) else None
+    if item is None:
+        return
+    if not isinstance(item, dict):
+        raise ValueError("Invalid retained command")
+    run, seq = item.get("run_id"), integer(item.get("sequence"))
+    cmd, status = integer(item.get("cmd")), item.get("status")
+    if (not isinstance(run, str) or not re.fullmatch(r"[a-fA-F0-9]{32}", run)
+            or seq is None or seq < 1 or cmd not in (78, 123, 131, 148)
+            or status not in ("MODEM_AUTH_REQUIRED", "MODEM_AUTH_REJECTED",
+                              "MODEM_COMMAND_ERROR", f"MODEM_TIMEOUT_CMD{cmd}")):
+        raise ValueError("Invalid retained command fields")
+    key = (run.lower(), seq)
+    event = dict(run_id=key[0], sequence=seq, cmd=cmd, status=status,
+                 utc=instant(item.get("utc")).isoformat())
+    if recorded.setdefault(key, event) != event:
+        raise ValueError("Conflicting command records for one publication")
+
+
 def analyze(samples, freshness_seconds=15, max_gap_seconds=5, *, missing_run=False):
     for limit in (freshness_seconds, max_gap_seconds):
         if not math.isfinite(limit) or limit <= 0:
@@ -24,6 +47,7 @@ def analyze(samples, freshness_seconds=15, max_gap_seconds=5, *, missing_run=Fal
     states = Counter()
     publications, by_key, fingerprints = [], {}, {}
     episodes, gaps = [], []
+    sequence_gaps, recorded = [], {}
     previous_at = previous_publication = episode = None
     unknown = stale = unmatched = count = 0
     maximum_age = None
@@ -55,6 +79,7 @@ def analyze(samples, freshness_seconds=15, max_gap_seconds=5, *, missing_run=Fal
                 finish("sampling_gap")
         previous_at = at
         count += 1
+        remember_command(row, recorded)
         radio = row.get("radio")
         if row.get("radio_read_error") or radio is None:
             unknown += 1
@@ -79,6 +104,8 @@ def analyze(samples, freshness_seconds=15, max_gap_seconds=5, *, missing_run=Fal
         fingerprint = tuple(values[1:])
         if key in fingerprints and fingerprints[key] != fingerprint:
             raise ValueError("One publication identity has conflicting payloads")
+        if key in by_key and by_key[key] is not previous_publication:
+            raise ValueError("An older publication reappeared")
         if key not in by_key:
             pub = {"run_id": key[0], "sequence": seq, "state": state,
                    "published_epoch": published, "sample_epoch": sample,
@@ -92,6 +119,12 @@ def analyze(samples, freshness_seconds=15, max_gap_seconds=5, *, missing_run=Fal
                     raise ValueError("Publisher sequence or clock moved backwards")
                 if seq == old["sequence"] + 1:
                     old["next_publication_seconds"] = published - old["published_epoch"]
+                elif run is not None:
+                    sequence_gaps.append(dict(run_id=key[0], first_missing=old["sequence"] + 1,
+                                              last_missing=seq - 1, count=seq - old["sequence"] - 1))
+                    finish("sequence_gap")
+            elif previous_publication is not None:
+                finish("publisher_changed")
             by_key[key] = pub
             fingerprints[key] = fingerprint
             publications.append(pub)
@@ -142,12 +175,15 @@ def analyze(samples, freshness_seconds=15, max_gap_seconds=5, *, missing_run=Fal
         "stale_success_observations": stale, "maximum_sample_age_seconds": maximum_age,
         "unmatched_status_observations": unmatched,
         "freshness_seconds": freshness_seconds, "max_gap_seconds": max_gap_seconds,
-        "sampling_gaps": gaps, "publications": publications,
+        "sampling_gaps": gaps, "sequence_gaps": sequence_gaps, "publications": publications,
+        "retained_commands": [dict(event, publication_observed=key in by_key)
+                              for key, event in recorded.items()],
         "unavailable_episodes": episodes,
         "limits": [
             "Observed episodes and file reads are not counts of physical modem outages",
             "Sampling gaps and read errors do not establish continuous unavailability or recovery",
             "Status matching uses timestamps; the two files are not an atomic snapshot",
+            "A missing sequence is unobserved. A retained failure may predate the recording.",
             "Publication timing alone does not locate a failure in Main, cloud, modem or PLC",
         ],
     }

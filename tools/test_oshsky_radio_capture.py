@@ -29,6 +29,44 @@ def observation(second, seq=1, state=0, published=0, sample=0,
 
 
 class RadioCaptureTests(unittest.TestCase):
+    def test_missing_686_and_688_do_not_define_recovery_time(self):
+        rows = [observation(0, 685), observation(2, 687, 2, 2, code="MODEM_TIMEOUT_CMD148"),
+                observation(4, 689, published=4, sample=4)]
+        for row in rows[1:]:
+            row["last_failure"] = {"command": {
+                "utc": (BASE + timedelta(seconds=2)).isoformat(), "run_id": "a"*32,
+                "sequence": 687, "cmd": 148, "status": "MODEM_TIMEOUT_CMD148"},
+                "transport": {"cmd": 131, "elapsed_ms": 8033}}
+        result = analyze(rows)
+        self.assertEqual([g["first_missing"] for g in result["sequence_gaps"]], [686, 688])
+        self.assertEqual(result["sampling_gaps"], [])
+        self.assertEqual(result["unavailable_episodes"][0]["end_reason"], "sequence_gap")
+        self.assertNotIn("observed_recovery_elapsed_seconds", result["unavailable_episodes"][0])
+        self.assertEqual(len(result["retained_commands"]), 1)
+        self.assertTrue(result["retained_commands"][0]["publication_observed"])
+        self.assertNotIn("elapsed_ms", result["retained_commands"][0])
+        self.assertEqual(result["publications"][-1]["state"], 0)
+
+    def test_prior_failure_is_not_current_even_with_the_same_sequence(self):
+        row = observation(1)
+        row["last_failure"] = {"command": {"utc": BASE.isoformat(), "run_id": "b"*32,
+                                            "sequence": 1, "cmd": 148, "status": "MODEM_TIMEOUT_CMD148"}}
+        result = analyze([row])
+        self.assertFalse(result["retained_commands"][0]["publication_observed"])
+        self.assertEqual(result["unavailable_episodes"], [])
+        row["last_failure"]["command"]["status"] = "MODEM_TIMEOUT_CMD131"
+        with self.assertRaisesRegex(ValueError, "command fields"):
+            analyze([row])
+
+    def test_publisher_restart_does_not_establish_recovery(self):
+        result = analyze([observation(0, 11, state=2), observation(1, run="b"*32)])
+        self.assertEqual(result["sequence_gaps"], [])
+        self.assertEqual(result["unavailable_episodes"][0]["end_reason"], "publisher_changed")
+
+    def test_old_publication_returning_after_newer_one_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "older publication"):
+            analyze([observation(0), observation(1, 2), observation(2)])
+
     def test_legacy_csv_preserves_missing_metadata_and_repeated_publications(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "service.csv"

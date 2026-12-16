@@ -15,7 +15,7 @@ PWSH_EXE = shutil.which(PWSH) or (PWSH if Path(PWSH).is_file() else shutil.which
 
 
 class RadioSnapshotTests(unittest.TestCase):
-    def run_reader(self, folder, output='capture.jsonl'):
+    def run_reader(self, folder, output='capture.jsonl', *, details=False):
         self.assertIsNotNone(PWSH_EXE, 'PowerShell is required for the file observer tests')
         folder = Path(folder)
         env = os.environ | {
@@ -25,7 +25,7 @@ class RadioSnapshotTests(unittest.TestCase):
         return subprocess.run(
             [PWSH_EXE, '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(SCRIPT),
              '-RadioDirectory', str(folder), '-OutputPath', str(folder/output),
-             '-ExpectedSuffix', '4321', '-Once'],
+             '-ExpectedSuffix', '4321', '-Once', *(['-IncludeLastFailure'] if details else [])],
             capture_output=True, text=True, env=env, timeout=20,
         )
 
@@ -48,6 +48,7 @@ class RadioSnapshotTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             text = (Path(tmp)/'capture.jsonl').read_text()
             row = json.loads(text)
+            self.assertNotIn('last_failure', row)
             self.assertEqual(row['radio']['csq_raw'], 18)
             self.assertEqual(row['radio']['millivolts'], 11800)
             self.assertGreaterEqual(row['radio']['sample_age_seconds'], 2)
@@ -58,6 +59,51 @@ class RadioSnapshotTests(unittest.TestCase):
             self.assertEqual(path.read_text(), before)
             self.assertEqual(status.read_bytes(), status_before)
             self.assertFalse((Path(tmp)/'collector.lock').exists())
+
+    def test_previous_timeout_and_transport_have_independent_timestamps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.publication(tmp)
+            folder = Path(tmp)
+            command = folder/'radio-command-last.txt'
+            transport = folder/'radio-transport-last.txt'
+            command.write_text('UTC=2026-12-15T22:47:42.1440000Z RUN='+'a'*32+
+                               ' SEQ=687 CMD=148 STATUS=MODEM_TIMEOUT_CMD148')
+            transport.write_text('2026-12-15T22:47:41.0000000Z cmd=148 sent=1 targetSelected=1 '
+                                 'frames=0 targetFrames=0 ms=8043')
+            original = command.read_bytes(), transport.read_bytes()
+            result = self.run_reader(tmp, details=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            row = json.loads((folder/'capture.jsonl').read_text())
+            self.assertEqual(row['radio']['state'], 0)
+            failure = row['last_failure']
+            self.assertEqual(failure['command']['sequence'], 687)
+            self.assertEqual(failure['command']['cmd'], 148)
+            self.assertEqual(failure['transport']['elapsed_ms'], 8043)
+            self.assertNotEqual(failure['command']['utc'], failure['transport']['utc'])
+            self.assertNotIn('sequence', failure['transport'])
+            self.assertEqual((command.read_bytes(), transport.read_bytes()), original)
+
+    def test_invalid_details_are_not_copied_and_do_not_hide_the_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.publication(tmp)
+            folder = Path(tmp)
+            (folder/'radio-command-last.txt').write_text(
+                'UTC=2026-12-15T22:47:42.1440000Z RUN='+'a'*32+' SEQ=687 CMD=148 STATUS=MODEM_TIMEOUT_CMD131')
+            (folder/'radio-transport-last.txt').write_text('unexpected-private-line')
+            result = self.run_reader(tmp, details=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            text = (folder/'capture.jsonl').read_text()
+            self.assertNotIn('unexpected-private-line', text)
+            row = json.loads(text)
+            self.assertEqual(row['radio']['sequence'], 21)
+            self.assertIsNone(row['last_failure']['command'])
+            self.assertIsNone(row['last_failure']['transport'])
+
+    def test_capture_cannot_create_a_collector_detail_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ('radio-command-last.txt', 'radio-transport-last.txt'):
+                self.assertNotEqual(self.run_reader(tmp, name).returncode, 0)
+                self.assertFalse((Path(tmp)/name).exists())
 
     def test_missing_files_are_unknown_observations(self):
         with tempfile.TemporaryDirectory() as tmp:
