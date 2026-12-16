@@ -1,4 +1,5 @@
 """Exercise the passive reader on synthetic publications with real PowerShell."""
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -15,7 +16,7 @@ PWSH_EXE = shutil.which(PWSH) or (PWSH if Path(PWSH).is_file() else shutil.which
 
 
 class RadioSnapshotTests(unittest.TestCase):
-    def run_reader(self, folder, output='capture.jsonl', *, details=False):
+    def run_reader(self, folder, output='capture.jsonl', *, details=False, measure=False):
         self.assertIsNotNone(PWSH_EXE, 'PowerShell is required for the file observer tests')
         folder = Path(folder)
         env = os.environ | {
@@ -25,8 +26,9 @@ class RadioSnapshotTests(unittest.TestCase):
         return subprocess.run(
             [PWSH_EXE, '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(SCRIPT),
              '-RadioDirectory', str(folder), '-OutputPath', str(folder/output),
-             '-ExpectedSuffix', '4321', '-Once', *(['-IncludeLastFailure'] if details else [])],
-            capture_output=True, text=True, env=env, timeout=20,
+             '-ExpectedSuffix', '4321', '-Once', *(['-IncludeLastFailure'] if details else []),
+             *(['-MeasureReads'] if measure else [])],
+            capture_output=True, text=True, errors='replace', env=env, timeout=20,
         )
 
     def publication(self, folder, state=0, sample=None):
@@ -49,6 +51,7 @@ class RadioSnapshotTests(unittest.TestCase):
             text = (Path(tmp)/'capture.jsonl').read_text()
             row = json.loads(text)
             self.assertNotIn('last_failure', row)
+            self.assertNotIn('read_io', row)
             self.assertEqual(row['radio']['csq_raw'], 18)
             self.assertEqual(row['radio']['millivolts'], 11800)
             self.assertGreaterEqual(row['radio']['sample_age_seconds'], 2)
@@ -112,6 +115,58 @@ class RadioSnapshotTests(unittest.TestCase):
             row = json.loads((Path(tmp)/'capture.jsonl').read_text())
             self.assertIsNone(row['radio'])
             self.assertIsNotNone(row['radio_read_error'])
+
+    def test_measured_missing_files_record_local_cause_without_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.run_reader(tmp, measure=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            row = json.loads((Path(tmp)/'capture.jsonl').read_text())
+            self.assertIsNone(row['radio'])
+            self.assertIsNotNone(row['radio_read_error'])
+            self.assertIsNotNone(row['status_read_error'])
+            self.assertEqual(row['at'], row['read_io']['radio']['finished_utc'])
+            for name in ('radio', 'status'):
+                measurement = row['read_io'][name]
+                self.assertEqual(measurement['failed_stage'], 'open')
+                self.assertEqual(measurement['exception'], 'FileNotFoundException')
+                self.assertEqual(measurement['hresult'], '0x80070002')
+                if os.name == 'nt':
+                    self.assertEqual(measurement['win32'], 2)
+                else:
+                    self.assertNotIn('win32', measurement)
+            self.assertNotIn(Path(tmp).name, str(row))
+
+    def test_measured_reads_are_independent_of_status_and_retained_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path, before = self.publication(tmp)
+            result = self.run_reader(tmp, details=True, measure=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            row = json.loads((Path(tmp)/'capture.jsonl').read_text())
+            radio, status = row['read_io']['radio'], row['read_io']['status']
+            self.assertEqual(row['at'], radio['finished_utc'])
+            self.assertEqual(row['radio']['sequence'], 21)
+            self.assertNotIn('failed_stage', radio)
+            self.assertEqual(status['failed_stage'], 'open')
+            self.assertIsNone(row['last_failure']['command'])
+            self.assertLessEqual(datetime.fromisoformat(row['at']), datetime.fromisoformat(status['started_utc']))
+            for item in (radio, status):
+                self.assertGreaterEqual(item['elapsed_ms'], 0)
+                self.assertLessEqual(datetime.fromisoformat(item['started_utc']),
+                                     datetime.fromisoformat(item['finished_utc']))
+            self.assertEqual(path.read_text(), before)
+
+    def test_malformed_snapshot_does_not_generate_an_io_error_code(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp)/'radio.txt').write_text('not-a-valid-snapshot')
+            (Path(tmp)/'radio-service-status.txt').write_text('STATUS=OK\n')
+            result = self.run_reader(tmp, measure=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            row = json.loads((Path(tmp)/'capture.jsonl').read_text())
+            self.assertIsNone(row['radio'])
+            self.assertIsNotNone(row['radio_read_error'])
+            self.assertEqual(row['collector_status']['STATUS'], 'OK')
+            self.assertNotIn('hresult', str(row['read_io']))
+            self.assertNotIn('not-a-valid-snapshot', str(row))
 
     def test_collector_error_does_not_become_fresh_radio_success(self):
         with tempfile.TemporaryDirectory() as tmp:

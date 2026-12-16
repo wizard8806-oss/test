@@ -7,6 +7,7 @@ param(
     [ValidateRange(1,30)][int]$IntervalSeconds = 1,
     [ValidatePattern('^\d{0,8}$')][string]$ExpectedSuffix = '',
     [switch]$IncludeLastFailure,
+    [switch]$MeasureReads,
     [switch]$Once
 )
 $ErrorActionPreference = 'Stop'
@@ -27,17 +28,47 @@ $writer = [IO.StreamWriter]::new($stream,[Text.UTF8Encoding]::new($false))
 $epoch = [DateTimeOffset]::new(1970,1,1,0,0,0,[TimeSpan]::Zero)
 $timer = [Diagnostics.Stopwatch]::StartNew()
 $count = 0
-function Read-SharedSnapshotLines([string]$snapshotPath) {
+function Read-SharedSnapshotLines([string]$snapshotPath, [Collections.IDictionary]$measurement) {
     # The collector publishes with File.Replace. Allow its atomic rename while
     # reading the old snapshot so the observer cannot take over publication.
     $sharing = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
-    $file = [IO.File]::Open($snapshotPath,[IO.FileMode]::Open,[IO.FileAccess]::Read,$sharing)
-    $reader = [IO.StreamReader]::new($file,[Text.Encoding]::UTF8,$true)
+    $stage = 'open'
+    if($null -ne $measurement) {
+        $measurement.started_utc = [DateTimeOffset]::UtcNow.ToString('o')
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+    }
     try {
-        $result = [Collections.Generic.List[string]]::new()
-        while($null -ne ($line = $reader.ReadLine())) { $result.Add($line) }
+        $file = [IO.File]::Open($snapshotPath,[IO.FileMode]::Open,[IO.FileAccess]::Read,$sharing)
+        $reader = $null
+        try {
+            $stage = 'read'
+            $reader = [IO.StreamReader]::new($file,[Text.Encoding]::UTF8,$true)
+            $result = [Collections.Generic.List[string]]::new()
+            while($null -ne ($line = $reader.ReadLine())) { $result.Add($line) }
+            $stage = 'close'
+        } finally {
+            if($null -ne $reader) { $reader.Dispose() } else { $file.Dispose() }
+        }
         return $result.ToArray()
-    } finally { $reader.Dispose() }
+    } catch {
+        if($null -ne $measurement) {
+            # Only this observer's error. No exception message, file path or source data.
+            $cause = $_.Exception.GetBaseException()
+            $measurement.failed_stage = $stage
+            $measurement.exception = $cause.GetType().Name
+            $measurement.hresult = '0x{0:X8}' -f $cause.HResult
+            if([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT -and
+               $measurement.hresult.StartsWith('0x8007')) {
+                $measurement.win32 = $cause.HResult -band 0xffff
+            }
+        }
+        throw
+    } finally {
+        if($null -ne $measurement) {
+            $measurement.elapsed_ms = $watch.Elapsed.TotalMilliseconds
+            $measurement.finished_utc = [DateTimeOffset]::UtcNow.ToString('o')
+        }
+    }
 }
 function Read-LastRadioFailure {
     # Both files can outlive a successful poll. Only the command has RUN/SEQ.
@@ -69,11 +100,20 @@ function Read-LastRadioFailure {
 try {
     do {
         $now = [DateTimeOffset]::UtcNow
-        $nowEpoch = [long][Math]::Floor(($now-$epoch).TotalSeconds)
         $radio = $null; $readError = $null; $statusError = $null
+        $radioIO = $null; $statusIO = $null
+        if($MeasureReads) { $radioIO = [ordered]@{}; $statusIO = [ordered]@{} }
         $status = @{}
         try {
-            $lines = @(Read-SharedSnapshotLines $radioPath)
+            try { $lines = @(Read-SharedSnapshotLines $radioPath $radioIO) }
+            finally {
+                # An open may stall across a publication. Date a measured sample
+                # at the end of the radio read, before opening the status file.
+                if($MeasureReads) {
+                    $now = [DateTimeOffset]::ParseExact($radioIO.finished_utc,'o',[Globalization.CultureInfo]::InvariantCulture)
+                }
+            }
+            $nowEpoch = [long][Math]::Floor(($now-$epoch).TotalSeconds)
             if($lines.Length -ne 10 -or $lines[0] -cne 'ARADIO1' -or
                $lines[1] -cnotin @('SERVICE','USB')) { throw 'Invalid ARADIO1 publication' }
             $numbers = @()
@@ -98,7 +138,7 @@ try {
             }
         } catch { $readError = $_.Exception.GetType().Name }
         try {
-            foreach($line in (Read-SharedSnapshotLines $statusPath)) {
+            foreach($line in (Read-SharedSnapshotLines $statusPath $statusIO)) {
                 $pair = $line.Split([char[]]'=',2)
                 if($pair.Length -ne 2) { continue }
                 if($pair[0] -cin @('UTC','SOURCE','STATION','GROUP','STATUS')) {
@@ -119,6 +159,7 @@ try {
             at = $now.ToString('o'); radio = $radio; radio_read_error = $readError
             collector_status = $status; status_read_error = $statusError
         }
+        if($MeasureReads) { $row['read_io'] = [ordered]@{radio=$radioIO; status=$statusIO} }
         if($IncludeLastFailure) { $row['last_failure'] = Read-LastRadioFailure }
         $writer.WriteLine(($row | ConvertTo-Json -Depth 6 -Compress))
         $writer.Flush(); $count++
