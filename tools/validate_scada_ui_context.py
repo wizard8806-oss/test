@@ -20,7 +20,8 @@ def main():
     expected={'EnumWindows','GetWindowThreadProcessId','IsWindowVisible','GetWindowText',
               'GetClassName','GetClientRect','GetDpiForWindow','GetForegroundWindow',
               'IsWindowEnabled','IsIconic','IsHungAppWindow','GetWindow','GetLastActivePopup',
-              'GetWindowRect','GetSystemMetrics',
+              'GetWindowRect','GetSystemMetrics','ClientToScreen','MonitorFromWindow','GetMonitorInfoW',
+              'GetWindowDpiAwarenessContext','GetThreadDpiAwarenessContext','GetAwarenessFromDpiAwarenessContext',
               'GetProcessWindowStation','GetThreadDesktop','GetCurrentThreadId',
               'WTSGetActiveConsoleSessionId','GetUserObjectInformation','OpenProcess',
               'OpenProcessToken','GetTokenInformation','CloseHandle'}
@@ -51,8 +52,28 @@ foreach($case in $cases){
 }
 Write-Host 'PASS 8 project-name cases; unknown/generic captions do not prove project state'
 Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'interop.cs')))
-if(-not ('CodexScadaUiContextV2' -as [type])){throw 'Interop did not compile'}
+if(-not ('CodexScadaUiContextV3' -as [type])){throw 'Interop did not compile'}
 Write-Host 'PASS PowerShell syntax and CSharp interop compile only'
+$view=[CodexScadaUiContextV3+Viewport]::new()
+$rect=[CodexScadaUiContextV3+Rect]::new()
+$rect.Left=-1366
+$rect.Bottom=768
+$view.monitorOnScreen=$rect
+$rect.Left=-1316
+$rect.Top=16
+$rect.Right=-36
+$rect.Bottom=736
+$view.clientOnScreen=$rect
+$view.primary=$false
+$view.windowAwareness=0
+$view.probeAwareness=2
+$row=@{windows=@(@{viewport=$view})} | ConvertTo-Json -Depth 7 | ConvertFrom-Json
+$v=$row.windows[0].viewport
+if($v.monitorOnScreen.Left -ne -1366 -or $v.clientOnScreen.Left -ne -1316 -or
+   $v.clientOnScreen.Top -ne 16 -or ($v.clientOnScreen.Right-$v.clientOnScreen.Left) -ne 1280 -or
+   $v.windowAwareness -ne 0 -or $v.probeAwareness -ne 2 -or $v.primary -ne $false -or
+   $null -ne $v.workOnScreen){throw 'Viewport serialization differs'}
+Write-Host 'PASS synthetic secondary monitor, offset, DPI modes and missing work area'
 ''',encoding='utf8')
         env=dict(os.environ,XDG_CACHE_HOME=str(folder/'cache'),XDG_CONFIG_HOME=str(folder/'config'),XDG_DATA_HOME=str(folder/'data'))
         compiled=subprocess.run([PWSH,'-NoLogo','-NoProfile','-NonInteractive','-File',str(folder/'check.ps1'),str(path)],

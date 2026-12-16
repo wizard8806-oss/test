@@ -5,9 +5,50 @@ $interopSource=@'
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
-public static class CodexScadaUiContextV2 {
+public static class CodexScadaUiContextV3 {
   public delegate bool EnumProc(IntPtr hwnd, IntPtr data);
   [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+  [StructLayout(LayoutKind.Sequential)] struct Point { public int X, Y; }
+  [StructLayout(LayoutKind.Sequential)] struct MonitorInfo {
+    public uint Size;
+    public Rect Bounds, Work;
+    public uint Flags;
+  }
+  [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr hwnd, ref Point point);
+  [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+  [DllImport("user32.dll", ExactSpelling=true)] static extern bool GetMonitorInfoW(IntPtr monitor, ref MonitorInfo info);
+  [DllImport("user32.dll")] static extern IntPtr GetThreadDpiAwarenessContext();
+  [DllImport("user32.dll")] static extern IntPtr GetWindowDpiAwarenessContext(IntPtr hwnd);
+  [DllImport("user32.dll")] static extern int GetAwarenessFromDpiAwarenessContext(IntPtr context);
+
+  // Screen coordinates in the probe's DPI context. Never infer the client origin
+  // from the frame or silently assume the primary monitor starts at this window.
+  public sealed class Viewport {
+    public Rect? clientOnScreen, monitorOnScreen, workOnScreen;
+    public bool? primary;
+    public int? windowAwareness, probeAwareness;
+  }
+  public static Viewport Measure(IntPtr hwnd, bool hasClient, Rect client) {
+    Viewport view = new Viewport();
+    if (hasClient) {
+      Point a = new Point { X=client.Left, Y=client.Top };
+      Point b = new Point { X=client.Right, Y=client.Bottom };
+      if (ClientToScreen(hwnd,ref a) && ClientToScreen(hwnd,ref b))
+        view.clientOnScreen = new Rect { Left=a.X, Top=a.Y, Right=b.X, Bottom=b.Y };
+    }
+    IntPtr monitor = MonitorFromWindow(hwnd,0);
+    MonitorInfo info = new MonitorInfo { Size=(uint)Marshal.SizeOf(typeof(MonitorInfo)) };
+    if (monitor!=IntPtr.Zero && GetMonitorInfoW(monitor,ref info)) {
+      view.monitorOnScreen=info.Bounds;
+      view.workOnScreen=info.Work;
+      view.primary=(info.Flags & 1)!=0;
+    }
+    try {
+      view.probeAwareness=GetAwarenessFromDpiAwarenessContext(GetThreadDpiAwarenessContext());
+      view.windowAwareness=GetAwarenessFromDpiAwarenessContext(GetWindowDpiAwarenessContext(hwnd));
+    } catch (EntryPointNotFoundException) { /* Older Windows versions. */ }
+    return view;
+  }
   [DllImport("user32.dll", SetLastError=true)] public static extern bool EnumWindows(EnumProc callback, IntPtr data);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
@@ -102,47 +143,59 @@ $result=[ordered]@{
  projectNameEvidence='window-title-text-only';activeProjectEstablished=$false
 }
 if($result.platformSupported) {
- # A previous probe may have loaded V1 in this PowerShell session.
- if(-not ('CodexScadaUiContextV2' -as [type])){Add-Type -TypeDefinition $interopSource}
+ # A previous probe may have loaded an older type in this PowerShell session.
+ if(-not ('CodexScadaUiContextV3' -as [type])){Add-Type -TypeDefinition $interopSource}
  $caller=[Diagnostics.Process]::GetCurrentProcess()
- $result.virtualScreen=[ordered]@{left=[CodexScadaUiContextV2]::GetSystemMetrics(76);top=[CodexScadaUiContextV2]::GetSystemMetrics(77);width=[CodexScadaUiContextV2]::GetSystemMetrics(78);height=[CodexScadaUiContextV2]::GetSystemMetrics(79)}
- $station=[CodexScadaUiContextV2]::ObjectName([CodexScadaUiContextV2]::GetProcessWindowStation())
- $desktop=[CodexScadaUiContextV2]::ObjectName([CodexScadaUiContextV2]::GetThreadDesktop([CodexScadaUiContextV2]::GetCurrentThreadId()))
- $result.caller=[ordered]@{processId=$PID;sessionId=$caller.SessionId;elevated=[CodexScadaUiContextV2]::Elevated([uint32]$PID);windowStation=$station;desktop=$desktop;activeConsoleSessionId=[CodexScadaUiContextV2]::WTSGetActiveConsoleSessionId()}
+ $result.virtualScreen=[ordered]@{left=[CodexScadaUiContextV3]::GetSystemMetrics(76);top=[CodexScadaUiContextV3]::GetSystemMetrics(77);width=[CodexScadaUiContextV3]::GetSystemMetrics(78);height=[CodexScadaUiContextV3]::GetSystemMetrics(79)}
+ $station=[CodexScadaUiContextV3]::ObjectName([CodexScadaUiContextV3]::GetProcessWindowStation())
+ $desktop=[CodexScadaUiContextV3]::ObjectName([CodexScadaUiContextV3]::GetThreadDesktop([CodexScadaUiContextV3]::GetCurrentThreadId()))
+ $result.caller=[ordered]@{processId=$PID;sessionId=$caller.SessionId;elevated=[CodexScadaUiContextV3]::Elevated([uint32]$PID);windowStation=$station;desktop=$desktop;activeConsoleSessionId=[CodexScadaUiContextV3]::WTSGetActiveConsoleSessionId()}
  $processRows=[Collections.Generic.List[object]]::new();$processById=@{}
  foreach($process in @(Get-Process | Where-Object {$_.ProcessName -match '^(Server|Client|Editor|modbusopcserver|MasterOPC)$'})) {
   $session=$null;$hasMain=$null
   try{$process.Refresh();$session=$process.SessionId;$hasMain=$process.MainWindowHandle -ne [IntPtr]::Zero}catch{}
-  $row=[pscustomobject]@{name=$process.ProcessName;id=$process.Id;sessionId=$session;sameSessionAsCaller=($null -ne $session -and $session -eq $caller.SessionId);elevated=[CodexScadaUiContextV2]::Elevated([uint32]$process.Id);hasMainWindow=$hasMain}
+  $row=[pscustomobject]@{name=$process.ProcessName;id=$process.Id;sessionId=$session;sameSessionAsCaller=($null -ne $session -and $session -eq $caller.SessionId);elevated=[CodexScadaUiContextV3]::Elevated([uint32]$process.Id);hasMainWindow=$hasMain}
   $processRows.Add($row);$processById[[int]$process.Id]=$row
  }
  $windowRows=[Collections.Generic.List[object]]::new();$enumState=@{seen=0;errors=0}
- $foreground=[CodexScadaUiContextV2]::GetForegroundWindow()
- $callback=[CodexScadaUiContextV2+EnumProc]{param([IntPtr]$Window,[IntPtr]$Unused)
+ $foreground=[CodexScadaUiContextV3]::GetForegroundWindow()
+ $callback=[CodexScadaUiContextV3+EnumProc]{param([IntPtr]$Window,[IntPtr]$Unused)
   $enumState.seen++
   try {
-   [uint32]$owner=0;[void][CodexScadaUiContextV2]::GetWindowThreadProcessId($Window,[ref]$owner)
+   [uint32]$owner=0;[void][CodexScadaUiContextV3]::GetWindowThreadProcessId($Window,[ref]$owner)
    if($processById.ContainsKey([int]$owner)) {
     $text=[Text.StringBuilder]::new(2048);$className=[Text.StringBuilder]::new(256)
-    [void][CodexScadaUiContextV2]::GetWindowText($Window,$text,$text.Capacity)
-    [void][CodexScadaUiContextV2]::GetClassName($Window,$className,$className.Capacity)
+    [void][CodexScadaUiContextV3]::GetWindowText($Window,$text,$text.Capacity)
+    [void][CodexScadaUiContextV3]::GetClassName($Window,$className,$className.Capacity)
     $title=$text.ToString();$project=Get-UiProjectName $title
-    $rect=[CodexScadaUiContextV2+Rect]::new();$hasRect=[CodexScadaUiContextV2]::GetClientRect($Window,[ref]$rect)
-    $outer=[CodexScadaUiContextV2+Rect]::new();$hasOuter=[CodexScadaUiContextV2]::GetWindowRect($Window,[ref]$outer)
+    $rect=[CodexScadaUiContextV3+Rect]::new();$hasRect=[CodexScadaUiContextV3]::GetClientRect($Window,[ref]$rect)
+    $outer=[CodexScadaUiContextV3+Rect]::new();$hasOuter=[CodexScadaUiContextV3]::GetWindowRect($Window,[ref]$outer)
     $bounds=$null
     if($hasOuter){$bounds=[ordered]@{left=$outer.Left;top=$outer.Top;right=$outer.Right;bottom=$outer.Bottom}}
-    $ownerWindow=[CodexScadaUiContextV2]::GetWindow($Window,4)
-    $popup=[CodexScadaUiContextV2]::GetLastActivePopup($Window)
+    $ownerWindow=[CodexScadaUiContextV3]::GetWindow($Window,4)
+    $popup=[CodexScadaUiContextV3]::GetLastActivePopup($Window)
     $ownerHandle=$null;$popupHandle=$null
     if($ownerWindow -ne [IntPtr]::Zero){$ownerHandle='0x{0:X}' -f $ownerWindow.ToInt64()}
     if($popup -ne [IntPtr]::Zero){$popupHandle='0x{0:X}' -f $popup.ToInt64()}
-    $dpi=$null;try{$dpi=[CodexScadaUiContextV2]::GetDpiForWindow($Window)}catch{}
-    $windowRows.Add([pscustomobject]@{processId=$owner;processName=$processById[[int]$owner].name;handle=('0x{0:X}' -f $Window.ToInt64());visible=[CodexScadaUiContextV2]::IsWindowVisible($Window);enabled=[CodexScadaUiContextV2]::IsWindowEnabled($Window);minimized=[CodexScadaUiContextV2]::IsIconic($Window);appearsHung=[CodexScadaUiContextV2]::IsHungAppWindow($Window);ownerHandle=$ownerHandle;lastActivePopupHandle=$popupHandle;outerRect=$bounds;foreground=($Window -eq $foreground);className=$className.ToString();titlePresent=($title.Length -gt 0);titleSHA256=(Get-UiHash $title);projectName=$project;clientRectRead=$hasRect;clientWidth=($rect.Right-$rect.Left);clientHeight=($rect.Bottom-$rect.Top);dpi=$dpi})
+    $dpi=$null;try{$dpi=[CodexScadaUiContextV3]::GetDpiForWindow($Window)}catch{}
+    $viewport=$null
+    if($processById[[int]$owner].name -eq 'Client') {
+     $viewport=[CodexScadaUiContextV3]::Measure($Window,$hasRect,$rect)
+    }
+    $windowRows.Add([pscustomobject]@{
+     processId=$owner;processName=$processById[[int]$owner].name;handle=('0x{0:X}' -f $Window.ToInt64())
+     visible=[CodexScadaUiContextV3]::IsWindowVisible($Window);enabled=[CodexScadaUiContextV3]::IsWindowEnabled($Window)
+     minimized=[CodexScadaUiContextV3]::IsIconic($Window);appearsHung=[CodexScadaUiContextV3]::IsHungAppWindow($Window)
+     ownerHandle=$ownerHandle;lastActivePopupHandle=$popupHandle;outerRect=$bounds;foreground=($Window -eq $foreground)
+     className=$className.ToString();titlePresent=($title.Length -gt 0);titleSHA256=(Get-UiHash $title);projectName=$project
+     clientRectRead=$hasRect;clientWidth=($rect.Right-$rect.Left);clientHeight=($rect.Bottom-$rect.Top);dpi=$dpi
+     viewport=$viewport
+    })
    }
   } catch { $enumState.errors++ }
   return $true
  }
- $result.enumWindowsSucceeded=[CodexScadaUiContextV2]::EnumWindows($callback,[IntPtr]::Zero)
+ $result.enumWindowsSucceeded=[CodexScadaUiContextV3]::EnumWindows($callback,[IntPtr]::Zero)
  $result.enumWindowsError=0
  if(-not $result.enumWindowsSucceeded){$result.enumWindowsError=[Runtime.InteropServices.Marshal]::GetLastWin32Error()}
  [GC]::KeepAlive($callback)
