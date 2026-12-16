@@ -1,0 +1,62 @@
+{
+  "checked": [
+    {
+      "width": 1366,
+      "height": 768,
+      "scenes": 18,
+      "maxHeight": 768
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "scenes": 18,
+      "maxHeight": 1080
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "scenes": 18,
+      "maxHeight": 720
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "scenes": 18,
+      "maxHeight": 864
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "scenes": 18,
+      "maxHeight": 768
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "scenes": 18,
+      "maxHeight": 1086
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "scenes": 18,
+      "maxHeight": 1371
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "scenes": 18,
+      "maxHeight": 1389
+    }
+  ],
+  "browser": "Chromium",
+  "modes": [
+    "overview",
+    "technical",
+    "picture"
+  ],
+  "userInput": "mouse, arrow keys, Home, End, zoom, Escape",
+  "imagesDecoded": 6,
+  "externalRequests": 0,
+  "errors": 0
+}

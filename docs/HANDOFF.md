@@ -22,6 +22,12 @@ r1n и r1p из присланных r1m/r1l совпали с опублико�
 Рабочий сборщик в Program Files, каталог данных ProgramData, SCADA, ПЛК,
 ПЧ и HMI из Cloud не изменялись.
 
+16.12, Cloud, база `f9ccdd0`. По просьбе пользователя проверена
+[информативность «Диагностики»](ui/oshsky-diagnostics-20261216.md).
+В `ui/oshsky-diagnostics-20261216` отдельный эскиз с шестью кадрами Client.
+Проверка в Chromium прошла. В нативный проект изменения не переносились.
+Задание Windows по CopyFile и паузе Gateway остаётся прежним.
+
 ## 16.12.2026 · Ошский · [проверка чтения Radio03 в Windows](reports/oshsky-radio-reader-20261216.md)
 
 База 7c16b5e, ветка `codex/project-handoff-2026-10-31`, учтён 4aca2bb.
