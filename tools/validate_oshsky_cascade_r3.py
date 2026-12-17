@@ -12,11 +12,18 @@ from build_setpoint_feedback_pdw_01 import build
 from build_vfd_fault_export_r14 import inventory
 from prepare_setpoint_feedback_01 import ANCHOR, networks
 from validate_cascade_r10 import CascadeMachine as EdgeMachine
+from validate_drive_reset_r15 import Machine as BlockMachine
 from validate_telemetry_continuity import check as telemetry_check
 
 
 class CascadeMachine(EdgeMachine):
+    get = BlockMachine.get
+    put = BlockMachine.put
+
     def execute(self, code):
+        # r1m combines adjacent STOP settings copies into gated block moves.
+        if len(code) == 10 and code[2:4] == b'\xf4\xce':
+            return BlockMachine.execute(self, code)
         # Source04 uses the vendor's immediate subtraction for one-second +1.
         if len(code) in (12, 20) and code[-10:-6] == bytes.fromhex('7fe8f664'):
             contact = struct.unpack_from('>H', code)[0]
@@ -46,7 +53,7 @@ def exercise(raw):
     def scan(m, first=1, last=117, clock=False):
         m.bits['M', 1780] = clock
         for key, body in c.items():
-            if key.startswith('65.C') and first <= int(key[4:7]) <= last:
+            if key.startswith('65.C') and key[4:7].isdigit() and first <= int(key[4:7]) <= last:
                 m.execute(body)
 
     def fresh(stage=0, target=4):

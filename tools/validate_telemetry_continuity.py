@@ -31,8 +31,35 @@ def poll_rows(records, pumps=3):
     assert len(copies) == 2 and copies[0] == copies[1], 'R5000 copies differ'
     # Babanov filters the table at boot; Oshsky keeps the original four slaves.
     rows = [row for row in copies[0] if row[0] <= pumps]
-    assert len(rows) == (14 if pumps == 3 else 18), 'Unexpected runtime table'
+    assert len(rows) == (14 if pumps == 3 else 18), 'Unexpected source table'
     return rows
+
+
+def working_rows(rows, spans):
+    """D300 indexes the selected FUN150 table, not necessarily the ROM order."""
+    poll = spans['65.00 | MODBUS_MASTER_POLL']
+    if bytes.fromhex('f31b28004258') in poll:
+        assert not any(k.startswith('65.CNF') for k in spans), 'Ambiguous poll scheduler'
+        return rows
+    # Since r3g the poller uses R3650. Check the actual copy operands and
+    # destinations, independently of the row numbers in the ladder comments.
+    assert poll.count(bytes.fromhex('f31b26844258')) == 1, 'Unexpected poll table or WR'
+    scheduler = {k.split(' | ')[0]: body for k, body in spans.items() if k.startswith('65.CNF')}
+    order = []
+    for slot in range(18):
+        gate, op, source, target, length = struct.unpack('>5H', scheduler[f'65.CNF{slot+3:03d}'])
+        assert (gate, op, target, length) == (0x4f94, 0xf4ce, 0x2688 + 14*slot, 7)
+        row, remainder = divmod(source - 0x2804, 14)
+        assert remainder == 0
+        order.append(row)
+    assert sorted(order) == list(range(18)) and order[:8] == [0, 3, 16, 17, 8, 12, 13, 14]
+    # The short cycle replaces only slots 8/9. Confirm that every possible
+    # auxiliary pair is from the tail of the same full-cycle table.
+    for index, row in enumerate(order[8:]):
+        code = scheduler[f'65.CNF{28+index:03d}']
+        assert struct.unpack('>5H', code[-10:]) == (
+            index//2, 0xf4ce, 0x2804 + 14*row, 0x26f8 + 14*(index % 2), 7)
+    return [rows[i] for i in order]
 
 
 def check(source, pumps=3):
@@ -44,6 +71,12 @@ def check(source, pumps=3):
     spans = {label: framed['image'][pc:rungs[i + 1][0]]
              for i, (pc, label) in enumerate(rungs[:-1])}
     prep = spans.get('65.T000 | TELEMETRY_RESULT_ROW')
+    own_rows = (0, 3, 13) if pumps == 3 else (0, 3, 16, 17)
+    if pumps == 4:
+        active = working_rows(rows, spans)
+        if active != rows:
+            own_rows = (0, 1, 2, 3)
+        rows = active
 
     def expect(name, actual, wanted):
         cases.append(name)
@@ -60,7 +93,6 @@ def check(source, pumps=3):
         slave, local = pump + 1, 2800 + 8 * pump
         own = [i for i, row in enumerate(rows)
                if row == (slave, 1, 7, 12, local, 4, 4097)]
-        own_rows = (0, 3, 13) if pumps == 3 else (0, 3, 16, 17)
         assert own == [own_rows[pump]], 'Seven-WORD telemetry row changed'
         own = own[0]
         unrelated = [i for i, row in enumerate(rows)

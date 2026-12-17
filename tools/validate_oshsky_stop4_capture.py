@@ -1,4 +1,4 @@
-"""Bounded tests of the saved recorder and the selected original r3 networks.
+"""Bounded tests of the first-event recorder on r3f or the saved r1m.
 
 FUN150 completion/error, acknowledgement and timer expiry are injected at their
 native output boundary. This does not emulate an RTU bus or a physical drive.
@@ -15,6 +15,13 @@ from validate_drive_reset_r15 import Machine as AddressDecoder
 class CPU(Machine):
     reg = AddressDecoder.reg
     contact = AddressDecoder.contact
+    get = AddressDecoder.get
+    put = AddressDecoder.put
+
+    def execute(self, code):
+        if len(code) == 10 and code[2:4] == b'\xf4\xce':
+            return AddressDecoder.execute(self, code)
+        super().execute(code)
 
     def __init__(self):
         super().__init__()
@@ -55,12 +62,113 @@ def verify(source, saved, samples=None):
         if native:
             m.execute(actual[key])
 
+    return stats, run_cases(step, original, (7, 14, 15, 17), samples)
+
+
+def check_schedule(codes, source, ordered):
+    """Exercise 65.CNF001…038 with isolated table memory, without FUN150."""
+    class TableCPU(AddressDecoder):
+        def reg(self, operand):
+            if 0x2800 <= operand <= 0x2900 and operand % 2 == 0:
+                return 'R', 5000 + (operand - 0x2800) // 2
+            return super().reg(operand)
+
+    def check_active(cpu, expected):
+        assert cpu.regs['R', 3650] == 0xa550
+        assert cpu.regs['R', 3651] == 0x0700 + len(expected)
+        for row, descriptor in enumerate(expected):
+            start = 3652 + 7 * row
+            assert tuple(cpu.regs['R', start + i] for i in range(7)) == descriptor
+
+    for mask in range(16):
+        cpu = TableCPU()
+        for i, row in enumerate(source):
+            for j, value in enumerate(row):
+                cpu.regs['R', 5002 + 7*i + j] = value
+        cpu.regs['R', 2893] = 1
+        cpu.bits['M', 1924] = True
+        for n in range(1, 23):
+            cpu.execute(codes[f'65.CNF{n:03}'])
+        cpu.bits['M', 1924] = False
+        check_active(cpu, ordered[:10])
+        # BMOV uses n+1 in this interpreter. Check the active descriptors
+        # after both paired copies, including the return to all 18 slots.
+        pair = 0
+        for available in (15, mask, mask, mask, mask, mask, 15):
+            for i in range(4):
+                cpu.bits['M', 1748 + i] = bool(available & (1 << i))
+            pair = 0 if available == 15 else (pair + 1) % 5
+            start = 8 + 2 * pair
+            expected = ordered if available == 15 else ordered[:8] + ordered[start:start+2]
+            for slot in (0, 1, 1, 2, 3, 7, 9):
+                cpu.regs['R', 3080] = slot
+                for n in range(23, 39):
+                    cpu.execute(codes[f'65.CNF{n:03}'])
+                if slot:
+                    assert cpu.regs['R', 3630] == pair
+                    check_active(cpu, expected)
+
+
+def verify_r1m(path, samples=None):
+    """Replay from the compacted, SHA-pinned file. No regenerated r3f rungs."""
+    from audit_oshsky_r1m import PDW, checked
+    from validate_telemetry_continuity import poll_rows, working_rows
+
+    part, _, actual, _ = network_inventory(checked(path, PDW))
+    source = poll_rows(part['records'], 4)
+    rows = working_rows(source, {k.removesuffix('#1'): v for k, v in actual.items()})
+    check_schedule(actual, source, rows)
+    slots = [i for i, row in enumerate(rows) if row[:2] == (4, 1)]
+    assert slots == [3, 7, 13, 17]
+    # In ten-row mode each of the two auxiliary P4 reads also uses slot 9.
+    slots.append(9)
+    before, after, pending = {}, {}, []
+    previous = None
+    for key, body in actual.items():
+        if key.startswith(('95.SD', '95.SR')):
+            pending.append(body)
+            continue
+        if pending:
+            # The sound recorder sits between the boot block and 10.01.
+            anchor = '10.01 | MODBUS_PRESSURE_INPUT#1' if key == '96.AR001' else key
+            assert anchor in actual and anchor not in before
+            before[anchor], pending = pending, []
+        if key.startswith('65.CSRG'):
+            # The r1m manual permit and physical output each have a second
+            # rung applying the addressed inhibit. Include it in the replay.
+            after[previous] = body
+        previous = key
+    assert not pending and sum(map(len, before.values())) == 358 and len(after) == 8
+    names = {}
+    for key in actual:
+        names.setdefault(key.split(' | ')[0], []).append(key)
+
+    def step(m, key, native=True):
+        if key not in actual:
+            key, = names[key]
+        for body in before.get(key, ()):
+            m.execute(body)
+        if native:
+            m.execute(actual[key])
+            if key in after:
+                m.execute(after[key])
+
+    # FUN150 high byte 0A = no reply, 0B = bad data or exception.
+    return run_cases(step, actual, slots, samples, poll_errors=(0x0a, 0x0b))
+
+
+def run_cases(step, codes, poll_slots, samples, poll_errors=(1,)):
+    outputs_by_pump = []
+    for i in range(4):
+        prefix = f'90.0{i+2} | PUMP{i+1}_RUN_OUTPUT'
+        key, = [k for k in codes if k.startswith(prefix) and len(codes[k]) > 2]
+        outputs_by_pump.append(key)
+
     def outputs(m):
-        for i in range(4):
+        for i, key in enumerate(outputs_by_pump):
             n=167+i*5
             for off in range(4):
                 step(m,f'65.M{n+off:03}')
-            key=next(k for k in original if k.startswith(f'90.0{i+2} | PUMP{i+1}_RUN_OUTPUT') and len(original[k])>2)
             step(m,key)
         step(m,'95.A018')
         step(m,'95.M042')
@@ -150,22 +258,31 @@ def verify(source, saved, samples=None):
             step(m,'65.M116',False)
             assert m.slot(slot)==v
             cases.append(f'P{t} {failure} and snapshot survives later reply')
-    for pollrow in (7,14,15,17):
-        m=new();m.set(D300=0x0100|pollrow,D301=0x0403,M601=1,M602=1)
+    # Start with the preceding display sample. This exercise does not
+    # advance the separate telemetry task or inject an error on a real bus.
+    def poll_failure(pollrow, error):
+        status = error << 8 | pollrow
+        m=new();m.set(D300=status,D301=0x0403,M601=1,M602=1)
         step(m,'65.08 | VFD2_COMM_OK_RESET#2')
         step(m,'65.62');step(m,'65.M069');step(m,'65.M070');step(m,'65.M071',False)
         outputs(m);poll=m.slot('poll4');drop=m.slot('drop4')
         assert (poll['sequence'],drop['sequence'],poll['Y4'],drop['Y4'])==(1,2,1,0)
+        assert (poll['D300'], poll['D301']) == (status, 0x0403)
+        assert all(m.value('Y'+str(i)) for i in (1, 2, 3))
         assert (drop['M613'],drop['M713'],drop['M1633'],drop['M363'],drop['R2513'])==(0,0,0,0,2)
         assert (drop['M1533'],drop['M1637'],drop['R2183'],drop['R2193'])==(0,0,350,350)
         m.set(M601=0);step(m,'65.11');step(m,'65.M069');step(m,'65.M073')
         assert m.value('M1643') and not m.value('Y4')
         select(m,4);stop_ack(m,4,False);finish(m)
         assert m.slot('mode4')['sequence']==3 and m.slot('poll4')==poll and m.slot('drop4')==drop
-        if samples is not None and pollrow==14:
+        if samples is not None and pollrow==poll_slots[1] and error==poll_errors[0]:
             for kind in SLOTS:
                 samples[kind]=m.slot(kind)
-        cases.append(f'FC03 row {pollrow}, fresh F/Q, drop, recovery, requeue, rejected stop-check, no restart')
+        cases.append(f'FC03 slot {pollrow}, error {error:02X}, previous F/Q, drop, recovery, requeue, rejected stop-check, no restart')
+
+    for error in poll_errors:
+        for pollrow in poll_slots:
+            poll_failure(pollrow, error)
     for lost in ['X4','M713','M613','M707']:
         m=new();m.set(**{lost:int(lost=='M707')});step(m,'65.M069');step(m,'65.M070')
         outputs(m);assert m.slot('drop4')['sequence']==1 and not m.value('Y4')
@@ -190,13 +307,22 @@ def verify(source, saved, samples=None):
     m.set(M1924=1);step(m,'10.01',False)
     assert m.slot('mode4')==v and m.value('R3206')==0
     cases.append('retained RAM / CPU first scan preserves record and invalidates previous running edge')
-    return stats,cases
+    return cases
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('source',type=Path);p.add_argument('saved',type=Path)
+    p.add_argument('source',type=Path)
+    p.add_argument('saved',type=Path,nargs='?')
+    p.add_argument('--r1m',action='store_true',help='Use the single saved r1m PDW')
     a=p.parse_args()
-    stats,cases=verify(a.source,a.saved)
-    print(stats)
+    if a.r1m:
+        if a.saved:
+            p.error('--r1m takes only one file')
+        cases=verify_r1m(a.source)
+    else:
+        if not a.saved:
+            p.error('Specify the r3 source and saved r3f, or --r1m and a saved r1m')
+        stats,cases=verify(a.source,a.saved)
+        print(stats)
     for name in cases:print('PASS',name)

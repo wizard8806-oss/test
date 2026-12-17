@@ -40,18 +40,19 @@ def selection(codes, review):
     return selected
 
 
+def data_image(part):
+    # Both native frames use the same repeating key. A fresh key changes
+    # the stored bytes of the second frame even with identical table data.
+    key = part["key"]
+    return bytes(v ^ key[i % len(key)] for i, v in enumerate(part["payload"]))
+
+
 def compare_saved(expected, actual):
     """A fresh native save can change the container key. Check decoded contents."""
     a, before = indexed(expected)
     b, after = indexed(actual)
     if list(before.items()) != list(after.items()):
         raise ValueError("Saved networks, order or bodies changed")
-    # Both native frames use the same repeating key. A fresh key changes
-    # the stored bytes of the second frame even with identical table data.
-    def data_image(part):
-        key = part["key"]
-        return bytes(v ^ key[i % len(key)] for i, v in enumerate(part["payload"]))
-
     if a["image"] != b["image"] or data_image(a) != data_image(b):
         raise ValueError("Decoded program, settings or data image changed")
     if a["records"] != b["records"]:
