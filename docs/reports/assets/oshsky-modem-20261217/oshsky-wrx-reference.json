@@ -1,13 +1,13 @@
 {
-  "purpose": "Сверка перед переносом модема Ошского и подготовка отдельного стенда. Не импортировать в WRX или Gateway.",
+  "purpose": "Ориентиры и контрольные суммы двух проверенных копий Ошского. Второй стенд не настроен. Не импортировать в WRX или Gateway.",
   "as_of_msk": "2026-12-17",
-  "live_read_performed": false,
+  "live_read_performed": true,
   "reference_only": true,
   "source_modem": {
     "family": "TELEOFIS WRX",
     "imei_last_four": "8379",
-    "exact_model": null,
-    "firmware": null,
+    "exact_model": "WRX1168-R8U",
+    "firmware": "WRX7AA.41.07.0002",
     "usb_observed_2026_12_05": {
       "port_at_observation": "COM18",
       "vid": "0483",
@@ -18,12 +18,48 @@
       "separate_diagnostics_flag": 0,
       "single_client_mode_flag": 0
     },
-    "requires_device_export": [
+    "private_settings_to_review_on_laptop": [
       "SIM1 и SIM2, APN и выбор сети",
       "Основной сервер и порт на стороне модема, режим и резервные соединения",
       "Последовательный интерфейс, преобразование протокола и таймеры",
       "Расписание, переподключение и сторожевой таймер"
-    ]
+    ],
+    "usb_backup_2026_12_17": {
+      "evidence": "Windows / TELEOFIS Configuration Tool 2.3.0",
+      "report_commit": "ea6692861ec7e8b20f2fecf4fd678dd02d59c754",
+      "checked_in_cloud": "report_only",
+      "port_at_observation": "COM18",
+      "id_matched_radio03": true,
+      "parameters_valid_sync_each": 233,
+      "writable_equal": 215,
+      "read_only_count": 18,
+      "different_read_only_codes": [
+        131,
+        132,
+        141,
+        345
+      ],
+      "files": [
+        {
+          "file": "WRX_A.xml",
+          "read_msk": "14:03:29–14:03:30",
+          "saved_msk": "14:05:37",
+          "bytes": 127689,
+          "sha256": "4160224989a1dbf9be6c2625558ca034a0b6af14efa1cfda6030ecf93ae4696f",
+          "reopened_in_wrx": true
+        },
+        {
+          "file": "WRX_B.xml",
+          "read_msk": "14:06:22–14:06:24",
+          "saved_msk": "14:06:29",
+          "bytes": 127689,
+          "sha256": "228503ff608d9d66b5921ec317c85787f003630f8f606d4862148ef98a5ad74e",
+          "reopened_in_wrx": false
+        }
+      ],
+      "restore_write_tested": false,
+      "transfer_entire_xml_to_new_device": false
+    }
   },
   "plc_observed_2026_11_30": {
     "model": "FATEK FBs-32MC",
@@ -51,7 +87,13 @@
     "service_port": 7000,
     "collector": "Radio03",
     "old_writer_risk": true,
-    "old_writable_words": [2100, 3640, 3641, 3792, 3793]
+    "old_writable_words": [
+      2100,
+      3640,
+      3641,
+      3792,
+      3793
+    ]
   },
   "next_bench_unassigned": {
     "enabled": false,
