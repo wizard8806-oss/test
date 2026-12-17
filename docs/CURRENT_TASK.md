@@ -1,3 +1,10 @@
+## 17.12.2026 · Ошский · следующий сеанс после cc7d5ce
+
+[Задание Windows](tasks/oshsky-copy-delay-20261217.md). Измерить один
+повтор через RunDelay в отдельном Delay_OFFLINE и разобрать диск 0
+по сохранённому ETL. Шесть кадров Client сверены, пройдено 45 тестов
+в Cloud. Без переключения Client, активации TEST_RO и полевых команд.
+
 ## 16.12.2026 · Ошский · восстановление радио и задержки MasterOPC
 
 [Отчёт Windows и шесть кадров Client](reports/oshsky-radio-recovery-20261216.md). Ветка `codex/project-handoff-2026-10-31`, база `ff50c96bd45327f30dfaa7a471be0a2b4e35aa97`. В 17:04 подтверждён MODEM_TIMEOUT_CMD123 по двум внутренним меткам. В существующей `E:\Ошский_диагностика_8ad7a68\diag-ui-20261216-154106\oshsky_diagnostics_TEST_RO` различаются причины в истории. Native Compile All, Save, reopen и Client на двух мониторах выполнены. SHA256 program.exs `b05172da56c078bdd3e71c6511487eaf9ccdad952238e7674ff0895046ee6a1f`. Резерв и закрытые данные `E:\Ошский_диагностика_8ad7a68\recovery-20261216-172130`.

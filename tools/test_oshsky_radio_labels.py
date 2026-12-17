@@ -41,29 +41,35 @@ class RadioLabelsTests(unittest.TestCase):
 
 def exercise_pascal(data=None, extra_vars="", extra_tests="", test_helpers=""):
     """Linux only. Exercise the Pascal branches with controlled file API results."""
+    if data is None:
+        data = label_errors(patch(FIXTURE.read_bytes()), 7)
+    body = next("\n".join(s[3]) for s in parse_scripts(data) if s[1] == "StationRadioDiagnostics")
+    return exercise_reader(body, extra_vars, extra_tests, test_helpers)
+
+
+def exercise_reader(body, extra_vars, extra_tests, test_helpers, extra_api="", file_prefix=""):
     import subprocess
     import tempfile
     from _runtime import fpc, fpc_units
     from validate_radio_display_01 import STUB
 
-    if data is None:
-        data = label_errors(patch(FIXTURE.read_bytes()), 7)
-    body = next("\n".join(s[3]) for s in parse_scripts(data) if s[1] == "StationRadioDiagnostics")
     variables = """
 const GetUserFilesPath = '.'; fomReset = 0;
-var FailCopy,FailOpen:Boolean; Opens,Closes,Cursor:Integer;
+var FailCopy,FailOpen:Boolean; Copies,Opens,Closes,Cursor:Integer;
     Lines:array[0..9] of string;
 """
     variables += extra_vars
     api = """
 function CopyFile(A,B:string;Overwrite:Boolean):Boolean;
-begin Result:=not FailCopy;end;
+begin Inc(Copies);Result:=not FailCopy;end;
 function TextFileOpen(A,B:string;Mode:Integer;Page:TM_FileCodePage):Boolean;
 begin Inc(Opens);Cursor:=0;Result:=not FailOpen;end;
 function TextFileEof:Boolean;begin Result:=Cursor>=10;end;
 function TextFileReadLn:string;begin Result:=Lines[Cursor];Inc(Cursor);end;
 procedure TextFileClose;begin Inc(Closes);end;
-"""
+""" + extra_api
+    copy_error = COPY_ERROR.replace("radio.txt", file_prefix + "radio.txt")
+    open_error = OPEN_ERROR.replace("radio-snapshot.txt", file_prefix + "radio-snapshot.txt")
     test = f"""program CheckReader;
 {{$mode objfpc}}{{$H+}}{{$codepage utf8}}
 uses cwstring,SysUtils,RadioStubs,RadioUi;
@@ -79,8 +85,8 @@ begin
  Lines[7]:='20';Lines[8]:='2';Lines[9]:='11687';
  {extra_tests}
  Tick;Check(Pos('4G',DiagRadio.Text)>0);Check(Closes=1);
- FailCopy:=True;Tick;Hidden;Check(DiagRadioNote.Text='{COPY_ERROR}');Check(Opens=1);
- FailCopy:=False;FailOpen:=True;Tick;Hidden;Check(DiagRadioNote.Text='{OPEN_ERROR}');
+ FailCopy:=True;Tick;Hidden;Check(DiagRadioNote.Text='{copy_error}');Check(Opens=1);
+ FailCopy:=False;FailOpen:=True;Tick;Hidden;Check(DiagRadioNote.Text='{open_error}');
  Check((Opens=2) and (Closes=1));
  FailOpen:=False;Lines[6]:='2';Tick;Hidden;Check(Pos('Модем не ответил',DiagRadioNote.Text)>0);
  Lines[6]:='0';Inc(FakeUnix,15);Tick;Check(Pos('4G',DiagRadio.Text)>0);
