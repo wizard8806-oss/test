@@ -79,34 +79,57 @@ def check_schedule(codes, source, ordered):
         for row, descriptor in enumerate(expected):
             start = 3652 + 7 * row
             assert tuple(cpu.regs['R', start + i] for i in range(7)) == descriptor
+        # The last boot BMOV includes the first word of source row 16.
+        # R3778 is outside all 18 descriptors. R3780 starts reset status.
+        assert cpu.regs['R', 3778] == source[16][0]
+        assert all(cpu.regs['R', reg] == value for reg, value in guards.items())
 
+    def cycle(cpu, available, pair):
+        for i in range(4):
+            cpu.bits['M', 1748 + i] = bool(available & (1 << i))
+        start = 8 + 2 * pair
+        expected = ordered if available == 15 else ordered[:8] + ordered[start:start+2]
+        for slot in (0, 1, 1, 2, 3, 7, 9):
+            cpu.regs['R', 3080] = slot
+            for n in range(23, 39):
+                cpu.execute(codes[f'65.CNF{n:03}'])
+            if slot:
+                assert cpu.regs['R', 3630] == pair
+                check_active(cpu, expected)
+
+    guards = {3649: 0x1a2b, 3779: 0x2b3c, 3780: 0x3c4d}
+    returns = set()
     for mask in range(16):
         cpu = TableCPU()
         for i, row in enumerate(source):
             for j, value in enumerate(row):
                 cpu.regs['R', 5002 + 7*i + j] = value
         cpu.regs['R', 2893] = 1
+        for reg, value in guards.items():
+            cpu.regs['R', reg] = value
+        cpu.regs['R', 3778] = 13579
         cpu.bits['M', 1924] = True
         for n in range(1, 23):
             cpu.execute(codes[f'65.CNF{n:03}'])
+            assert cpu.regs['R', 3778] == (13579 if n < 20 else source[16][0])
         cpu.bits['M', 1924] = False
         check_active(cpu, ordered[:10])
         # BMOV uses n+1 in this interpreter. Check the active descriptors
         # after both paired copies, including the return to all 18 slots.
         pair = 0
         for available in (15, mask, mask, mask, mask, mask, 15):
-            for i in range(4):
-                cpu.bits['M', 1748 + i] = bool(available & (1 << i))
             pair = 0 if available == 15 else (pair + 1) % 5
-            start = 8 + 2 * pair
-            expected = ordered if available == 15 else ordered[:8] + ordered[start:start+2]
-            for slot in (0, 1, 1, 2, 3, 7, 9):
-                cpu.regs['R', 3080] = slot
-                for n in range(23, 39):
-                    cpu.execute(codes[f'65.CNF{n:03}'])
-                if slot:
-                    assert cpu.regs['R', 3630] == pair
-                    check_active(cpu, expected)
+            cycle(cpu, available, pair)
+            if available != 15:
+                # The short pair can overwrite R3722, the first word of
+                # inactive slot 10. Return immediately from *each* pair, not
+                # just after a full rotation ending at pair zero.
+                recovered = TableCPU()
+                recovered.regs = cpu.regs.copy()
+                recovered.bits = cpu.bits.copy()
+                cycle(recovered, 15, 0)
+                returns.add((available, pair))
+    assert len(returns) == 15 * 5
 
 
 def verify_r1m(path, samples=None):

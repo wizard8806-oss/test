@@ -340,6 +340,15 @@ def aligned_mentions(codes, keys, destinations):
     return sorted(hits)
 
 
+def check_poll_tail(readers, writers, hmi, opc):
+    """WinProLadder Simulation reproduced CNF020's eighth word after slot 17."""
+    if writers.get("R3778") != {"65.CNF020"} or writers.get("R3779"):
+        raise ValueError("Unexpected writer after the R3650 poll table")
+    for name in ("R3778", "R3779"):
+        if readers.get(name) or name in hmi or name in opc:
+            raise ValueError(f"Review consumer of {name} before accepting the poll table")
+
+
 def audit(pdw, skm, listing=None):
     raw, panel = checked(pdw, PDW), checked(skm, SKM)
     part, codes = indexed(raw)
@@ -349,6 +358,7 @@ def audit(pdw, skm, listing=None):
     opc = opc_words()
     bus = bus_audit(codes, part["records"], include_sources=True)
     readers, writers = dependencies(codes, bus)
+    check_poll_tail(readers, writers, hmi, opc)
     groups = group_report(codes, old, readers, writers, hmi, opc, listing)
     divisions = defaultdict(list)
     for key in codes:

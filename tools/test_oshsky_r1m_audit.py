@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from audit_oshsky_r1m import (
-    PDW, REVIEW, SKM, aligned_mentions, audit, dependencies, indexed, inputs,
+    PDW, REVIEW, SKM, aligned_mentions, audit, check_poll_tail, dependencies, indexed, inputs,
     opc_words, overwritten, repeated, short, stats,
 )
 from audit_oshsky_remote_writers import decode
@@ -50,6 +50,19 @@ class ReferenceTests(unittest.TestCase):
         self.assertNotIn("R3594", wr)
         self.assertIn("R31", rd)
         self.assertIn("D41", wr)
+
+    def test_poll_tail_checks_block_effect_and_consumers(self):
+        code = {"65.CNF020": w(0xf4ce, r(100), r(3771), 7)}
+        rd, wr = effects(code)
+        check_poll_tail(rd, wr, {"R3780"}, {"R3780": "ResetVersion"})
+        for extra in ({"read": w(0xf4ad, 0, r(3777), d(40))},
+                      {"write": mov(r(3778), 0)}, {"write": mov(r(3779), 0)}):
+            with self.assertRaises(ValueError):
+                check_poll_tail(*effects({**code, **extra}), set(), {})
+        with self.assertRaises(ValueError):
+            check_poll_tail(rd, wr, {"R3778"}, {})
+        with self.assertRaises(ValueError):
+            check_poll_tail(rd, wr, set(), {"R3779": "External"})
 
     def test_relay_alias_and_contact(self):
         rd, _ = effects({"a": w(0xf4ac, 0x097b, r(2856)), "b": bit("ANDN", 983)})
