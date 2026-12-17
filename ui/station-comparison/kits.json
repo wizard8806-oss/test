@@ -1,0 +1,6 @@
+[
+  {"kit":"01","id":"station-001","type":"site","modem":"demo-m01","main":"main-01","service":"svc-01","prefix":"Demo.Field01."},
+  {"kit":"02","id":"bench-01","type":"bench","modem":"demo-m02","main":"main-02","service":"svc-02","prefix":"Demo.Bench01."},
+  {"kit":"03","id":"site-03","type":"site","modem":"demo-m03","main":"main-03","service":"svc-03","prefix":"Demo.Field03."},
+  {"kit":"04","id":"bench-02","type":"bench","modem":"demo-m04","main":"main-04","service":"svc-04","prefix":"Demo.Bench02."}
+]

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Насосные станции · Сравнение связи</title>
+<style>/*PALETTE*/
+/*CSS*/</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<symbol id="water" viewBox="0 0 24 24"><path d="M4 14v-3L12 3l8 8v3M2 15q2-2 5 0t5 0 5 0 5 0M2 20q2-2 5 0t5 0 5 0 5 0M12 9v3"/></symbol>
+<symbol id="compare" viewBox="0 0 24 24"><path d="M2 7h6m4 0h10M2 17h10m4 0h6"/><circle cx="10" cy="7" r="2.5"/><circle cx="14" cy="17" r="2.5"/></symbol>
+<symbol id="catalog" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="time" viewBox="0 0 24 24"><path d="M4 5v5h5M4 10a8.75 8.75 0 1 1 1 7M13 7v6l3 2"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M12 3L2 20h20zM12 9v5m0 2.5v.3"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="open" viewBox="0 0 24 24"><path d="M3 18V5h7l2 2h8v3M3 19h16l3-9H6z"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+</defs></svg>
+<aside>
+  <div class="brand"><svg><use href="#water"/></svg><b>Насосные<br>станции</b></div>
+  <nav aria-label="Диспетчерская">
+    <button data-view="compare"><svg><use href="#compare"/></svg>Сравнение связи</button>
+    <button data-view="catalog"><svg><use href="#catalog"/></svg>Все станции <small id="total"></small></button>
+    <button data-view="history"><svg><use href="#time"/></svg>Замер 15 декабря</button>
+    <button data-view="pair"><svg><use href="#open"/></svg>Два замера</button>
+  </nav>
+  <div class="safe"><svg><use href="#lock"/></svg>Только просмотр<span>Связи с оборудованием нет</span></div>
+</aside>
+<main>
+  <header><div><h1 id="title"></h1><span id="source"></span></div>
+    <button id="add" class="primary"><svg><use href="#plus"/></svg>Добавить станцию</button>
+  </header>
+  <div id="screen"></div>
+  <div id="notice" role="status" aria-live="polite"></div>
+</main>
+<dialog aria-labelledby="dialog-title" id="wizard"></dialog>
+<script type="application/json" id="payload">__DATA__</script>
+<script>/*APP*/</script>
+</body>
+</html>
