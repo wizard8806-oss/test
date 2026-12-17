@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Ошский · ПЛК и панель · 17.12.2026</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf3f4;color:#173446;font:16px/1.47 "Segoe UI",Arial,sans-serif}
+header{background:#102d3c;color:white;border-top:5px solid #159485}
+main,header>div{max-width:1100px;margin:auto;padding:22px 28px}
+header>div,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header>div{justify-content:space-between}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,32px);line-height:1.25;margin-top:4px}
+small{font-size:13px;font-weight:600;letter-spacing:.06em;color:#a5e1db}
+h2{font-size:20px;line-height:1.3;margin-bottom:10px}
+a{color:#006761;text-underline-offset:3px;font-weight:600}
+button,header a{border-radius:5px;background:#006b62;color:white;padding:11px 16px;text-decoration:none;border:0;font:600 15px/1.3 "Segoe UI",Arial,sans-serif;cursor:pointer}
+header a{background:white;color:#102d3c}
+header a:first-child{background:#a7e6d7}
+button:hover,header a:hover{box-shadow:inset 0 0 0 3px #60b8ac}
+:focus-visible{outline:3px solid #cf740c;outline-offset:3px}
+aside{color:#763d0e;background:#fff5e3;border-left:5px solid #b0651d;padding:13px 18px}
+section{margin-top:16px;padding:19px 21px;background:white;border:1px solid #d4e1e4;border-radius:6px;min-width:0}
+section p+p{margin-top:9px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+code{color:#064f51;background:#eaf5f3;padding:3px 6px;overflow-wrap:anywhere;font:14px/1.45 Consolas,monospace}
+.sub{color:#435e6e;font-size:14px}
+button{margin-top:13px}
+ul{padding-left:20px;margin:0}li+li{margin-top:7px}
+#results{padding:0;list-style:none}
+#results li{margin-top:14px;padding:10px 14px;border-left:4px solid #00736a;background:#eef9f7;overflow-wrap:anywhere}
+#results li.review{background:#fff5e3;border-color:#b0651d}
+#results span{display:block;font-family:Consolas,monospace;font-size:13px;margin-top:5px}
+footer{font-size:14px;padding-top:17px;display:flex;flex-wrap:wrap;gap:10px 24px}
+@media(max-width:780px){main,header>div{padding:14px}.pair{display:block}section{padding:14px}nav{gap:9px}}
+@media print{body{background:white}header{color:#102d3c;background:white}nav,button,footer{display:none}section{break-inside:avoid}}
+</style>
+<header><div>
+  <div><small>ОШСКИЙ　/　4 НАСОСА　/　17.12.2026</small><h1>ПЛК и панель оператора</h1></div>
+  <nav><a href="00_Oshsky_PLC_HMI.pdf">Листы для печати</a><a href="01_Sverka.xlsx">Таблица сверки</a></nav>
+</div></header>
+<main>
+<aside><strong>До изменения программ</strong> согласуйте безопасный останов и аппаратно исключите пуск всех приводов, в том числе по RS-485 и при перезапуске. До проверки запрета удалённой записи оставьте модем отключённым от линии ПЛК.</aside>
+<div class="pair">
+<section>
+<h2>1. Сохранить данные шкафа</h2>
+<ul>
+<li>Считайте проект ПЛК, сохраните PDW, таблицы и System Backup всех восьми областей.</li>
+<li>Сохраните проект или образ возврата панели, историю, рецепты и журнал. Проверьте оба резерва.</li>
+<li>Запишите уставки, наработку, состояние команд и номера записей ПЧ4 в отдельную копию таблицы.</li>
+</ul>
+<p style="margin-top:12px"><a href="README.txt">Порядок работ и возврата</a></p>
+</section>
+<section>
+<h2>2. Сравнить сохранённые файлы</h2>
+<p>Выберите PDW, SKM или BIN из комплекта или из считанных копий. Проверка SHA-256 выполняется в браузере без отправки файлов.</p>
+<input type="file" id="files" multiple hidden accept=".pdw,.skm,.bin">
+<button type="button" id="choose">Выбрать файлы для сверки</button>
+<p class="sub" style="margin-top:10px">Сверяется весь файл. Новое сохранение PDW может изменить его оболочку. Для проверки блоков программы и таблиц используйте WinProLadder.</p>
+<ul aria-live="polite" id="results"></ul>
+</section>
+</div>
+<section>
+<h2>3. Выбрать версию по результатам сверки</h2>
+<p>Если программы совпали, оставьте их на месте. При различиях сверьте адреса, порты, защиты и местные параметры. Приступайте к обновлению только при согласованном переносе и проверенном возврате.</p>
+<div class="pair">
+<div><p style="margin-top:13px"><strong>FATEK FBs-32MC　/　r1m</strong></p>
+<p><code>PLC/station_4p_oshsky_reset_r1m_checked_native.pdw</code></p>
+<p class="sub">WinProLadder F8 прошёл без ошибок. Сохранены <a href="docs/W85.txt">25 предупреждений W85</a>. Стендовые данные в шкаф не переносить.</p></div>
+<div><p style="margin-top:13px"><strong>Samkoon SK-102CE　/　r1l　/　1024 × 600</strong></p>
+<p><code>HMI/pump_station_4p_oshsky_reset_feedback_r1l.skm</code></p>
+<p><code>Udisk/261217121035_u-disk-prj.bin</code></p>
+<p class="sub">Экспорт SKTOOL для системы Above 6.0. Проверить совместимость и сохранение истории. Для версии 6.0 и ниже этот BIN не применять.</p></div>
+</div>
+</section>
+<section>
+<h2>4. Проверить после работ</h2>
+<p>Выполните обратное чтение. Сверьте программы, таблицы, наработку всех насосов, уставки, местный СТОП, выходы, связь с ПЧ и архив панели. При расхождениях сохраните безопасный останов и действуйте по плану возврата.</p>
+<p>При повторном останове насоса № 4 сохраните первые события до сброса, если это безопасно. <a href="Памятка.html">Как найти четыре снимка на панели</a></p>
+</section>
+<footer><a href="Версии.txt">Версии и сборка</a><a href="SHA256-ALL.txt">Контрольные суммы комплекта</a><a href="Полевой-лист.pdf">Исходный полевой лист</a></footer>
+</main>
+<script>
+const known = __KNOWN_FILES__;
+const files = document.querySelector('#files');
+const results = document.querySelector('#results');
+document.querySelector('#choose').onclick = () => files.click();
+function row(name, message, digest, review) {
+  const li = document.createElement('li');
+  const title = document.createElement('strong');
+  title.textContent = name;
+  li.append(title, document.createElement('br'), document.createTextNode(message));
+  if (digest) {
+    const hash = document.createElement('span');
+    hash.textContent = digest;
+    li.append(hash);
+  }
+  if (review) li.className = 'review';
+  results.append(li);
+}
+files.onchange = async () => {
+  const selected = Array.from(files.files);
+  files.value = '';
+  results.replaceChildren();
+  const button = document.querySelector('#choose');
+  button.disabled = true;
+  try {
+    for (const file of selected) {
+      if (!file.size || file.size > 32 * 1024 * 1024 || !/\.(pdw|skm|bin)$/i.test(file.name)) {
+        row(file.name, 'Нужен непустой PDW, SKM или BIN до 32 МБ.', '', true);
+        continue;
+      }
+      try {
+        const buffer = await file.arrayBuffer();
+        const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', buffer));
+        const hash = Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('');
+        const ref = known[hash];
+        if (!ref) {
+          row(file.name, 'Точного совпадения нет. Сравните содержимое в штатном редакторе. По одному отличию хеша нельзя определить версию.', hash, true);
+        } else if (!file.name.toLowerCase().endsWith(ref.ext)) {
+          row(file.name, 'Содержимое совпало с «' + ref.label + '», расширение отличается. Проверьте происхождение файла.', hash, true);
+        } else {
+          row(file.name, 'Файл совпал с эталоном «' + ref.label + '». ' + (ref.current ? 'Проверьте местные данные и настройки отдельно.' : 'Это прежняя версия. Сверьте различия до решения об обновлении.'), hash, !ref.current);
+        }
+      } catch {
+        row(file.name, 'Не удалось прочитать файл или вычислить SHA-256. Сверьте хеш по Версии.txt.', '', true);
+      }
+    }
+  } finally { button.disabled = false; }
+};
+</script>
+</html>
