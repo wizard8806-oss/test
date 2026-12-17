@@ -1,0 +1,69 @@
+{
+  "purpose": "Сверка перед переносом модема Ошского и подготовка отдельного стенда. Не импортировать в WRX или Gateway.",
+  "as_of_msk": "2026-12-17",
+  "live_read_performed": false,
+  "reference_only": true,
+  "source_modem": {
+    "family": "TELEOFIS WRX",
+    "imei_last_four": "8379",
+    "exact_model": null,
+    "firmware": null,
+    "usb_observed_2026_12_05": {
+      "port_at_observation": "COM18",
+      "vid": "0483",
+      "pid": "A107",
+      "service_enabled": true,
+      "service_server": "hub.m2m24.ru",
+      "service_port": 6008,
+      "separate_diagnostics_flag": 0,
+      "single_client_mode_flag": 0
+    },
+    "requires_device_export": [
+      "SIM1 и SIM2, APN и выбор сети",
+      "Основной сервер и порт на стороне модема, режим и резервные соединения",
+      "Последовательный интерфейс, преобразование протокола и таймеры",
+      "Расписание, переподключение и сторожевой таймер"
+    ]
+  },
+  "plc_observed_2026_11_30": {
+    "model": "FATEK FBs-32MC",
+    "port": 4,
+    "baud": 9600,
+    "data_bits": 8,
+    "parity": "none",
+    "stop_bits": 1,
+    "reply_delay_ms": 3,
+    "transmit_delay_ms": 0,
+    "receive_timeout_ms": 500,
+    "programming": false,
+    "skip_station_check": false,
+    "protocol_field": null,
+    "observed_traffic": "Modbus RTU, FC03",
+    "observed_unit_id": 1
+  },
+  "old_pc_route_reference_only": {
+    "gateway": "M2M24 Gateway",
+    "main_group": 7058,
+    "masteropc_target": "127.0.0.1:50008",
+    "transport": "Modbus RTU over TCP",
+    "service_group": 9336,
+    "service_host": "hub.m2m24.ru",
+    "service_port": 7000,
+    "collector": "Radio03",
+    "old_writer_risk": true,
+    "old_writable_words": [2100, 3640, 3641, 3792, 3793]
+  },
+  "next_bench_unassigned": {
+    "enabled": false,
+    "write_allowed": false,
+    "station_key": null,
+    "new_sim_apn": null,
+    "modem_type_and_firmware": null,
+    "main_device_record": null,
+    "service_device_record": null,
+    "new_gateway_local_port": null,
+    "separate_opc_source": null,
+    "separate_radio_output": null,
+    "separate_history": null
+  }
+}
