@@ -205,34 +205,49 @@ def compare(folders, inventory):
     return dict(format="station-pair-1", inventory=reference(inventory), entries=entries)
 
 
-def build(inventory):
-    data = dict(kits=inventory, inventory=reference(inventory), format=FORMAT,
-                history=summarize(HISTORY, "16:24:10.166"))
-    html = (UI / "index.template.html").read_text(encoding="utf-8")
+def render_html(page, css, script):
+    html = (UI / page).read_text(encoding="utf-8")
     common = (ROOT / "ui/operator-console/styles.css").read_text(encoding="utf-8")
     palette = re.search(r"(?m)^:root\{[^}]+\}", common).group()
     return (html.replace("/*PALETTE*/", palette)
-            .replace("/*CSS*/", (UI / "styles.css").read_text(encoding="utf-8"))
-            .replace("/*APP*/", (UI / "app.js").read_text(encoding="utf-8"))
-            .replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("<", r"\u003c")))
+            .replace("/*CSS*/", (UI / css).read_text(encoding="utf-8"))
+            .replace("/*APP*/", (UI / script).read_text(encoding="utf-8")))
+
+
+def build(inventory):
+    data = dict(kits=inventory, inventory=reference(inventory), format=FORMAT,
+                history=summarize(HISTORY, "16:24:10.166"))
+    html = render_html("index.template.html", "styles.css", "app.js")
+    return html.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("<", r"\u003c"))
+
+
+def phone():
+    """Self-contained exercises, deliberately independent of the operator's inventory."""
+    return render_html("phone.template.html", "phone.css", "phone.js")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--kits", type=Path, default=UI / "kits.json")
+    parser.add_argument("--kits", type=Path)
     action = parser.add_mutually_exclusive_group()
+    action.add_argument("--phone", action="store_true", help="Build the mobile demo using only synthetic data")
     action.add_argument("--draft", type=Path, help="Turn a downloaded draft into a review plan")
     action.add_argument("--pair", type=Path, nargs=2, help="Pack two simultaneous export directories")
     parser.add_argument("output", type=Path, help="New HTML or review JSON, never an installed project")
     args = parser.parse_args()
-    inv = kits(args.kits)
-    if args.draft or args.pair:
-        result = (compare(args.pair, inv) if args.pair else
-                  plan(json.loads(args.draft.read_text(encoding="utf-8-sig")), inv))
-        text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
-        suffix = ".json"
+    if args.phone and args.kits:
+        parser.error("The phone demo does not accept a station inventory")
+    if args.phone:
+        text, suffix = phone(), ".html"
     else:
-        text, suffix = build(inv), ".html"
+        inv = kits(args.kits or UI / "kits.json")
+        if args.draft or args.pair:
+            result = (compare(args.pair, inv) if args.pair else
+                      plan(json.loads(args.draft.read_text(encoding="utf-8-sig")), inv))
+            text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
+            suffix = ".json"
+        else:
+            text, suffix = build(inv), ".html"
     if args.output.suffix.lower() != suffix:
         parser.error("Expected a new " + suffix + " file")
     with args.output.open("x", encoding="utf-8") as stream:

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#0d1520">
+<title>Ошский · Учебные данные</title>
+<style>/*PALETTE*/
+/*CSS*/</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="water" viewBox="0 0 24 24"><path d="M4 14v-3L12 3l8 8v3M2 15q2-2 5 0t5 0 5 0 5 0M2 20q2-2 5 0t5 0 5 0 5 0M12 9v3"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M2 7h6m4 0h10M2 17h10m4 0h6"/><circle cx="10" cy="7" r="2.5"/><circle cx="14" cy="17" r="2.5"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+  <symbol id="overview" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 12h1m5-6v1m5 5h1m-9 4h6m-3-4 4-4"/></symbol>
+  <symbol id="network" viewBox="0 0 24 24"><circle cx="12" cy="10" r="1.5"/><path d="m9 21 3-9 3 9M8 14a6 6 0 0 1 0-8m8 0a6 6 0 0 1 0 8m3 3a10 10 0 0 0 0-14M5 3a10 10 0 0 0 0 14"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 10a6 6 0 1 1 12 0c0 5 3 5 3 7H3c0-2 3-2 3-7zm4 10q2 3 4 0M12 2v2"/></symbol>
+  <symbol id="trend" viewBox="0 0 24 24"><path d="M3 3v17h18M6 14l5-6 4 4 6-8"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 9v5m0 2.5v.3"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="pump" viewBox="0 0 28 28">
+    <path d="M5 13a9 9 0 0 1 9-9h10v5h-4a9 9 0 1 1-15 4ZM2 13h8M2 10v6M7 20l-2 4h17l-2-4"/>
+    <circle cx="14" cy="13" r="4"/><path d="m12 10 5 3-5 3z" fill="currentColor" stroke="none"/>
+  </symbol>
+</defs></svg>
+<div class="training">
+  <span>Учебные данные · 14:35 МСК</span>
+  <span><svg aria-hidden="true"><use href="#lock"/></svg>Только просмотр</span>
+</div>
+<header>
+  <label class="location">
+    <svg aria-hidden="true"><use href="#water"/></svg>
+    <span id="stationName">Ошский</span>
+    <svg aria-hidden="true"><use href="#down"/></svg>
+    <select id="station" aria-label="Выбрать станцию">
+      <option value="site">Ошский</option>
+      <option value="bench">Стенд</option>
+    </select>
+  </label>
+  <button id="examples" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#sliders"/></svg>Сценарии</button>
+</header>
+<noscript>Для просмотра учебных примеров откройте файл в браузере с JavaScript.</noscript>
+<main id="view" tabindex="-1" aria-labelledby="title"></main>
+<nav aria-label="Разделы станции">
+  <button data-view="main"><svg aria-hidden="true"><use href="#overview"/></svg>Обзор</button>
+  <button data-view="link"><svg aria-hidden="true"><use href="#network"/></svg>Связь</button>
+  <button data-view="log"><svg aria-hidden="true"><use href="#bell"/></svg>События</button>
+  <button data-view="plot"><svg aria-hidden="true"><use href="#trend"/></svg>Графики</button>
+</nav>
+<dialog aria-labelledby="sheetTitle">
+  <div class="row"><h2 id="sheetTitle"></h2>
+    <button id="dismiss" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button>
+  </div>
+  <div id="sheet"></div>
+</dialog>
+<script>/*APP*/</script>
+</body>
+</html>
