@@ -170,23 +170,30 @@ class PhoneHistory(unittest.TestCase):
         self.assertEqual(all_events[3][5:], [str(START + 120000), str(START + 130000), "120000", "1", "1"])
 
     def test_only_a_publishes(self):
-        ack = f"INSERT INTO {DB}.alarm_step VALUES (54,{START + 240000},'ACK',{START + 242000})"
-        before = self.feed(3, 1)
-        self.assertEqual(before[0][6], "NULL")
+        # Exercise the archive role. Simple-SCADA's own message bar needs a separate Web test.
+        before = self.feed()
+        pending = [e for e in before if e[6] == "NULL"]
+        self.assertEqual([e[0] for e in pending], ["54", "52", "50"])  # Includes a cleared event.
+        steps = [f"({e[0]},{e[4]},'ACK',{START + 242000})" for e in pending]
+        insert = f"INSERT INTO {DB}.alarm_step VALUES "
+        ack = insert + steps[0]
         for query in [
             ack,
+            insert + ",".join(steps),
             f"UPDATE {DB}.alarm_step SET at_ms=at_ms+1",
             f"DELETE FROM {DB}.alarm_step",
             f"INSERT INTO {DB}.alarm VALUES (55,1,'FAULT',3,{START})",
+            f"INSERT INTO {DB}.reading VALUES (3,1,4,{START},35,11,3.8,4.2)",
             f"UPDATE {DB}.reading SET hz=0",
             f"DELETE FROM {DB}.reading",
             "SELECT User FROM mysql.user",
         ]:
             self.sql("viewer", query + ";", error=1142)
         self.sql("writer", f"DELETE FROM {DB}.alarm;", error=1142)
-        self.assertEqual(self.feed(3, 1), before)
+        self.assertEqual(self.feed(), before)
         self.sql("writer", ack + ";")
-        after = self.feed(3, 1)
+        after = self.feed()
+        self.assertEqual(after[1:], before[1:])
         self.assertEqual(after[0][:6], before[0][:6])
         self.assertEqual(after[0][6:], [str(START + 242000), "NULL", "0", "1"])
 
