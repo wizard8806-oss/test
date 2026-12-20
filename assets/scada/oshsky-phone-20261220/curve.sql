@@ -18,5 +18,6 @@ SELECT observed_ms, drive, run_id, seq, hz, amps, pressure_bar, accepted_bar,
             WHEN observed_ms <= previous_ms THEN 'CLOCK'
             WHEN observed_ms - previous_ms >= 15000 THEN 'TIME'
             WHEN seq - previous_seq <> 1 THEN 'SEQ'
+            WHEN observed_ms - previous_ms >= 2000 THEN 'TIME'
             ELSE 'CONTINUE' END AS segment
 FROM points ORDER BY observed_ms, run_id, seq;

@@ -258,6 +258,24 @@ class PhoneHistory(unittest.TestCase):
                  "(91,1,4,1690000000000,35,11,3.8,4.3),(91,4,4,1690000003000,0,0,3.8,4.3);")
         self.assertEqual(self.read("curve.sql", 4, 1690000000000)[1][-1], "SEQ")
 
+    def test_short_pauses_with_continuous_numbers(self):
+        # A one-second lab feed can catch up in a burst without replacing missed samples.
+        start = LEFT + 120 * 60000
+        seconds = list(range(180))
+        seconds[10:23] = [23] * 13
+        seconds[70:79] = [79] * 9
+        rows = [f"(92,{i},4,{start + sec * 1000},0,0,3.8,4.3)" for i, sec in enumerate(seconds)]
+        self.sql("writer", f"INSERT INTO {DB}.reading VALUES " + ",".join(rows) + ";")
+        points = self.read("curve.sql", 4, start)
+        self.assertEqual([int(p[3]) for p in points if p[-1] == "TIME"], [10, 70])
+        self.assertEqual(points[11][-1], "CLOCK")
+        self.assertEqual(points[24][-1], "CONTINUE")
+        bins = self.read("minutes.sql", 51, 4, 120)
+        self.assertEqual([b[8] for b in bins[:4]], ["PARTIAL", "PARTIAL", "OK", "EMPTY"])
+        self.assertEqual(bins[0][5], "60")
+        self.assertEqual(bins[0][9:11], ["0.000", "0.000"])
+        self.assertEqual(bins[0][-4:], ["1", "1", "1", "1"])
+
     def test_queued_readings(self):
         tools = Path(__file__).parent.resolve()
         with tempfile.TemporaryDirectory(prefix="phone-replay-") as root:

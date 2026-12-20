@@ -27,6 +27,7 @@ points AS (
 ),
 stats AS (
     SELECT slot_no, COUNT(*) AS n, MIN(observed_ms) AS first_ms, MAX(observed_ms) AS last_ms,
+           COUNT(DISTINCT (within_ms DIV 1000)) AS seconds_seen,
            MAX(IF(within_ms > 0, observed_ms - prev_ms, 0)) AS max_gap_ms,
            MAX(run_id <> prev_run) AS restarted,
            IF(COUNT(hz) = COUNT(*), MIN(hz), NULL) AS low_hz,
@@ -43,7 +44,7 @@ bins AS (
     FROM window_30 w CROSS JOIN slots s
 ),
 coverage AS (
-    SELECT b.*, t.n, t.first_ms, t.last_ms, t.low_hz, t.high_hz, t.high_amps,
+    SELECT b.*, t.n, t.seconds_seen, t.first_ms, t.last_ms, t.low_hz, t.high_hz, t.high_amps,
            t.low_bar, t.high_bar, t.low_sp, t.high_sp,
            CASE WHEN t.n IS NULL THEN 'EMPTY'
                 WHEN t.restarted THEN 'RESTART'
@@ -53,7 +54,8 @@ coverage AS (
     FROM bins b LEFT JOIN stats t ON t.slot_no = b.slot_no
 )
 SELECT episode_id, drive, slot_no, from_ms, from_ms + 60000 AS until_ms,
-       COALESCE(n, 0) AS sample_count, first_ms, last_ms, timeline,
+       COALESCE(n, 0) AS sample_count, first_ms, last_ms,
+       CASE WHEN timeline = 'OK' AND seconds_seen < 60 THEN 'PARTIAL' ELSE timeline END AS timeline,
        IF(timeline = 'OK', low_hz, NULL) AS low_hz,
        IF(timeline = 'OK', high_hz, NULL) AS high_hz,
        IF(timeline = 'OK', high_amps, NULL) AS high_amps,
