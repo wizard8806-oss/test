@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>Ошский · Запись испытания</title>
+<style>/*BASE*/
+:root{--bg:#101d2b;--text:#f1f6fb;--muted:#b0c7dc;font-family:Arial,sans-serif}
+body{max-width:720px;padding:0 12px 25px}header{position:sticky;top:0;z-index:1;background:#102736;color:#a2ebda;border-bottom:1px solid #497c82;padding:8px;font-size:14px}
+h1{margin:12px 0 6px}button,select{font:inherit;color:inherit;background:#1d364c;border:1px solid #446682;min-height:44px;border-radius:8px;padding:6px;max-width:100%}
+select{width:100%;margin:4px 0 8px}section{background:#152c40;border-radius:10px;padding:10px;margin:6px 0}strong{color:#ffca83}
+canvas{width:100%;height:184px;touch-action:pan-y}nav{display:flex;gap:6px;align-items:center}input{width:100%;min-width:0;accent-color:#68e6d4}button{min-width:46px}
+#value{font-size:1.3rem;color:#82e6da}footer{color:#aec8dd;font-size:14px;margin-top:16px}
+@media print{header{position:static}body{print-color-adjust:exact}nav{display:none}}
+</style>
+<header>Запись испытания · 20.12.2026<br>21:49:35–22:32:56 МСК · без связи с объектом</header>
+<h1>Ошский · 4 насоса</h1>
+<noscript>Для выбора секунды нужен JavaScript. Откройте приложенные снимки.</noscript>
+<label>Событие<select id="event"></select></label>
+<section><strong id="info"></strong><div id="ack"></div></section>
+<label>Показатель<select id="channel"></select></label>
+<section><div id="value"></div><div id="point"></div>
+<canvas aria-label="График с меткой события и разрывами"></canvas>
+<nav><button id="prev" aria-label="Предыдущая проба">−</button><input type="range" id="seq" aria-label="Проба"><button id="next" aria-label="Следующая проба">+</button></nav>
+<div id="gap"></div></section>
+<nav><button id="back">К событию</button><button id="scale">±1 мин</button><button id="all">Весь архив</button></nav>
+<footer>Automatika_KG · TEST_ONLY<br>Оранжевая черта — событие. Белая — выбранная проба. Интервалы от 2 с не соединены. За границами записи данных нет. При совпадении секунд выберите номер кнопками − и +.</footer>
+<script>
+'use strict';
+const rows=/*ROWS*/, $=id=>document.getElementById(id), graph=document.querySelector('canvas');
+const clock=t=>new Date((t+10800)*1000).toISOString().slice(11,19);
+const events=[[960,'ПЧ4 · код 9','Пониженное напряжение · 22:05:34,969–22:05:47,922'],
+ [1140,'ПЧ4 · повтор кода 9','Пониженное напряжение · 22:08:35,165–22:08:50,000'],
+ [915,'ПЧ4 · нет ответа','Нет ответа · 14,922 с'],[930,'ПЧ4 · возврат','Достоверный ноль'],
+ [932,'Давление','Нет данных датчика'],[1546,'Пауза 14 с','После №1545'],[1785,'Пауза 10 с','После №1784'],[2137,'Уставка','Оба клиента показали 4,2 бар']];
+const channels=['Давление, бар','Принятая уставка, бар',...[1,2,3,4].flatMap(n=>['ПЧ'+n+' · частота, Гц','ПЧ'+n+' · ток, А'])];
+events.forEach(([n,s],i)=>$('event').add(new Option(clock(rows[n-1][0])+' · '+s,i)));
+channels.forEach((s,i)=>$('channel').add(new Option(s,i+1)));
+let center,index,span=900,start,end;
+function choose(){
+ const i=+$('event').value, [n,,label]=events[i];
+ center=index=n-1;span=900;$('channel').value=i===4?1:i===7?2:9;
+ $('info').textContent=label;$('ack').textContent=i<2?'Нет данных о квитировании':'';
+ draw();
+}
+function draw(){
+ const ch=+$('channel').value,t=rows[index][0],v=rows[index][ch],anchor=rows[center][0];
+ start=span?anchor-span:rows[0][0];end=span?anchor+span:rows.at(-1)[0];
+ const lo=rows.findIndex(r=>r[0]>=start),hi=rows.findLastIndex(r=>r[0]<=end);
+ Object.assign($('seq'),{min:lo,max:hi,value:index});
+ $('scale').textContent=span===60?'±15 мин':'±1 мин';
+ $('value').textContent=v==null?'Нет данных':v.toFixed(1).replace('.',',')+' '+channels[ch-1].split(', ')[1];
+ $('point').textContent=clock(t)+' МСК · №'+(index+1);
+ const dt=index?t-rows[index-1][0]:0;
+ $('gap').textContent=dt>=2?'Пауза '+dt+' с перед этой пробой':v==null?'Канал недоступен':'Измерение сохранено';
+ const w=graph.clientWidth,h=184;graph.width=w*2;graph.height=h*2;
+ const c=graph.getContext('2d');c.scale(2,2);c.font='12px Arial';
+ const max=Math.max(1,...rows.slice(lo,hi+1).map(r=>r[ch]||0))*1.1;
+ const x=a=>30+(a-start)/(end-start)*(w-42),y=a=>142-a/max*123;
+ function line(a,b,d,e,color){c.beginPath();c.strokeStyle=color;c.moveTo(a,b);c.lineTo(d,e);c.stroke()}
+ for(let n=0;n<=2;n++){let k=n*max/2;line(30,y(k),w-12,y(k),'#416076');c.fillStyle='#b9cddd';c.fillText(k.toFixed(1),0,y(k)+4)}
+ for(let i=lo;i<=hi;i++){
+  const a=rows[i],b=rows[i-1];if(a[ch]==null)continue;
+  c.fillStyle='#6ae4d4';c.fillRect(x(a[0])-1,y(a[ch])-1,2,2);
+  if(i>lo&&b[ch]!=null&&a[0]-b[0]<2)line(x(b[0]),y(b[ch]),x(a[0]),y(a[ch]),'#6ae4d4');
+ }
+ line(x(anchor),3,x(anchor),149,'#ffbb6c');line(x(t)+1,10,x(t)+1,149,'white');
+ [start,(start+end)/2,end].forEach((z,i)=>{c.fillStyle='#eff7ff';c.textAlign=['left','center','right'][i];c.fillText(clock(z),[2,w/2,w-2][i],169)});
+}
+function move(n){index=Math.max(+$('seq').min,Math.min(+$('seq').max,n));draw()}
+$('event').onchange=choose;$('channel').onchange=draw;$('seq').oninput=()=>move(+$('seq').value);
+$('prev').onclick=()=>move(index-1);$('next').onclick=()=>move(index+1);
+$('back').onclick=()=>{index=center;draw()};$('scale').onclick=()=>{span=span===60?900:60;index=center;draw()};$('all').onclick=()=>{span=0;draw()};
+graph.onclick=e=>{const t=start+(e.offsetX-30)*(end-start)/(graph.clientWidth-42);let k=0;rows.forEach((r,i)=>{if(Math.abs(r[0]-t)<Math.abs(rows[k][0]-t))k=i});move(k)};
+window.onresize=draw;choose();
+</script></html>

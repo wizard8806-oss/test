@@ -1,0 +1,11 @@
+'use strict';
+const fs=require('fs'),path=require('path');
+const raw=process.argv[2];
+if(!raw || process.argv[3]!=='--verified-isolation-https-and-role')throw Error('Verify route, role and HTTPS before generating QR');
+const u=new URL(raw);
+if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/LAB_B'||u.href!==raw||!u.hostname.includes('.')||/^(localhost|127\.|0\.|169\.254\.)/.test(u.hostname)||u.hostname.endsWith('.localhost'))throw Error('Use canonical HTTPS URL for LAB_B only');
+const QR=require(path.join(path.dirname(process.execPath),'node_modules/npm/node_modules/qrcode-terminal/vendor/QRCode'));
+const qr=new QR(-1,0);qr.addData(raw);qr.make();
+let n=qr.getModuleCount(),d='';
+for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))d+='M'+(x+4)+' '+(y+4)+'h1v1h-1z';
+fs.writeFileSync(path.join(__dirname,'LAB_B.svg'),'<svg width="480" height="480" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+d+'"/></svg>',{flag:'wx'});
