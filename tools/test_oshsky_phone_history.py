@@ -11,7 +11,8 @@ import tempfile
 import time
 import unittest
 
-from _runtime import fpc, fpc_units
+from _runtime import fpc, fpc_units, PWSH
+from audit_oshsky_phone_queue import compare
 from build_oshsky_phone_sql import QUERIES, SQL, pascal
 
 DB = "oshsky_phone_test_only"
@@ -20,10 +21,29 @@ LEFT = START - 900_000
 IMAGE = "mysql:8.0.40"
 
 
+class LogComparison(unittest.TestCase):
+    def test_locate_gaps_across_stages(self):
+        with tempfile.TemporaryDirectory() as root:
+            source, accepted, sql = (Path(root) / name for name in ("a.csv", "b.csv", "c.csv"))
+            header = "run_id,seq,observed_ms"
+            lines = [f"1,{i},{START+i}" for i in range(6)]
+            source.write_text("\n".join([header, *lines[1:5]]), encoding="utf-8-sig")
+            accepted.write_text("\n".join([header, *lines[2:5], lines[4]]), encoding="utf-8")
+            sql.write_text("\n".join([header + ",drive", lines[3]+",4", lines[3]+",4",
+                *(f"1,4,{START},{n}" for n in range(1, 5))]), encoding="utf-8")
+            result = compare(source, accepted, sql, 1, 0, 4)
+            self.assertFalse(result["ok"])
+            self.assertEqual(result["issues"], dict(missing_source=[0], missing_at_adapter=[1],
+                              missing_in_sql=[2], wrong_drives=[3], time_mismatch=[4]))
+            self.assertEqual(result["redeliveries"], 1)
+            with self.assertRaises(ValueError):
+                compare(source, accepted, sql, 2, 0, 4)
+
+
 class PascalQueries(unittest.TestCase):
     def test_exact_read_queries(self):
         """Catch truncation, quoting, argument reordering and 32-bit date overflow."""
-        inputs = [(4, 1, START, 53, LEFT, START + 60000), (51, 0, -1), (3, START)]
+        inputs = [(4, 1, START, 53, LEFT, START + 60000), (51, 0, -1), (3, START), (4, LEFT)]
         calls, expected = [], []
         for (name, (func, _)), args in zip(QUERIES.items(), inputs, strict=True):
             calls.append(f"WriteLn({func}({', '.join(map(str, args))}));")
@@ -216,6 +236,90 @@ class PhoneHistory(unittest.TestCase):
         self.assertEqual(int(chart[-1][4]) - int(chart[0][3]), 1800000)
         self.assertEqual(self.read("minutes.sql", 0, 0, 0), [])
         self.assertEqual(self.read("minutes.sql", 50, 0, 0), [])
+
+    def test_curve(self):
+        start = int(self.read("minutes.sql", 51, 0, 0)[0][3])
+        points = self.read("curve.sql", 4, start)
+        self.assertEqual(len(points), 1726)
+        self.assertEqual([p[-1] for p in points if p[-1] != "CONTINUE"],
+                         ["FIRST", "TIME", "TIME", "RESTART"])
+        self.assertEqual(points[1080][8:12], ["0", "0", "1", "1"])
+        self.assertEqual(points[1120][4:6], ["0.000", "0.000"])
+        self.assertEqual(points[-1][0], str(start + 1799000))
+        # Two lost sequence numbers within a few seconds are still a gap.
+        self.sql("writer", f"INSERT INTO {DB}.reading VALUES "
+                 "(91,1,4,1690000000000,35,11,3.8,4.3),(91,4,4,1690000003000,0,0,3.8,4.3);")
+        self.assertEqual(self.read("curve.sql", 4, 1690000000000)[1][-1], "SEQ")
+
+    def test_queued_readings(self):
+        tools = Path(__file__).parent.resolve()
+        with tempfile.TemporaryDirectory(prefix="phone-replay-") as root:
+            inbox = Path(root) / "in"
+            receipts = Path(root) / "verified"
+            inbox.mkdir()
+            receipts.mkdir()
+            source, accepted, sql = (Path(root) / name for name in ("a.csv", "received.csv", "db.csv"))
+            header = "run_id,seq,observed_ms"
+            source.write_text(header + "\n" + "".join(f"17,{i},{1700000000000+i*1000}\n"
+                              for i in range(1, 1875)), encoding="ascii")
+            accepted.write_text(header + "\n", encoding="ascii")
+            compiler = fpc()
+            fixture = Path(root) / "fixture.pas"
+            code = (tools / "lab_queue_fixture.pas").read_text(encoding="utf-8")
+            fixture.write_text(code.replace("@@QUEUE@@", (SQL / "LabQueue.pas").read_text()), encoding="utf-8")
+            subprocess.run([str(compiler), "-Mdelphi", "-Cr", "-Co",
+                            *(f"-Fu{u}" for u in fpc_units(compiler)), str(fixture)],
+                           cwd=root, check=True, timeout=30)
+            subprocess.run([str(fixture.with_suffix(".exe" if os.name == "nt" else ""))],
+                           cwd=inbox, check=True, timeout=60)
+
+            def batch(phase):
+                result = subprocess.check_output([
+                    PWSH, "-NoProfile", "-NonInteractive", "-File", str(tools / "test_oshsky_queue.ps1"),
+                    str(SQL / "ArchiveBatch.ps1"), self.container, str(inbox), str(receipts), phase
+                ], text=True, timeout=180, env=dict(os.environ, TEST_VIEW=self.keys["viewer"],
+                    TEST_INSERT=self.keys["writer"], HOME=root, XDG_CACHE_HOME=root, XDG_DATA_HOME=root, XDG_CONFIG_HOME=root))
+                if phase != "replay":
+                    self.assertIn("expected=" + phase, result)
+                return result
+
+            def counts():
+                return self.sql("viewer", f"SELECT COUNT(*),COUNT(DISTINCT seq) FROM {DB}.reading WHERE run_id=17;")
+
+            self.assertEqual(len(list(inbox.iterdir())), 1874)
+            incomplete = inbox / "oshq_17_1875.txt"
+            incomplete.write_text("Q1|17_1875|1700001875000|", encoding="ascii")
+            batch("outage")
+            self.assertEqual(counts(), [["0", "0"]])
+            batch("lost")
+            self.assertEqual(counts(), [["2000", "500"]])
+            self.assertEqual(len(list(receipts.iterdir())), 0)
+            self.assertIn("verified=1874 deferred=1", batch("replay"))
+            self.assertEqual(counts(), [["7496", "1874"]])
+            self.assertEqual(len(list(receipts.iterdir())), 1874)
+            db_rows = self.sql("viewer", f"SELECT run_id,seq,observed_ms,drive FROM {DB}.reading WHERE run_id=17;")
+            sql.write_text(header + ",drive\n" + "\n".join(",".join(r) for r in db_rows), encoding="ascii")
+            check = compare(source, accepted, sql, 17, 1, 1874)
+            self.assertTrue(check["ok"], check["issues"])
+            self.assertEqual(check["redeliveries"], 1000)
+            self.assertEqual(list(inbox.iterdir()), [incomplete])
+            self.assertEqual(self.sql("viewer", f"SELECT COUNT(*),COUNT(hz),COUNT(pressure_bar) "
+                f"FROM {DB}.reading WHERE run_id=17 GROUP BY drive ORDER BY drive;"),
+                [["1874", "1874", "1873"]] * 3 + [["1874", "1859", "1873"]])
+            original = receipts / "oshq_17_1.txt"
+            copy = inbox / original.name
+            copy.write_bytes(original.read_bytes())
+            self.assertIn("verified=1 deferred=1", batch("replay"))
+            copy.write_bytes(original.read_bytes().replace(b"3800", b"3900"))
+            batch("conflict")
+            self.assertTrue(copy.exists())
+            self.assertEqual(counts(), [["7496", "1874"]])
+            copy.unlink()
+            partial = inbox / "oshq_18_1.txt"
+            partial.write_bytes(original.read_bytes().replace(b"17_1", b"18_1"))
+            self.sql("writer", f"INSERT INTO {DB}.reading VALUES (18,1,1,1700000001000,48,18,3.8,4.3);")
+            batch("partial")
+            self.assertTrue(partial.exists())
 
     def test_restart(self):
         def snapshot():

@@ -42,6 +42,8 @@ class Phone(unittest.TestCase):
         self.addCleanup(p.close)
         self.errors = []
         p.on("pageerror", lambda error: self.errors.append(str(error)))
+        p.on("console", lambda msg: self.errors.append(msg.text)
+             if msg.type in ("error", "warning") else None)
         p.on("request", lambda r: self.errors.append(r.url))
         p.set_default_timeout(2500)
         p.set_content(sc.phone())
@@ -85,6 +87,50 @@ class Phone(unittest.TestCase):
         p.press("#minute", "ArrowLeft")
         self.assertIn("Нет данных", p.inner_text(".reading"))
         self.assertEqual(p.locator(".curve").get_attribute("d").count("M"), 2)
+
+    def test_repeat_fault_and_selected_history(self):
+        p = self.page
+        for width, height in [(360, 640), (390, 844)]:
+            with self.subTest(width=width):
+                p.set_viewport_size({"width": width, "height": height})
+                self.scenario("repeat")
+                self.assertIn("Код 9", p.inner_text('[data-pump="4"]'))
+                p.tap(".banner")
+                p.tap("dialog [data-view=log]")
+                self.assertIn("14:34:47", p.inner_text(".alarmNow"))
+                self.assertNotIn("Завершена", p.inner_text(".alarmNow"))
+                self.assertIn("14:16:13", p.inner_text(".episode"))
+                self.assertIn("Нет данных о квитировании", p.inner_text(".episode"))
+                p.tap('article [data-past="1"]')
+                self.assertIn("14:34:47", p.inner_text(".liveAlert"))
+                self.assertIn("14:16:00", p.inner_text("#reading"))
+                self.assertIn("0,0 Гц", p.inner_text("#reading"))
+                self.assertIn("14:01:00–14:31:00", p.get_attribute(".timing", "aria-label"))
+                self.assertTrue(p.evaluate("""document.documentElement.scrollWidth <= innerWidth &&
+                  [...document.querySelectorAll('main button')].every(b=>
+                    b.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top)
+                """))
+                p.tap('[data-step="-1"]')
+                self.assertIn("14:15:59", p.inner_text("#reading"))
+                self.assertNotIn("0,0 Гц", p.inner_text("#reading"))
+                p.tap('[data-seek="855"]')
+                self.assertIn("Нет данных", p.inner_text("#reading"))
+                self.assertFalse(p.is_visible("#cursorDot"))
+                self.assertEqual(p.get_attribute(".curve", "d").count("M"), 2)
+                for channel, value in [("amps4", "Нет данных"), ("hz3", "0,0 Гц"),
+                                       ("accepted", "4,3 бар"), ("pressure", "бар")]:
+                    p.select_option("#metric", channel)
+                    self.assertIn("14:14:15", p.inner_text("#reading"))
+                    self.assertIn(value, p.inner_text("#reading"))
+                p.select_option("#metric", "hz4")
+                p.press("#seconds", "ArrowLeft")
+                self.assertTrue(p.is_visible("#cursorDot"))
+                p.tap(".period button")
+                self.assertIn("14:05:00–14:35:00", p.get_attribute(".timing", "aria-label"))
+                p.tap('[data-seek="2087"]')
+                self.assertIn("14:34:47", p.inner_text("#reading"))
+                p.tap(".liveAlert")
+                self.assertIn("14:16:00", p.inner_text(".episode"))
 
     def test_plc_radio_and_pressure_are_independent(self):
         p = self.page

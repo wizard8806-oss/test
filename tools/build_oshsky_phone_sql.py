@@ -6,6 +6,7 @@ QUERIES = {
     "feed.sql": ("PhoneFeedSQL", ("Pump", "StateFilter", "BeforeMS", "BeforeId", "SinceMS", "UntilMS")),
     "minutes.sql": ("PhoneMinutesSQL", ("EpisodeId", "Pump", "ShiftMin")),
     "readings.sql": ("PhoneReadingsSQL", ("Pump", "FromMS")),
+    "curve.sql": ("PhoneCurveSQL", ("Pump", "FromMS")),
 }
 
 

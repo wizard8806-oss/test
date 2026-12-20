@@ -142,3 +142,35 @@ body:has(dialog[open]){overflow:hidden}
   dialog[open]{animation:open .18s ease-out}
   @keyframes open{from{transform:translateY(14px);opacity:.3}}
 }
+
+.maker{display:block;color:var(--muted);font-size:.67rem;font-weight:500;letter-spacing:.025em}
+.kicker{color:var(--muted);font-size:.88rem;font-weight:550;margin:13px 0 8px}
+.alarmNow,.episode{display:block;background:var(--panel);border:1px solid var(--line);padding:14px 14px 4px;border-radius:10px;margin:0}
+.alarmNow{background:var(--red-bg);border-color:#75414e;margin-bottom:21px}
+.alarmNow strong,.alarmNow .row,.liveAlert{color:var(--red)}
+.alarmNow p,.episode p{margin:6px 0}
+.episode>span{color:var(--muted);font-size:.86rem}
+.liveAlert{width:100%;border-radius:8px;background:var(--red-bg);padding:0 11px;font-size:.93rem;font-weight:600}
+.liveAlert svg:last-child{width:16px}
+.period{padding:12px 1px}
+.period div div{color:var(--muted);font-size:.81rem;margin-top:4px}
+.period button{font-size:.88rem}
+.trace{background:var(--panel);border-radius:12px;padding:9px 12px 12px}
+.trace .reading{padding:11px 0 2px}
+.timing text{stroke:none;fill:var(--muted);font-size:11px}
+.timing .grid>text:nth-child(-n+6){text-anchor:end}
+.timing .blank{fill:var(--amber);stroke:none;opacity:.55}
+.scrub{display:flex;align-items:center;gap:9px}
+.scrub button{border-radius:8px;border:1px solid var(--line);min-width:44px;font-size:1.4rem}
+#seconds{flex:1;min-width:0;margin:0}
+.legend{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);margin-top:11px}
+.legend span:before{margin-right:5px}
+.gapKey:before{content:"";display:inline-block;height:13px;border-left:3px solid var(--amber);vertical-align:middle}
+.probeLinks{font-size:.82rem;gap:6px;flex-wrap:wrap}
+.liveAlert time{font-size:.8rem;color:var(--text);margin-left:auto}
+main:has(.trace){max-width:640px;margin-inline:auto}
+@media (max-height:665px) and (max-width:390px){
+  .period{padding-block:7px}
+  .trace .reading{padding-top:6px}
+  .legend{margin-top:6px}
+}
