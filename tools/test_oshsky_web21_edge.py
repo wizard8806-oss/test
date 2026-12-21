@@ -1,0 +1,100 @@
+"""Offline Edge checks on recorded excerpts. No listening socket or project connection."""
+import csv
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / 'assets/scada/oshsky-phone-web21'
+EDGE = Path(os.environ['ProgramFiles(x86)']) / 'Microsoft/Edge/Application/msedge.exe'
+
+
+def main(folder):
+    folder.mkdir(exist_ok=False)
+    for name in ('GUARD.JS', 'VIEW.JS'):
+        shutil.copyfile(SRC/name, folder/name)
+    rows = []
+    for drive in range(1, 5):
+        path = ROOT / f'docs/reports/oshsky-phone-view-21/drive{drive}.csv'
+        with path.open(encoding='utf-8-sig') as f:
+            for r in csv.DictReader(f):
+                rows.append([int(r[k]) for k in ('observed_ms','run_id','seq','drive')] +
+                            [float(r[k]) if r[k] else None for k in ('hz','amps','pressure_bar','accepted_bar')])
+    rows.sort()
+    (folder/'NOW.JS').write_text('',encoding='utf8')
+    (folder/'PAST.JS').write_text('snapshot('+json.dumps(dict(at=1797851523994,rows=rows,
+        events=[[1797793534969,4,'FAULT',9,1797793534969,None,None]]))+');',encoding='utf8')
+    html=(SRC/'INDEX.HTM').read_text(encoding='utf8').replace('</html>', '<script src="TEST.JS"></script></html>')
+    (folder/'case.htm').write_text(html,encoding='utf8')
+    (folder/'TEST.JS').write_text("""
+addEventListener('load',()=>{
+ const check=(yes,msg)=>{if(!yes)throw Error(msg)};
+ const assertLayout=()=>check(document.documentElement.scrollWidth<=innerWidth,'overflow');
+ check(rows.length>0,'archive');
+ const dims=innerWidth+'x'+innerHeight;
+ for(const n of [0,1,2,3]){tabs[n].click();assertLayout()}
+ const text=()=>$('values').textContent;
+ for(const [seq,expected] of [[915,'— Гц'],[930,'0.0 Гц'],[932,'35.0 Гц'],[1545,'35.0 Гц'],[1784,'35.0 Гц']]){
+  const r=rows.find(x=>x[2]===seq&&x[3]===4);move(r[0]);
+  check(text().includes(expected),'sample '+seq);
+  if(seq===932)check(text().includes('— бар'),'pressure');
+  if(seq===915){$('drive').selectedIndex=2;graph();check(text().includes('0.0 Гц')&&pos===r[0],'P3');$('drive').selectedIndex=3}
+  if(seq>=1545){move(pos+(seq===1545?7000:5000));check(text().includes('Нет замера'),'gap')}
+ }
+ const orig=Date.now;
+ const start=Date.UTC(2026,11,21,7,0,0);
+ let tm=start;
+ Date.now=()=>tm;
+ const send=(n,flag='OK')=>{
+  const stamp=date(tm).slice(0,19).replace(/[^0-9]/g,'');
+  const run='20261221100000';
+  const f=[run,''+n,stamp,'OK','3,8','420','AUTO','99','1','2','3','4',flag,'END'+run+'/'+n];
+  gate.accept(f,gate.epoch,tm,performance.now());show();
+ };
+ openPage(0);send(1);check(live.hidden,'first frame');tm+=1000;send(2);
+ check(!live.hidden&&live.textContent.includes('нет данных'),'CSQ');
+ tm+=14000;show();check(!live.hidden,'14');
+ tm+=1000;show();check(live.hidden&&!live.textContent,'15');
+ tm+=120000;show();check(live.hidden,'135');
+ for(const [n,flag] of [[3,'PRESS'],[4,'FAULT4'],[5,'LINK4'],[6,'RADIO']]){
+  tm+=1000;send(n,flag);check(!live.hidden,'resume');
+  check(live.textContent.includes(({PRESS:'— бар',FAULT4:'Код 9',LINK4:'Нет данных',RADIO:'нет данных'})[flag]),flag);
+ }
+ window.onpagehide();window.onpageshow();check(live.hidden,'pageshow');
+ tm+=1000;send(7);check(live.hidden,'resume one');tm+=1000;send(8);check(!live.hidden,'resume two');
+ Date.now=orig;gate.reset();openPage(3);
+ const [id,drive]=location.hash.slice(1).split('-').map(Number);
+ const r=rows.find(x=>x[2]===id&&x[3]===drive);
+ $('drive').selectedIndex=drive-1;center=r[0];move(center+(id===1545?7000:0));
+ $('episode').textContent='Запись · '+dims+' CSS · контрольный фрагмент';
+ document.querySelector('header small').textContent='Запись · TEST_ONLY';
+ assertLayout();if(innerHeight<500||innerWidth===360)window.scrollTo(0,document.body.scrollHeight);
+ document.body.dataset.passed=dims;parent.postMessage(dims,'*');
+});
+""",encoding='utf8')
+    for width,height,case in [(360,640,'915-4'),(390,844,'915-3'),(640,360,'930-4'),(844,390,'932-4'),
+                              (390,844,'1545-4'),(390,844,'932-4'),(390,844,'930-4')]:
+        dims=f'{width}x{height}'
+        name=f'{dims}-{case}'
+        (folder/'frame.htm').write_text(f"""<!doctype html><body style="margin:0;background:#0d1b26">
+<script src="FRAME.JS"></script><iframe style="display:block;border:0" width="{width}" height="{height}" src="case.htm#{case}"></iframe></body>""",encoding='utf8')
+        (folder/'FRAME.JS').write_text("onmessage=e=>{if(e.source===document.querySelector('iframe').contentWindow)document.body.dataset.passed=e.data}",encoding='utf8')
+        args=[str(EDGE),'--headless=new','--no-first-run','--no-default-browser-check','--disable-extensions',
+              '--disable-background-networking','--disable-sync','--force-device-scale-factor=1',
+              '--host-resolver-rules=MAP * ~NOTFOUND',f'--user-data-dir={folder/"profile"}',
+              f'--window-size={width},{height}','--hide-scrollbars','--virtual-time-budget=1500',
+              '--dump-dom',f'--screenshot={folder/(name+".png")}',(folder/'frame.htm').as_uri()]
+        r=subprocess.run(args,capture_output=True,timeout=90)
+        dom=r.stdout.decode('utf-8','replace')
+        ok=f'data-passed="{dims}"' in dom
+        print(name,r.returncode,ok,flush=True)
+        if not ok:
+            (folder/(name+'.log')).write_text(dom+'\n'+r.stderr.decode('utf8','replace'),encoding='utf8')
+            raise ValueError(name)
+
+
+if __name__ == '__main__':
+    main(Path(sys.argv[1]).resolve())

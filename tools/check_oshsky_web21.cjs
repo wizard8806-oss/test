@@ -1,0 +1,44 @@
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const base = path.resolve(__dirname,'../assets/scada/oshsky-phone-web21');
+const {Guard,timestamp,cursor} = require(path.join(base,'GUARD.JS'));
+const g = new Guard();
+const run='20261220235958', later='20261221000001';
+function sample(id,stamp,r=run){
+ return [r,String(id),stamp,'OK','3,8','420','AUTO','12','1','2','3','4','OK','END'+r+'/'+id];
+}
+const t=timestamp('20261220235959');
+assert(Number.isNaN(timestamp('20260230235958')));
+assert.equal(timestamp('20261221000000')-t,1000);
+assert(g.accept(sample(1,run),g.epoch,t-1000,0));
+assert(!g.valid(t,1000));
+assert(g.accept(sample(2,'20261220235959'),g.epoch,t,1000));
+for(const s of [14,15,16,123]){
+ assert(!g.accept(sample(2,'20261220235959'),g.epoch,t+1000*s,1000+1000*s));
+ assert.equal(g.valid(t+1000*s,1000+s*1000),s<15);
+}
+assert(!g.accept(sample(3,'20261221000204'),g.epoch,t+123000,124000));
+assert(g.accept(sample(1,'20261221000202',later),g.epoch,t+123000,124000));
+assert(!g.valid(t+123000,124000));
+assert(!g.accept(sample(300,'20261221000202'),g.epoch,t+123000,124000));
+assert(g.accept(sample(2,'20261221000203',later),g.epoch,t+124000,125000));
+assert(g.valid(t+124000,125000));
+let previous=g.epoch;g.reset();
+assert(!g.valid(t+124000,125000));
+assert(!g.accept(sample(3,'20261221000204',later),previous,t+125000,126000));
+function rows(p){
+ const data=fs.readFileSync(path.resolve(__dirname,'../docs/reports/oshsky-phone-view-21/drive'+p+'.csv'),'utf8');
+ return data.trim().split(/\r?\n/).slice(1).map(s=>s.split(',').map(x=>x===''||x==='NULL'?null:Number(x)));
+}
+const r=rows(4),at=n=>r.find(x=>x[3]===n);
+assert.equal(at(915)[4],null);assert.equal(rows(3).find(x=>x[3]===915)[4],0);
+assert.equal(at(930)[4],0);assert.equal(at(932)[6],null);assert.equal(at(932)[4],35);
+for (const [n,delta] of [[1545,14000],[1784,10000]]){
+ assert.equal(at(n+1)[0]-at(n)[0],delta);
+ assert.equal(cursor(r,at(n)[0]+delta/2).length,0);
+}
+// The published excerpt has only the first row. Exercise the full collision as a fixture.
+const collision=Array.from({length:11},(_,i)=>[at(1785)[0],4,at(1785)[2],1785+i]);
+assert.deepEqual(cursor(collision,at(1785)[0]).map(x=>x[3]),Array.from({length:11},(_,i)=>1785+i));
+console.log("PASS: 14/15/16/123, midnight, future, restart, replay, resume, null/zero, gaps, 11 equal times");
