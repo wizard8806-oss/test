@@ -1,0 +1,24 @@
+import sqlite3,csv
+from pathlib import Path
+db=sqlite3.connect(':memory:')
+db.execute("attach database ':memory:' as oshsky_phone_test_only")
+db.execute("create table oshsky_phone_test_only.feed(episode_id,drive,kind,fault_code,started_ms,cleared_ms,acknowledged_ms)")
+db.execute("create table oshsky_phone_test_only.reading(observed_ms,drive,run_id,seq,hz,amps,pressure_bar,accepted_bar)")
+for i,t in enumerate([1797793534969,1797793715165]):
+ db.execute("insert into oshsky_phone_test_only.feed values (?,4,'FAULT',9,?,?,?)",(11+i,t,t+4500,None if not i else t+5800))
+for n in range(1,5):
+ for r in list(csv.reader(open(f'docs/reports/oshsky-phone-view-21/drive{n}.csv',encoding='utf-8-sig')))[1:]:
+  db.execute('insert into oshsky_phone_test_only.reading values(?,?,?,?,?,?,?,?)',[int(x) for x in r[:4]]+[float(x) if x not in ('','NULL') else None for x in r[4:8]])
+sql=Path('assets/scada/oshsky-phone-20261220/viewer-event.sql').read_text()
+def query(i,n,t=None,w=900000):return db.execute(sql,(i,n,t,w)).fetchall()
+for n in range(1,5):
+ a=query(11,n);b=query(12,n)
+ assert a and b and a==query(11,n) and a[0][6] is None and b[0][6]==1797793720965
+ assert sum(r[-1] for r in a)==1
+ assert all(r[7]==n for r in a)
+assert not query(11,5) and not query(13,1) and not query(11,1,None,0)
+r={p[9]:p for p in query(11,4)}
+assert r[915][11] is None and r[930][11]==0 and r[932][11]==35 and r[932][13] is None
+assert all(r[k][-2]=='TIME' and r[k][-3]==v for k,v in [(1546,14000),(1785,10000)])
+assert [p[9] for p in query(11,2,r[930][10]) if p[-1]]==[930]
+print('SQLite fixture PASS')
