@@ -1,0 +1,5 @@
+frame,run_id,operator_seq,viewer_seq,viewer_age_s,state
+backLeft.png,20261221103246,2480,2451,0,current
+stallB.png,20261221103246,2502,2451,0,current
+unstall.png,20261221103246,2574,2451,0,current
+returnB.png,20261221103246,2643,2642,1,current
