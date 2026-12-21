@@ -62,8 +62,21 @@ def prepare(base, dest):
 while(!(Test-Path "$log\stop")){
  try{
   Assert-Phone21Offline
-  $line=Get-Content "$log\seen.csv" -Tail 1 -ErrorAction SilentlyContinue
-  if($line -match '^(\d{14}),'){ForwardLabEvents $Matches[1]}
+  if(Test-Path $src){
+   for($attempt=1;$attempt -le 3;$attempt++){
+    try{$probe=[IO.File]::ReadAllLines($src);break}
+    catch [IO.IOException]{
+     if($attempt -eq 3 -or ($_.Exception.HResult -band 65535) -notin 32,33){throw}
+     Start-Sleep -Milliseconds 40
+    }
+   }
+   if($probe.Count -eq 14 -and $probe[0] -match '^\d{14}$' -and $probe[1] -match '^\d+$' -and
+      $probe[13] -ceq "END$($probe[0])/$($probe[1])" -and $probe[0] -gt $lastRun -and
+      [datetime]::ParseExact($probe[0],'yyyyMMddHHmmss',$clock) -ge $begin.AddSeconds(-1)){
+    $lastRun=$probe[0]
+   }
+  }
+  if($lastRun){ForwardLabEvents $lastRun}
  }catch{Add-Content "$log\events.err" "$(Get-Date -Format o) $($_.Exception.Message)"}
  Start-Sleep -Seconds 3
 }

@@ -1,0 +1,3 @@
+run_id,seq,drive,observed_ms,hz,amps,bar,accepted,sql,screen
+20261221190726,960,4,1797870205000,0,0,3.8,4.3,Gcompare.png,Greopen2.png
+20261221190726,1140,4,1797870385000,0,0,3.8,4.3,Gverify.png,G1140.png

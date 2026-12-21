@@ -18,7 +18,13 @@ function show(){
  lastCheck=mono;
  const valid=active && gate.valid(now,mono);
  live.hidden=!valid||page>1;
- warning.hidden=page>1;
+ warning.hidden=false;
+ const fresh=revision>0&&now>=revision&&now-revision<15000;
+ if(fresh!==archiveFresh){
+  archiveFresh=fresh;
+  if(page===2)list();
+ }
+ $('status').textContent=revision?'Архив · '+feed.length+' · '+date(revision).slice(11,19)+' МСК'+(fresh?'':' · устарел'):'Архив · ожидание';
  if(!valid){
   painted="";live.replaceChildren();
   warning.style.animation='none';warning.style.visibility='visible';
@@ -58,19 +64,31 @@ function reset(){gate.reset();active=!document.hidden;show()}
 document.addEventListener('visibilitychange',reset);
 window.onpagehide=()=>{active=false;gate.reset();show()};window.onpageshow=reset;
 function list(){
- const target=$('events');target.replaceChildren();box(target,'Архив · время МСК');
- for(const e of feed){
-  const b=box(target,(e[1]?'ПЧ'+e[1]:'Станция')+' · '+(e[2]==='FAULT'?'Код '+e[3]:({SERVICE:'Связь с модемом',PRESSURE:'Давление',NO_REPLY:'Нет данных ПЧ4'}[e[2]]||e[2]))+' · '+(e[5]?'Завершено':'Активно'),'card','button');
+ const target=$('events');target.replaceChildren();
+ const count=25;
+ archivePage=Math.min(archivePage,Math.max(0,Math.ceil(feed.length/count)-1));
+ if(feed.length>count){
+  const nav=box(target,'','grid');
+  for(const [label,delta] of [['Новее',-1],['Старее',1]]){
+   const go=box(nav,label,'','button');
+   go.disabled=archivePage+delta<0||(archivePage+delta)*count>=feed.length;
+   go.onclick=()=>{archivePage+=delta;list()};
+  }
+ }
+ box(target,'Архив · время МСК'+(archiveFresh?'':' · актуальность не подтверждена'));
+ for(const e of feed.slice(count*archivePage,count*(archivePage+1))){
+  const b=box(target,(e[1]?'ПЧ'+e[1]:'Станция')+' · '+(e[2]==='FAULT'?'Код '+e[3]:({SERVICE:'Связь с модемом',PRESSURE:'Давление',NO_REPLY:'Нет данных ПЧ4'}[e[2]]||e[2]))+' · '+(e[5]?'Завершено':archiveFresh?'Активно':'Нет отметки завершения'),'card','button');
   box(b,date(e[4])+' · ID '+e[0]);box(b,e[5]?'Восстановление '+date(e[5])+' · '+((e[5]-e[4])/1000).toFixed(1)+' с':'Ожидается восстановление');
-  box(b,e[6]?'Квитировано '+date(e[6]):'Квитирование не зарегистрировано','','small');
-  b.onclick=()=>{selection=e[0];center=pos=Math.floor(e[4]/1000)*1000;selectedKey=null;openPage(3)};
+  box(b,e[6]?'Квитировано '+date(e[6]):'Нет данных о квитировании','','small');
+  b.onclick=()=>{selection=e[0];if(e[1]>=1&&e[1]<=4)$('drive').selectedIndex=e[1]-1;center=pos=Math.floor(e[4]/1000)*1000;selectedKey=null;openPage(3)};
  }
 }
 function graph(){
  const ev=selection==null?feed[0]:feed.find(e=>e[0]===selection);
- if(!ev){$('episode').textContent=selection==null?'Ожидание архива':'Событие вне последних 100. Оставлен прежний срез';return}
+ if(!ev){$('episode').textContent=selection==null?'Ожидание архива':'Событие отсутствует в выборке';$('plot').getContext('2d').clearRect(0,0,700,260);for(const id of ['axis','info','values','number','minute'])$(id).replaceChildren();return}
+ if(selection==null&&ev[1]>=1&&ev[1]<=4)$('drive').selectedIndex=ev[1]-1;
  selection=ev[0];if(pos==null)pos=center=Math.floor(ev[4]/1000)*1000;
- $('episode').textContent='ID '+selection+' · '+date(ev[4]);
+ $('episode').textContent=(ev[1]?'ПЧ'+ev[1]:'Станция')+' · ID '+selection+' · '+date(ev[4])+' МСК · график ПЧ'+($('drive').selectedIndex+1);
  const span=Number($('period').value)*500,lo=center-span,hi=center+span;
  const pump=$('drive').selectedIndex+1, ch=$('channel').selectedIndex+4;
  const data=rows.filter(r=>r[3]===pump&&r[0]>=lo&&r[0]<=hi);
@@ -82,7 +100,7 @@ function graph(){
  for(const r of data){
   if(r[ch]==null){prior=null;continue}
   const y=240-r[ch]*210/max;
-  if(prior&&prior[1]===r[1]&&r[0]-prior[0]<2000){
+  if(prior&&prior[1]===r[1]&&prior[2]+1===r[2]&&r[0]>prior[0]&&r[0]-prior[0]<2000){
    ctx.beginPath();ctx.moveTo(x(prior[0]),240-prior[ch]*210/max);ctx.lineTo(x(r[0]),y);ctx.stroke();
   }
   ctx.fillRect(x(r[0])-2,y-2,4,4);prior=r;
@@ -90,10 +108,16 @@ function graph(){
  $('axis').textContent=date(lo).slice(11,19)+' — '+date(hi).slice(11,19)+' · '+$('channel').selectedOptions[0].text+' · 0–'+max+(ev[4]>=lo&&ev[4]<=hi?' · событие красным':' · событие за пределами окна');
  if(ev[4]>=lo&&ev[4]<=hi){ctx.fillStyle='#ff7272';ctx.fillRect(x(ev[4])-2,0,4,26)}
  ctx.fillStyle='#ffb458';ctx.fillRect(x(pos),28,3,232);
+ const minute=Math.floor(pos/60000)*60000;
+ const bucket=rows.filter(r=>r[3]===pump&&r[0]>=minute&&r[0]<minute+60000);
+ const values=bucket.filter(r=>r[ch]!=null);
+ const complete=values.length===60&&values.every((r,i)=>r[0]===minute+1000*i&&r[1]===values[0][1]&&r[2]===values[0][2]+i);
+ $('minute').textContent=date(minute).slice(11,16)+' · '+(complete?'Полная минута':'Неполная минута')+
+  ' · максимум '+(values.length?values.reduce((a,r)=>Math.max(a,r[ch]),-Infinity)+' '+['Гц','А','бар','бар'][ch-4]:'—');
  const exact=cursor(data,pos),sel=$('number');sel.replaceChildren();sel.hidden=!exact.length;
  for(const r of exact){const o=new Option('№'+r[2]+' · '+r[1],r[1]+'/'+r[2]);sel.add(o);if(o.value===selectedKey)sel.value=o.value}
  $('info').textContent='Курсор '+date(pos)+' · '+exact.length+' проб';
- const r=exact[sel.selectedIndex],nearest=rows.filter(r=>r[3]===pump).reduce((a,b)=>!a||Math.abs(b[0]-pos)<Math.abs(a[0]-pos)?b:a,null);
+ const r=exact[sel.selectedIndex],nearest=rows.filter(r=>r[3]===pump&&r[ch]!=null).reduce((a,b)=>!a||Math.abs(b[0]-pos)<Math.abs(a[0]-pos)?b:a,null);
  const units=['Гц','А','бар','бар'];
  $('values').textContent=r?'ПЧ'+pump+' · '+date(r[0])+' · '+r.slice(4).map((v,i)=>(v==null?'—':v.toFixed(1))+' '+units[i]).join(' / '):
  'Нет замера'+(nearest?' · Ближайшая №'+nearest[2]+' в '+date(nearest[0]):'');
@@ -121,10 +145,10 @@ function poll(file,delay,receive){
 }
 window.snapshot=data=>document.currentScript?.take(data);
 poll('NOW.JS',500,(data,k)=>{if(gate.accept(data,k,Date.now(),performance.now()))show()});
-let revision=0;
+let revision=0,archiveFresh=false,archivePage=0;
 poll('PAST.JS',5000,data=>{
- if(data.at<=revision)return;revision=data.at;feed=data.events;rows=data.rows;
- $('status').textContent='Архив · '+feed.length+' событий · '+date(revision).slice(11,19);
+ if(!Number.isSafeInteger(data.at)||data.at>Date.now()||data.at<=revision||!Array.isArray(data.rows)||!Array.isArray(data.events))return;revision=data.at;feed=data.events;rows=data.rows.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||a[3]-b[3]);
+ show();
  if(page===2)list();if(page===3)graph();
 });
 setInterval(show,500);openPage(0);
