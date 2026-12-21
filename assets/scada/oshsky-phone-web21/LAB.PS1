@@ -53,12 +53,31 @@ function Prior21 {
  $ev
  if($LASTEXITCODE -or $ev.Count -ne 2){throw 'previous events mismatch'}
 }
+# Capture the original, hash-checked guest launcher before installing the guard.
+if(Get-Command Begin23 -CommandType Function -ErrorAction SilentlyContinue){
+ if(Get-Variable PhonePublisher -Scope Script -ErrorAction SilentlyContinue){throw 'Use a fresh session'}
+ $script:PhonePublisher=(Get-Command Begin23 -CommandType Function).ScriptBlock
+ function Begin23 {
+  Assert-Phone21Offline
+  if(!$script:PhoneArchiveReady){throw 'Archive not ready'}
+  Assert-PhonePublisherIdle
+  Confirm-PhoneHistory
+  $script:PhoneArchiveReady=$false
+  & $script:PhonePublisher
+ }
+}
+function Assert-PhonePublisherIdle {
+ if((Get-Process Server,Client,Editor -ErrorAction SilentlyContinue) -or !(Get-Process mysqld -ErrorAction SilentlyContinue)){throw 'Check applications'}
+ if(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction Stop|Where-Object CommandLine -match '(BRIDGE|CHART|WORK|OLD)\.PS1'){throw 'Publisher running'}
+ if(Test-Path 'C:\Lab\hist26\stop'){throw 'Closed series'}
+}
 function StartView {
  Assert-Phone21Offline
+ if(!$script:PhoneArchiveReady){throw 'Archive not ready'}
+ Assert-PhonePublisherIdle
  $folder='C:\Lab\hist26\viewer'
  if(Test-Path $folder){throw 'Existing run'}
  Prior21
- Confirm-PhoneHistory
  New-Item -ItemType Directory $folder|Out-Null
  foreach($f in 'INDEX.HTM','VIEW.JS','GUARD.JS'){Copy-Item "$cd20\$f" "$folder\$f"}
  Start-Process powershell.exe -ArgumentList "-NoProfile -File $cd20\READER.PS1" -WindowStyle Hidden

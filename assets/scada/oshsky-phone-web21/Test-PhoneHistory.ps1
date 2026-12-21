@@ -1,5 +1,7 @@
 ﻿# Offline fixtures only. Do not load guest SQL helpers.
 $ErrorActionPreference='Stop'
+$script:launches=0
+function Begin23 { $script:launches++ }
 . "$PSScriptRoot\LAB.PS1"
 function Assert-Phone21Offline {}
 function querylab($key,$query){
@@ -23,3 +25,24 @@ foreach($bad in $good.Replace('1,2,3,4','1,2,2,4'),$good.Replace("5136`t4","5137
  try{Confirm-PhoneHistory;throw 'bad history accepted'}catch{if($_.Exception.Message -notmatch 'invalid history|unexpected sequence'){throw}}
 }
 'PASS invalid drive, timestamp and duplicate'
+
+function Assert-PhonePublisherIdle {
+ if($script:busy){throw 'Publisher running'}
+}
+function Check-Rejection($cause){
+ try{Begin23;throw 'Launch unexpectedly allowed'}
+ catch{if($_.Exception.Message -ne $cause){throw}}
+}
+$script:PhoneArchiveReady=$false
+Check-Rejection 'Archive not ready'
+$script:PhoneArchiveReady=$true
+$script:busy=$true
+Check-Rejection 'Publisher running'
+$script:busy=$false
+Check-Rejection 'unexpected sequence 20261220173956/2'
+if($script:launches){throw 'Invalid launch'}
+$fixture[0]=$good
+Begin23
+Check-Rejection 'Archive not ready'
+if($script:launches -ne 1){throw 'Launch count'}
+'PASS blocked early, active, corrupt and repeated launch'

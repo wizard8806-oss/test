@@ -21,7 +21,8 @@ def prepare(base, dest):
             raise ValueError(name + " base does not match")
         p.write_text(text.replace(old, new), encoding="utf-8-sig")
 
-    change("START", "Archive21\n'Archive checked.", '. "$PSScriptRoot\\LAB.PS1"\nPrior21\nArchive21\n\'Archive checked.')
+    change("START", "$stamp21=Get-Date", "$script:PhoneArchiveReady=$false\n$stamp21=Get-Date")
+    change("START", "Archive21\n'Archive checked.", '. "$PSScriptRoot\\LAB.PS1"\nPrior21\nArchive21\nConfirm-PhoneHistory\n$script:PhoneArchiveReady=$true\n\'Archive checked.')
     change("BRIDGE", '  PutLabFrame "$dest\\checked.txt" $a', r'''  if(Test-Path "$log\hold"){continue}
   PutLabFrame "$dest\checked.txt" $a
   if(Test-Path "$log\viewer"){

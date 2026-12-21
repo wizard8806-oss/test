@@ -126,12 +126,30 @@ addEventListener('pageshow',()=>{
  }
  Date.now=orig;gate.reset();openPage(3);
  const [id,drive]=location.hash.slice(1).split('-').map(Number);
- if(id===1140){openPage(2);pick(2)}
- const r=rows.find(x=>x[2]===id&&x[3]===drive);
+ const run=id===1140?20261221135305:20261220214935;
+ function verify1140(latest){
+  const stamp=latest?1797851523994:1797793715165;
+  check(selection===stamp&&pos===Math.floor(stamp/1000)*1000,'event and second');
+  check($('number').value===(latest?'20261221135305':'20261220214935')+'/1140','series');
+  check($('drive').selectedIndex===3&&$('episode').textContent.includes(String(stamp)),'event and drive');
+  const value=$('values').textContent;
+  check(value.includes(latest?'0.0 Гц / — А / 3.8 бар / — бар':'4.3 бар'),'series values');
+ }
+ if(id===1140){
+  for(const i of [2,1,2]){openPage(2);pick(i);verify1140(i===2)}
+  const old=rows.find(x=>x[1]===20261220214935&&x[2]===1140&&x[3]===4);
+  move(old[0]);
+  let rejected=false;
+  try{verify1140(true)}catch(e){rejected=e.message==='event and second'}
+  check(rejected,'wrong series accepted');
+  openPage(2);pick(2);verify1140(true);
+ }
+ const r=rows.find(x=>x[1]===run&&x[2]===id&&x[3]===drive);
  $('drive').selectedIndex=drive-1;center=r[0];move(center+(id===1545?7000:0));
  if(id===960&&drive===4){tabs[2].click();pick(0);check(atFault(),'repeat')}
  document.querySelector('header small').textContent='Запись · TEST_ONLY';
  assertLayout();$('history').scrollIntoView({block:'start'});if(innerHeight<500)window.scrollTo(0,document.body.scrollHeight);
+ if(id===1140)verify1140(true);
  document.body.dataset.passed=dims;parent.postMessage(dims,'*');
 });
 """,encoding='utf8')
