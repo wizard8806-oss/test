@@ -71,18 +71,41 @@ function Assert-PhonePublisherIdle {
  if(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction Stop|Where-Object CommandLine -match '(BRIDGE|CHART|WORK|OLD)\.PS1'){throw 'Publisher running'}
  if(Test-Path 'C:\Lab\hist26\stop'){throw 'Closed series'}
 }
+function Get-PhoneRunRoot { 'C:\Lab\hist26' }
 function StartView {
  Assert-Phone21Offline
  if(!$script:PhoneArchiveReady){throw 'Archive not ready'}
  Assert-PhonePublisherIdle
- $folder='C:\Lab\hist26\viewer'
- if(Test-Path $folder){throw 'Existing run'}
+ $root=Get-PhoneRunRoot
+ $folder=Join-Path $root viewer
+ if(Test-Path -LiteralPath $folder){throw 'Existing run'}
  Prior21
- New-Item -ItemType Directory $folder|Out-Null
- foreach($f in 'INDEX.HTM','VIEW.JS','GUARD.JS'){Copy-Item "$cd20\$f" "$folder\$f"}
- Start-Process powershell.exe -ArgumentList "-NoProfile -File $cd20\READER.PS1" -WindowStyle Hidden
- Start-Process powershell.exe -ArgumentList "-NoProfile -File $cd20\EPISODE.PS1" -WindowStyle Hidden
- Begin23
+ Confirm-PhoneHistory
+ $attempt=[guid]::NewGuid().ToString('N')
+ $signal=Join-Path $root "cancel-$attempt"
+ $priorSignal=$env:PHONE21_CANCEL
+ $workers=@()
+ $created=$false
+ try{
+  New-Item -ItemType Directory -Path $folder -ErrorAction Stop|Out-Null
+  $created=$true
+  foreach($f in 'INDEX.HTM','VIEW.JS','GUARD.JS'){Copy-Item -LiteralPath "$cd20\$f" -Destination "$folder\$f" -ErrorAction Stop}
+  $env:PHONE21_CANCEL=$signal
+  foreach($name in 'READER','EPISODE'){
+   $workers+=@(Start-Process powershell.exe -ArgumentList "-NoProfile -File $cd20\$name.PS1" -WindowStyle Hidden -PassThru -ErrorAction Stop)
+  }
+  Begin23
+ }catch{
+  if($created){
+   New-Item -ItemType File -Path $signal -ErrorAction Stop|Out-Null
+   foreach($worker in $workers){
+    if(!$worker.WaitForExit(30000)){throw "Cancellation pending, keep current files. PID $($worker.Id)"}
+   }
+   if(!$script:PhoneArchiveReady){throw 'Publisher attempted. Preserve queue and inspect Server before recovery.'}
+   Rename-Item -LiteralPath $folder -NewName "failed-$attempt" -ErrorAction Stop
+  }
+  throw
+ }finally{$env:PHONE21_CANCEL=$priorSignal}
 }
 function Look21{
  Assert-Phone21Offline

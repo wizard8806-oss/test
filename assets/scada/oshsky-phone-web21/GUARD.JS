@@ -15,7 +15,8 @@ class Guard {
        || frame[13]!=='END'+run+'/'+id || !['OK','FAULT4','PRESS','RADIO','LINK4'].includes(frame[12]))return false;
     const old=this.frame;
     if(old && (run<old[0] || t<this.time || (run===old[0] && n<=Number(old[1]))))return false;
-    this.ready=!!old && old[0]===run && this.lastTick!==null && mono>=this.lastTick;
+    this.ready=!!old && old[0]===run && this.lastTick!==null &&
+      mono>=this.lastTick && mono-this.lastTick<15000 && now-this.time<15000 && t>this.time;
     this.lastTick=mono; this.frame=frame; this.time=t;
     return true;
   }

@@ -69,6 +69,14 @@ addEventListener('pageshow',()=>{
   $('number').selectedIndex=i;$('number').dispatchEvent(new Event('change'));
   check($('number').value.endsWith('/'+(1785+i)),'same timestamp '+i);
  }
+ const savedRows=rows;
+ rows=rows.filter(r=>!(r[2]===1795&&r[3]===4));graph();
+ check($('number').selectedIndex===-1&&$('values').textContent.includes('другую пробу'),'silent substitution');
+ rows=savedRows;graph();
+ $('drive').selectedIndex=0;$('atEvent').click();
+ check(pos===1797851523000&&$('drive').selectedIndex===3,'back to fault');
+ $('backEvents').click();check(page===2,'archive navigation');
+ openPage(3);
  const stored=feed;feed=[];graph();check(!$('values').textContent&&!$('number').options.length,'eviction');
  feed=[[1,0,'PRESSURE',0,firstPos,null,null]];openPage(2);pick(0);
  check($('episode').textContent.includes('Станция')&&!$('episode').textContent.includes('ПЧ0'),'station');
@@ -105,12 +113,13 @@ addEventListener('pageshow',()=>{
  tm+=14000;show();check(!live.hidden,'14');
  tm+=1000;show();check(live.hidden&&!live.textContent,'15');
  check(!$('sample').textContent,'stale header');tm+=120000;show();check(live.hidden,'135');
- for(const [n,flag] of [[3,'PRESS'],[4,'FAULT4'],[5,'LINK4'],[6,'RADIO']]){
+ tm+=1000;send(3);check(live.hidden,'single fresh frame after silence');
+ for(const [n,flag] of [[4,'PRESS'],[5,'FAULT4'],[6,'LINK4'],[7,'RADIO']]){
   tm+=1000;send(n,flag);check(!live.hidden,'resume');
   check(live.textContent.includes(({PRESS:'— бар',FAULT4:'Код 9',LINK4:'Нет данных',RADIO:'нет данных'})[flag]),flag);
  }
  window.onpagehide();window.onpageshow();check(live.hidden,'pageshow');
- tm+=1000;send(7);check(live.hidden,'resume one');tm+=1000;send(8);check(!live.hidden,'resume two');
+ tm+=1000;send(8);check(live.hidden,'resume one');tm+=1000;send(9);check(!live.hidden,'resume two');
  if(location.hash.startsWith('#age')){
   const age=Number(location.hash.slice(4));
   tm+=age*1000;

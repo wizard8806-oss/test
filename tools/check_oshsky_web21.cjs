@@ -42,3 +42,10 @@ for (const [n,delta] of [[1545,14000],[1784,10000]]){
 const collision=Array.from({length:11},(_,i)=>[at(1785)[0],4,at(1785)[2],1785+i]);
 assert.deepEqual(cursor(collision,at(1785)[0]).map(x=>x[3]),Array.from({length:11},(_,i)=>1785+i));
 console.log("PASS: 14/15/16/123, midnight, future, restart, replay, resume, null/zero, gaps, 11 equal times");
+
+const reconnect=new Guard();
+for(const [n,stamp,dt] of [[1,run,-1000],[2,'20261220235959',0],[3,'20261221000202',123000],[4,'20261221000203',124000]]){
+ assert(reconnect.accept(sample(n,stamp),reconnect.epoch,t+dt,dt+1000));
+ assert.equal(reconnect.valid(t+dt,dt+1000),n===2||n===4,'require second fresh frame after silence');
+}
+console.log('PASS same-run recovery after 123s');

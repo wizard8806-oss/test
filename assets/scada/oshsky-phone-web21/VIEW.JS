@@ -100,8 +100,16 @@ function list(){
   b.onclick=()=>{selection=e[0];if(e[1]>=1&&e[1]<=4)$('drive').selectedIndex=e[1]-1;center=pos=Math.floor(e[4]/1000)*1000;selectedKey=null;openPage(3)};
  }
 }
+$('backEvents').onclick=()=>openPage(2);
+$('atEvent').onclick=()=>{
+ const ev=feed.find(e=>e[0]===selection);
+ if(!ev)return;
+ if(ev[1]>=1&&ev[1]<=4)$('drive').selectedIndex=ev[1]-1;
+ center=Math.floor(ev[4]/1000)*1000;move(center);
+};
 function graph(){
  const ev=selection==null?feed[0]:feed.find(e=>e[0]===selection);
+ $('atEvent').disabled=!ev;
  if(!ev){$('point').disabled=true;$('episode').textContent=selection==null?'Ожидание архива':'Событие отсутствует в выборке';$('plot').getContext('2d').clearRect(0,0,700,260);for(const id of ['axis','info','values','number','minute'])$(id).replaceChildren();return}
  if(selection==null&&ev[1]>=1&&ev[1]<=4)$('drive').selectedIndex=ev[1]-1;
  selection=ev[0];if(pos==null)pos=center=Math.floor(ev[4]/1000)*1000;
@@ -136,6 +144,11 @@ function graph(){
   ' · максимум '+(values.length?values.reduce((a,r)=>Math.max(a,r[ch]),-Infinity)+' '+['Гц','А','бар','бар'][ch-4]:'—');
  const exact=cursor(data,pos),sel=$('number');sel.replaceChildren();sel.hidden=!exact.length;
  for(const r of exact){const o=new Option('№'+r[2]+' · '+r[1],r[1]+'/'+r[2]);sel.add(o);if(o.value===selectedKey)sel.value=o.value}
+ if(selectedKey && !exact.some(r=>r[1]+'/'+r[2]===selectedKey)){
+  sel.selectedIndex=-1;
+  $('info').textContent='Выбранная проба отсутствует · '+date(pos);
+  $('values').textContent='Выберите другую пробу';return;
+ }
  $('info').textContent='Курсор '+date(pos)+' · '+exact.length+' проб';
  const r=exact[sel.selectedIndex],nearest=rows.filter(r=>r[3]===pump&&r[ch]!=null).reduce((a,b)=>!a||Math.abs(b[0]-pos)<Math.abs(a[0]-pos)?b:a,null);
  const units=['Гц','А','бар','бар'];

@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
  [Parameter(Mandatory)][string]$Home21,
- [ValidateSet('H','I','J')][string]$Media='H',
+ [ValidateSet('H','I','J','K')][string]$Media='H',
  [ValidateSet('Check','Start','Status','Finish')][string]$Action='Status'
 )
 $ErrorActionPreference='Stop'
@@ -13,11 +13,13 @@ $original='8d10943a270acaa2582d47df2ec7df87fd5c20b192cc6ebf8141c27cc548383b'
 $helper=Join-Path $Home21 "Host$Media.ps1"
 $iso=Join-Path $Home21 "Phone21$Media.iso"
 $expected=@{
+ K='44883f3d344007b9cf9f229d2728cf3f1480bf14d758406021e871cdf7717db2'
  H='44449525926e49a034daa6b5bcea37cd5ece6fa46b9fd0ae26917494cae2ce6a'
  I='579ecdcbcb2b3ae26065756b914a3589609f8022ff1e465f3e7b2db41a4f20d4'
  J='3ecd1e3afc4173d91e0527a092da9401af5d0cbfdeeba0363f8095692a0acb5e'
 }
 $helpers=@{
+ K='36a8249e7c5da37ec1fe443a8e8e924ea3cc67ccd978854b67ba8be47bcc1ed4'
  H='aa5aaa5cafa5555c8b9912396ff467f2236097fcb20aa54b6fa14e20ab326f1f'
  I='7289df9ece09990c262f246a4703763f1170740831d80dd6a07495d8483bf2ac'
  J='76b7e0cdf765814abdba2a50b9ded39d25872d52a826b3e84a0bb4d5b17c4a6e'
@@ -44,7 +46,7 @@ try{
   return
  }
  if((Get-FileHash $vmx).Hash -ne $original){
-  if($Action -ne 'Finish'){Show-Stage 'VMX differs' 'Review closed guest and mounted media before Finish';return}
+  if($Action -ne 'Finish'){Show-Stage 'VMX differs' 'Review closed guest and mounted media before Finish';if($Action -ne 'Status'){throw 'VMX differs'};return}
   $cfg=Get-Content $vmx -Raw
   if(!$cfg.Contains($iso) -or $cfg -notmatch '(?im)^softPowerOff\s*=\s*"TRUE"' -or (Get-ChildItem $vm -Filter '*.vmss')){throw 'Normal shutdown and selected medium required'}
   & $helper Detach

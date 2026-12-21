@@ -83,6 +83,13 @@ while(!(Test-Path "$log\stop")){
 }
 ''', encoding='utf-8-sig')
     change("START", "BRIDGE|CHART|WORK|OLD|READER", "BRIDGE|CHART|WORK|OLD|READER|EPISODE")
+    # Children inherit a unique attempt signal. Never stop another run via the shared stop file.
+    for worker, root in (("READER", "root"), ("EPISODE", "log")):
+        loop = 'while(!(Test-Path "$' + root + r'\stop")){'
+        change(worker, loop, loop + """
+ if($env:PHONE21_CANCEL -and (Test-Path -LiteralPath $env:PHONE21_CANCEL)){break}""")
+    change("READER", 'if(Test-Path "$root\\stop")',
+           'if((Test-Path "$root\\stop") -or ($env:PHONE21_CANCEL -and (Test-Path -LiteralPath $env:PHONE21_CANCEL)))')
     for p in sorted(dest.iterdir()):
         if p.suffix in (".JS", ".HTM", ".PS1") and p.name != "GO.PS1":
             print(p.name, hashlib.sha256(p.read_bytes()).hexdigest())

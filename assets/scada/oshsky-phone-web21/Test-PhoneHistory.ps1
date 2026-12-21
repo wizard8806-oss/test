@@ -46,3 +46,30 @@ Begin23
 Check-Rejection 'Archive not ready'
 if($script:launches -ne 1){throw 'Launch count'}
 'PASS blocked early, active, corrupt and repeated launch'
+
+# No actual SQL, process start, or guest paths.
+function Prior21 {}
+function Assert-PhonePublisherIdle {}
+function Get-PhoneRunRoot { $script:scratch }
+function Start-Process { $script:starts++; if($script:starts -eq $script:failAt){throw 'worker failure'} }
+function Confirm-PhoneHistory {
+ $script:checks++
+ if($script:checks -eq $script:badAt){throw 'damaged quartet'}
+}
+$script:scratch=Join-Path $env:TEMP ('view-'+[guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory $scratch|Out-Null
+$cd20=$PSScriptRoot
+$script:PhoneArchiveReady=$true
+$script:checks=0;$script:badAt=1;$script:starts=0
+if(!(Get-Content "$PSScriptRoot\LAB.PS1" -Raw).Contains('Get-PhoneRunRoot')){throw 'unguarded fixed guest folder'}
+try{StartView;throw 'accepted invalid history'}catch{if($_.Exception.Message -ne 'damaged quartet'){throw}}
+if($starts -or (Test-Path "$scratch\viewer")){throw 'effects before check'}
+$script:failAt=2
+try{StartView;throw 'missing worker failure'}catch{if($_.Exception.Message -ne 'worker failure'){throw}}
+if((Test-Path "$scratch\viewer") -or !(Get-ChildItem $scratch -Filter 'failed-*')){throw 'failed attempt not preserved'}
+$script:badAt=$script:checks+2
+try{StartView;throw 'second check missing'}catch{if($_.Exception.Message -ne 'damaged quartet'){throw}}
+if(Test-Path "$scratch\viewer"){throw 'late failure blocked retry'}
+StartView
+if($script:launches -ne 2 -or !(Test-Path "$scratch\viewer\INDEX.HTM")){throw 'retry failed'}
+'PASS early and late history rejection, worker failure, retained attempt and retry'
