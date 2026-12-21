@@ -43,14 +43,26 @@ class LogComparison(unittest.TestCase):
 class PascalQueries(unittest.TestCase):
     def test_exact_read_queries(self):
         """Catch truncation, quoting, argument reordering and 32-bit date overflow."""
-        inputs = [(4, 1, START, 53, LEFT, START + 60000), (51, 0, -1), (3, START), (4, LEFT)]
+        inputs = {
+            "viewer-event-clock.sql": (51, 4, START - 1000, 60000),
+            "feed.sql": (4, 1, START, 53, LEFT, START + 60000),
+            "minutes.sql": (51, 0, -1),
+            "readings.sql": (3, START),
+            "curve.sql": (4, LEFT),
+        }
+        self.assertEqual(inputs.keys(), QUERIES.keys())
         calls, expected = [], []
-        for (name, (func, _)), args in zip(QUERIES.items(), inputs, strict=True):
+        for name, (func, params) in QUERIES.items():
+            args = inputs[name]
+            self.assertEqual(len(args), len(params), name)
             calls.append(f"WriteLn({func}({', '.join(map(str, args))}));")
             sql = (SQL / name).read_text(encoding="utf-8").strip().removesuffix(";")
+            # A single-line comment would swallow the generated one-line query.
+            sql = " ".join(line.strip() for line in sql.splitlines() if not line.lstrip().startswith("--"))
+            self.assertEqual(sql.count("?"), len(args), name)
             for arg in args:
                 sql = sql.replace("?", str(arg), 1)
-            expected.append(" ".join(line.strip() for line in sql.splitlines()))
+            expected.append(sql)
         program = "program PhoneQuery; uses SysUtils;\n" + pascal() + "\nbegin\n" + "\n".join(calls) + "\nend."
         compiler = fpc()
         with tempfile.TemporaryDirectory(prefix="oshsky-phone-") as directory:
@@ -243,6 +255,25 @@ class PhoneHistory(unittest.TestCase):
         self.assertEqual(int(chart[-1][4]) - int(chart[0][3]), 1800000)
         self.assertEqual(self.read("minutes.sql", 0, 0, 0), [])
         self.assertEqual(self.read("minutes.sql", 50, 0, 0), [])
+
+    def test_event_clock_keeps_source_and_cursor_when_comparing_drives(self):
+        cursor = START - 1000
+        for drive, hz in [(4, "42.500"), (1, "0.000"), (4, "42.500")]:
+            with self.subTest(drive=drive):
+                rows = self.read("viewer-event-clock.sql", 51, drive, cursor, 60000)
+                self.assertEqual(len(rows), 121)
+                matches = [r for r in rows if r[-3] == "1"]
+                self.assertEqual(len(matches), 1)
+                point = matches[0]
+                self.assertEqual(point[:5], ["51", "4", "FAULT", "9", str(START)])
+                self.assertEqual(point[7:12], [str(drive), "1", "899", str(cursor), hz])
+                self.assertEqual(point[-4:], [str(cursor), "1", "1", "1"])
+
+        # No sample at this second. A nearby reading is useful only as context.
+        gap = START + 300000
+        rows = self.read("viewer-event-clock.sql", 51, 4, gap, 900000)
+        self.assertTrue(all(r[-4:-1] == [str(gap), "0", "0"] for r in rows))
+        self.assertEqual([r[10] for r in rows if r[-1] == "1"], [str(gap + 7000)])
 
     def test_curve(self):
         start = int(self.read("minutes.sql", 51, 0, 0)[0][3])
