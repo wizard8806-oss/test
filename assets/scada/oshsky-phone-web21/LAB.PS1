@@ -1,3 +1,50 @@
+﻿function Confirm-PhoneHistory {
+ Assert-Phone21Offline
+ $prior=@{
+  '20261220173956'=1513; '20261220182101'=1478; '20261220213432'=99
+  '20261220214935'=2602; '20261221022307'=2522; '20261221103246'=3148
+  '20261221135305'=1772; '20261221172514'=2633; '20261221190726'=1400
+ }
+ $sql='select run_id,seq,min(observed_ms),max(observed_ms),count(*),count(observed_ms),group_concat(drive order by drive) from reading where run_id in ('+($prior.Keys -join ',')+') group by run_id,seq order by run_id,seq'
+ $rows=@(querylab view $sql)
+ if($LASTEXITCODE){throw 'history query failed'}
+ $bounds=@{'20261220173956'=@(1,1874);'20261220182101'=@(1,1601);'20261220213432'=@(14,123)}
+ $last=@{}; $first=@{}; $count=@{}
+ foreach($line in $rows){
+  $v=$line -split "`t"
+  $id=$v[0]; $seq=[long]$v[1]
+  if($v.Count -ne 7 -or !$prior.ContainsKey($id) -or $v[2] -notmatch '^\d{13}$' -or $v[2] -ne $v[3] -or $v[4] -ne '4' -or $v[5] -ne '4' -or $v[6] -ne '1,2,3,4'){throw "invalid history $id/$seq"}
+  if(!$last.ContainsKey($id)){$first[$id]=$seq}
+  if($seq -le [long]$last[$id]){throw "unexpected sequence $id/$seq"}
+  if($seq -ne (1+[long]$last[$id]) -and !$bounds.ContainsKey($id)){throw "history gap $id/$seq"}
+  $last[$id]=$seq; $count[$id]++
+ }
+ foreach($id in $prior.Keys){
+  if($bounds.ContainsKey($id) -and ($first[$id] -ne $bounds[$id][0] -or $last[$id] -ne $bounds[$id][1])){throw "history bounds $id"}
+  if($count[$id] -ne $prior[$id]){throw "history count $id"}
+ }
+ 'Nine series checked'
+}
+function Export-PhoneQueue([string]$RunId){
+ Assert-Phone21Offline
+ if($RunId -notmatch '^\d{14}$'){throw 'run id required'}
+ $root='C:\Lab\hist26'
+ $out=Join-Path $root ("proof-"+$RunId+'-'+[datetime]::UtcNow.Ticks)
+ New-Item -ItemType Directory -Path $out -ErrorAction Stop|Out-Null
+ $rows=@(querylab view "select seq,observed_ms,drive from reading where run_id=$RunId order by seq,drive")
+ if($LASTEXITCODE -or !$rows.Count){throw 'queue SQL unavailable'}
+ $rows|ForEach-Object {
+  $v=$_ -split "`t"
+  [pscustomobject]@{run_id=$RunId;seq=$v[0];observed_ms=$v[1];drive=$v[2]}
+ }|Export-Csv "$out\sql.csv" -NoTypeInformation -Encoding UTF8
+ Import-Csv "$root\received.csv" -ErrorAction Stop|Where-Object run_id -eq $RunId|Select-Object run_id,seq,observed_ms|Export-Csv "$out\received.csv" -NoTypeInformation -Encoding UTF8
+ Select-String -Path "$d\logs\server-log.txt" -Pattern "TEST_ONLY Q $RunId (\d+) (\d{13})" -AllMatches -ErrorAction Stop|ForEach-Object {
+  foreach($hit in $_.Matches){
+   [pscustomobject]@{run_id=$RunId;seq=$hit.Groups[1].Value;observed_ms=$hit.Groups[2].Value}
+  }
+ }|Export-Csv "$out\published.csv" -NoTypeInformation -Encoding UTF8
+ $out
+}
 function Prior21 {
  $n=@(querylab view 'select count(distinct seq),count(*),count(distinct seq,drive) from reading where run_id=20261221103246')
  $n
@@ -11,6 +58,7 @@ function StartView {
  $folder='C:\Lab\hist26\viewer'
  if(Test-Path $folder){throw 'Existing run'}
  Prior21
+ Confirm-PhoneHistory
  New-Item -ItemType Directory $folder|Out-Null
  foreach($f in 'INDEX.HTM','VIEW.JS','GUARD.JS'){Copy-Item "$cd20\$f" "$folder\$f"}
  Start-Process powershell.exe -ArgumentList "-NoProfile -File $cd20\READER.PS1" -WindowStyle Hidden

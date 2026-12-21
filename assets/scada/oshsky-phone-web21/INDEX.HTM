@@ -13,11 +13,12 @@ section,article,.card,#warning{background:#152d3e;border-radius:12px;padding:12p
 #plot{width:100%;height:130px;background:#0c1b26;border-radius:8px;touch-action:pan-y}input{width:100%}
 [hidden]{display:none!important}footer{font-size:13px;margin-top:14px}
 @media(min-width:560px){nav{grid-template-columns:repeat(4,1fr)}}@keyframes expired{to{visibility:hidden}}
-@keyframes reveal{to{visibility:visible}}#live{animation:expired 0s var(--ttl,0s) forwards}#warning{grid-area:1/1;align-self:start;z-index:2;pointer-events:none;visibility:hidden;animation:reveal 0s var(--ttl,0s) forwards}
+@keyframes reveal{to{visibility:visible}}#sample{font-variant-numeric:tabular-nums;position:sticky;top:0;background:#0d1b26;z-index:3}#sample:not(:empty){padding:5px 0}#sample,#live{animation:expired 0s var(--ttl,0s) forwards}#warning{grid-area:1/1;position:absolute;inset:0 0 auto;align-self:start;z-index:2;pointer-events:none;visibility:hidden;animation:reveal 0s var(--ttl,0s) forwards}
 #axis{font-size:13px;color:#bdd3de}section strong{margin-left:10px}#warning{margin:0}button:focus-visible{outline:2px solid white}</style>
 <header><strong>Ошский</strong><small>TEST_ONLY · Просмотр</small></header>
+<div id="sample" class="good"></div>
 <nav><button>Обзор</button><button>Связь</button><button>События</button><button>График</button></nav>
-<div style="display:grid"><div id="warning">Экран не обновляется</div><div id="live" style="grid-area:1/1;min-width:0"></div></div>
+<div style="display:grid;position:relative"><div id="warning">Экран не обновляется</div><div id="live" style="grid-area:1/1;min-width:0"></div></div>
 <div id="events" hidden></div>
 <section id="history" hidden><b>Архив · МСК</b><div id="episode"></div>
 <div class="grid"><select id="drive" aria-label="Привод"><option>ПЧ1</option><option>ПЧ2</option><option>ПЧ3</option><option selected>ПЧ4</option></select>

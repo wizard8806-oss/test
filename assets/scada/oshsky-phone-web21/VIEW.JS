@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), tabs=[...document.querySelectorAll('nav button')];
 const gate=new Guard(), live=$('live'), warning=$('warning');
+let driveFilter=0;
 let painted="",page=0, feed=[], rows=[], selection, pos, center, selectedKey, active=true, lastCheck=performance.now();
 const date=ms=>new Date(Number(ms)+10800000).toISOString().slice(0,23).replace('T',' ');
 function box(parent,text,cls='',tag='div'){
@@ -11,7 +12,7 @@ function openPage(n){
  $('events').hidden=n!==2;$('history').hidden=n!==3;
  if(n===2)list();if(n===3)graph();show();
 }
-tabs.forEach((el,i)=>el.onclick=()=>openPage(i));
+tabs.forEach((el,i)=>el.onclick=()=>{if(i===2){driveFilter=0;archivePage=0}openPage(i)});
 function show(){
  const now=Date.now(),mono=performance.now();
  if(mono-lastCheck>3000) gate.reset();
@@ -22,12 +23,12 @@ function show(){
  const fresh=revision>0&&now>=revision&&now-revision<15000;
  if(fresh!==archiveFresh){
   archiveFresh=fresh;
-  if(page===2)list();
+  if(page===2)list();if(page===3)graph();
  }
  $('status').textContent=revision?'Архив · '+feed.length+' · '+date(revision).slice(11,19)+' МСК'+(fresh?'':' · устарел'):'Архив · ожидание';
  if(!valid){
-  painted="";live.replaceChildren();
-  warning.style.animation='none';warning.style.visibility='visible';
+  painted="";live.replaceChildren();$('sample').textContent="";
+  warning.style.animation='none';warning.style.position='static';warning.style.visibility='visible';
   warning.textContent='Экран не обновляется · ожидаем новые пробы. '+(gate.time?'Последнее измерение '+date(gate.time)+' МСК. ':'')+'Проверьте связь и вернитесь на обзор.';
   return;
  }
@@ -36,14 +37,16 @@ function show(){
  if(key===painted)return;
  painted=key;
  const ttl=Math.max(0,Math.min(15000-(now-gate.time),15000-(mono-gate.lastTick)));
- for(const el of [live,warning]){
+ warning.style.position='';
+ for(const el of [live,warning,$('sample')]){
   el.style.animation='none';el.style.visibility='';void el.offsetWidth;
   el.style.setProperty('--ttl',ttl+'ms');el.style.animation='';
  }
  warning.textContent='Экран не обновляется · '+date(gate.time)+' МСК. Вернитесь на обзор.';
+ $('sample').textContent='ПЛК · №'+f[1]+' · '+age+' с · '+date(gate.time).slice(11,19)+' МСК';
  if(page>1)return;
  live.replaceChildren();
- box(live,'ПЛК · №'+f[1]+' · '+age+' с · '+date(gate.time).slice(11,19)+' МСК','good');
+
  const radio=f[12]==='RADIO'||/\b99\b/.test(f[7])?'нет данных':f[7];
  if(page===1){
   box(live,'Измерение · '+date(gate.time));box(live,'Серия '+f[0]);box(live,'Service · '+radio,'card');
@@ -56,43 +59,60 @@ function show(){
  for(let i=1;i<=4;i++){
   const fault=i===4&&f[12]==='FAULT4',lost=i===4&&f[12]==='LINK4';
   const b=box(grid,'ПЧ'+i+(fault?' · Код 9':''),fault||lost?'bad':'','button');
-  box(b,lost?'Нет данных':f[i+7]);b.onclick=()=>{$('drive').selectedIndex=i-1;openPage(2)};
+  box(b,lost?'Нет данных':f[i+7]);b.onclick=()=>{driveFilter=i;archivePage=0;openPage(2)};
  }
  box(live,'Service · '+radio);
 }
 function reset(){gate.reset();active=!document.hidden;show()}
 document.addEventListener('visibilitychange',reset);
 window.onpagehide=()=>{active=false;gate.reset();show()};window.onpageshow=reset;
+function archiveCheck(){
+ return (archiveFresh?'':'Актуальность не подтверждена · ')+(revision?'проверка '+date(revision)+' МСК':'ожидание архива');
+}
+function kind(e){
+ return e[2]==='FAULT'?'Код '+e[3]:({SERVICE:'Связь с модемом',PRESSURE:'Давление',NO_REPLY:'Нет данных',PLC_STALE:'Связь с ПЛК'}[e[2]]||e[2]);
+}
+function resolution(e){
+ return e[5]?'Восстановление '+date(e[5])+' · '+((e[5]-e[4])/1000).toFixed(1)+' с':archiveFresh?'Активно':'Нет отметки завершения';
+}
+function ack(e){return e[6]?'Квитировано '+date(e[6]):'Нет данных о квитировании'}
 function list(){
  const target=$('events');target.replaceChildren();
- const count=25;
- archivePage=Math.min(archivePage,Math.max(0,Math.ceil(feed.length/count)-1));
- if(feed.length>count){
+ const count=25,items=driveFilter?feed.filter(e=>e[1]===driveFilter):feed;
+ if(driveFilter){
+  const all=box(target,'ПЧ'+driveFilter+' · Показать все события','','button');
+  all.onclick=()=>{driveFilter=0;archivePage=0;list()};
+ }
+ if(!items.length)box(target,revision?'В выборке нет событий':'Ожидание архива');
+ archivePage=Math.min(archivePage,Math.max(0,Math.ceil(items.length/count)-1));
+ if(items.length>count){
   const nav=box(target,'','grid');
   for(const [label,delta] of [['Новее',-1],['Старее',1]]){
    const go=box(nav,label,'','button');
-   go.disabled=archivePage+delta<0||(archivePage+delta)*count>=feed.length;
+   go.disabled=archivePage+delta<0||(archivePage+delta)*count>=items.length;
    go.onclick=()=>{archivePage+=delta;list()};
   }
  }
- box(target,'Архив · время МСК'+(archiveFresh?'':' · актуальность не подтверждена'));
- for(const e of feed.slice(count*archivePage,count*(archivePage+1))){
-  const b=box(target,(e[1]?'ПЧ'+e[1]:'Станция')+' · '+(e[2]==='FAULT'?'Код '+e[3]:({SERVICE:'Связь с модемом',PRESSURE:'Давление',NO_REPLY:'Нет данных ПЧ4'}[e[2]]||e[2]))+' · '+(e[5]?'Завершено':archiveFresh?'Активно':'Нет отметки завершения'),'card','button');
-  box(b,date(e[4])+' · ID '+e[0]);box(b,e[5]?'Восстановление '+date(e[5])+' · '+((e[5]-e[4])/1000).toFixed(1)+' с':'Ожидается восстановление');
-  box(b,e[6]?'Квитировано '+date(e[6]):'Нет данных о квитировании','','small');
+ box(target,archiveCheck());
+ for(const e of items.slice(count*archivePage,count*(archivePage+1))){
+  const b=box(target,(e[1]?'ПЧ'+e[1]:'Станция')+' · '+kind(e),'card','button');
+  box(b,date(e[4])+' · ID '+e[0]);box(b,resolution(e));box(b,ack(e),'','small');
   b.onclick=()=>{selection=e[0];if(e[1]>=1&&e[1]<=4)$('drive').selectedIndex=e[1]-1;center=pos=Math.floor(e[4]/1000)*1000;selectedKey=null;openPage(3)};
  }
 }
 function graph(){
  const ev=selection==null?feed[0]:feed.find(e=>e[0]===selection);
- if(!ev){$('episode').textContent=selection==null?'Ожидание архива':'Событие отсутствует в выборке';$('plot').getContext('2d').clearRect(0,0,700,260);for(const id of ['axis','info','values','number','minute'])$(id).replaceChildren();return}
+ if(!ev){$('point').disabled=true;$('episode').textContent=selection==null?'Ожидание архива':'Событие отсутствует в выборке';$('plot').getContext('2d').clearRect(0,0,700,260);for(const id of ['axis','info','values','number','minute'])$(id).replaceChildren();return}
  if(selection==null&&ev[1]>=1&&ev[1]<=4)$('drive').selectedIndex=ev[1]-1;
  selection=ev[0];if(pos==null)pos=center=Math.floor(ev[4]/1000)*1000;
  $('episode').textContent=(ev[1]?'ПЧ'+ev[1]:'Станция')+' · ID '+selection+' · '+date(ev[4])+' МСК · график ПЧ'+($('drive').selectedIndex+1);
+ const details=$('episode');
+ box(details,kind(ev)+' · '+resolution(ev));box(details,ack(ev),'','small');
+ box(details,archiveCheck(),archiveFresh?'good':'bad','div');
  const span=Number($('period').value)*500,lo=center-span,hi=center+span;
  const pump=$('drive').selectedIndex+1, ch=$('channel').selectedIndex+4;
  const data=rows.filter(r=>r[3]===pump&&r[0]>=lo&&r[0]<=hi);
- const scale=$('point');scale.min=lo/1000;scale.max=hi/1000;scale.value=pos/1000;
+ const scale=$('point');scale.disabled=false;scale.min=lo/1000;scale.max=hi/1000;scale.value=pos/1000;
  const ctx=$('plot').getContext('2d'),x=t=>700*(t-lo)/(hi-lo);
  ctx.clearRect(0,0,700,260);
  let prior=null,max=data.reduce((a,r)=>Math.max(a,r[ch]||0),1);
@@ -147,7 +167,7 @@ window.snapshot=data=>document.currentScript?.take(data);
 poll('NOW.JS',500,(data,k)=>{if(gate.accept(data,k,Date.now(),performance.now()))show()});
 let revision=0,archiveFresh=false,archivePage=0;
 poll('PAST.JS',5000,data=>{
- if(!Number.isSafeInteger(data.at)||data.at>Date.now()||data.at<=revision||!Array.isArray(data.rows)||!Array.isArray(data.events))return;revision=data.at;feed=data.events;rows=data.rows.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||a[3]-b[3]);
+ if(!data||!Number.isSafeInteger(data.at)||data.at>Date.now()||data.at<=revision||!Array.isArray(data.rows)||!Array.isArray(data.events))return;revision=data.at;feed=data.events;rows=data.rows.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||a[3]-b[3]);
  show();
  if(page===2)list();if(page===3)graph();
 });

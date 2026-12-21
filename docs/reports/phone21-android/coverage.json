@@ -1,0 +1,152 @@
+{
+  "frames": 363,
+  "duration_s": 1810.0,
+  "paired": 125,
+  "hidden": 1,
+  "unreadable": 237,
+  "capture_intervals": {
+    "max_s": 5.382,
+    "at_least_15s": []
+  },
+  "pair_intervals": {
+    "max_s": 169.999,
+    "at_least_15s": [
+      {
+        "from_frame": 37,
+        "to_frame": 41,
+        "seconds": 20.0
+      },
+      {
+        "from_frame": 42,
+        "to_frame": 48,
+        "seconds": 30.001
+      },
+      {
+        "from_frame": 56,
+        "to_frame": 61,
+        "seconds": 24.995
+      },
+      {
+        "from_frame": 68,
+        "to_frame": 72,
+        "seconds": 19.998
+      },
+      {
+        "from_frame": 72,
+        "to_frame": 77,
+        "seconds": 25.0
+      },
+      {
+        "from_frame": 79,
+        "to_frame": 86,
+        "seconds": 35.001
+      },
+      {
+        "from_frame": 86,
+        "to_frame": 92,
+        "seconds": 29.999
+      },
+      {
+        "from_frame": 92,
+        "to_frame": 98,
+        "seconds": 30.0
+      },
+      {
+        "from_frame": 100,
+        "to_frame": 105,
+        "seconds": 24.998
+      },
+      {
+        "from_frame": 106,
+        "to_frame": 112,
+        "seconds": 30.0
+      },
+      {
+        "from_frame": 112,
+        "to_frame": 119,
+        "seconds": 35.0
+      },
+      {
+        "from_frame": 120,
+        "to_frame": 125,
+        "seconds": 24.989
+      },
+      {
+        "from_frame": 126,
+        "to_frame": 132,
+        "seconds": 30.0
+      },
+      {
+        "from_frame": 135,
+        "to_frame": 138,
+        "seconds": 15.001
+      },
+      {
+        "from_frame": 139,
+        "to_frame": 143,
+        "seconds": 20.0
+      },
+      {
+        "from_frame": 160,
+        "to_frame": 165,
+        "seconds": 25.001
+      },
+      {
+        "from_frame": 170,
+        "to_frame": 173,
+        "seconds": 15.0
+      },
+      {
+        "from_frame": 179,
+        "to_frame": 182,
+        "seconds": 15.0
+      },
+      {
+        "from_frame": 188,
+        "to_frame": 192,
+        "seconds": 20.001
+      },
+      {
+        "from_frame": 193,
+        "to_frame": 196,
+        "seconds": 15.004
+      },
+      {
+        "from_frame": 218,
+        "to_frame": 224,
+        "seconds": 29.983
+      },
+      {
+        "from_frame": 228,
+        "to_frame": 232,
+        "seconds": 19.999
+      },
+      {
+        "from_frame": 232,
+        "to_frame": 266,
+        "seconds": 169.999
+      },
+      {
+        "from_frame": 266,
+        "to_frame": 293,
+        "seconds": 135.001
+      },
+      {
+        "from_frame": 303,
+        "to_frame": 313,
+        "seconds": 49.989
+      }
+    ]
+  },
+  "before_first_pair": {
+    "from_frame": 0,
+    "to_frame": 29,
+    "seconds": 145.0
+  },
+  "after_last_pair": {
+    "from_frame": 313,
+    "to_frame": 362,
+    "seconds": 245.0
+  },
+  "no_pairs": false
+}

@@ -34,7 +34,7 @@ def main(folder):
     html=(SRC/'INDEX.HTM').read_text(encoding='utf8').replace('</html>', '<script src="TEST.JS"></script></html>')
     (folder/'case.htm').write_text(html,encoding='utf8')
     (folder/'TEST.JS').write_text("""
-addEventListener('load',()=>{
+addEventListener('pageshow',()=>{
  const check=(yes,msg)=>{if(!yes)throw Error(msg)};
  const assertLayout=()=>check(document.documentElement.scrollWidth<=innerWidth,'overflow');
  check(rows.length>0,'archive');
@@ -48,6 +48,9 @@ addEventListener('load',()=>{
  check($('minute').textContent.includes('Неполная минута'),'minute');
  const atFault=()=>$('values').textContent.startsWith('ПЧ4')&&$('values').textContent.includes('0.0 Гц')&&pos===firstPos;
  check(atFault(),'first open');
+ check($('episode').textContent.includes('Код 9')&&$('episode').textContent.includes('13.0 с'),'episode details');
+ check($('episode').textContent.includes('квитировании'),'ack details');
+ check($('episode').textContent.includes('проверка'),'archive time');
  $('drive').selectedIndex=0;$('drive').dispatchEvent(new Event('change'));
  check($('values').textContent.includes('48.0 Гц')&&pos===firstPos,'compare');
  check($('episode').textContent.includes('ПЧ4')&&$('episode').textContent.includes('график ПЧ1'),'compare label');
@@ -91,15 +94,36 @@ addEventListener('load',()=>{
  };
  openPage(0);send(1);check(live.hidden,'first frame');tm+=1000;send(2);
  check(!live.hidden&&live.textContent.includes('нет данных'),'CSQ');
+ for(const n of [0,1,2,3]){
+  openPage(n);check($('sample').textContent.includes('№2'),'missing heartbeat '+n);
+  document.body.style.fontSize='21px';assertLayout();document.body.style.fontSize='';
+ }
+ openPage(0);live.querySelectorAll('button')[0].click();
+ check(!$('events').querySelector('.card'),'filter drive');
+ tabs[2].click();check($('events').querySelector('.card'),'reset filter');
+ openPage(0);
  tm+=14000;show();check(!live.hidden,'14');
  tm+=1000;show();check(live.hidden&&!live.textContent,'15');
- tm+=120000;show();check(live.hidden,'135');
+ check(!$('sample').textContent,'stale header');tm+=120000;show();check(live.hidden,'135');
  for(const [n,flag] of [[3,'PRESS'],[4,'FAULT4'],[5,'LINK4'],[6,'RADIO']]){
   tm+=1000;send(n,flag);check(!live.hidden,'resume');
   check(live.textContent.includes(({PRESS:'— бар',FAULT4:'Код 9',LINK4:'Нет данных',RADIO:'нет данных'})[flag]),flag);
  }
  window.onpagehide();window.onpageshow();check(live.hidden,'pageshow');
  tm+=1000;send(7);check(live.hidden,'resume one');tm+=1000;send(8);check(!live.hidden,'resume two');
+ if(location.hash.startsWith('#age')){
+  const age=Number(location.hash.slice(4));
+  tm+=age*1000;
+  openPage(0);show();
+  check(live.hidden===(age>=15),'cutoff');
+  check(age<15?$('sample').textContent.includes('14 с'):!live.textContent,'shown age');
+  document.querySelector('header small').textContent='TEST_ONLY · пауза '+age+' с';
+  assertLayout();setTimeout(()=>{
+   check((getComputedStyle(warning).visibility==='visible')===(age>=15),'warning visibility');
+   check((!live.hidden&&getComputedStyle(live).visibility==='visible')===(age<15),'frame visibility');
+   parent.postMessage(dims,'*');
+  },250);return;
+ }
  Date.now=orig;gate.reset();openPage(3);
  const [id,drive]=location.hash.slice(1).split('-').map(Number);
  if(id===1140){openPage(2);pick(2)}
@@ -111,7 +135,8 @@ addEventListener('load',()=>{
  document.body.dataset.passed=dims;parent.postMessage(dims,'*');
 });
 """,encoding='utf8')
-    for width,height,case in [(360,640,'915-4'),(390,844,'915-3'),(640,360,'930-4'),(844,390,'932-4'),
+    for width,height,case in [(360,640,'age14'),(360,640,'age15'),(390,844,'age16'),(390,844,'age123'),
+                              (360,640,'915-4'),(390,844,'915-3'),(640,360,'930-4'),(844,390,'932-4'),
                               (390,844,'1545-4'),(390,844,'932-4'),(390,844,'930-4'),(390,844,'960-1'),(390,844,'960-4'),(390,844,'1140-4'),(390,844,'1785-4')]:
         dims=f'{width}x{height}'
         name=f'{dims}-{case}'
@@ -124,7 +149,7 @@ addEventListener('load',()=>{
         args=[str(EDGE),'--headless=new','--no-first-run','--no-default-browser-check','--disable-extensions',
               '--disable-gpu','--disable-background-networking','--disable-sync','--force-device-scale-factor=1',
               '--host-resolver-rules=MAP * ~NOTFOUND',f'--user-data-dir={profile}',
-              f'--window-size={width},{height}','--hide-scrollbars','--virtual-time-budget=1500',
+              f'--window-size={width},{height}','--hide-scrollbars','--virtual-time-budget=500' if case.startswith('age') else '--virtual-time-budget=1500',
               '--dump-dom',f'--screenshot={folder/(name+".png")}',(folder/'frame.htm').as_uri()]
         r=subprocess.run(args,capture_output=True,timeout=180)
         dom=r.stdout.decode('utf-8','replace')

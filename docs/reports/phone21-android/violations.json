@@ -1,0 +1,31 @@
+{
+  "run_id": 20261221103246,
+  "frames": 4,
+  "current": 4,
+  "hidden": 0,
+  "unreadable": 0,
+  "max_operator_minus_viewer_ms": 123000,
+  "violations": [
+    {
+      "frame": "backLeft.png",
+      "operator_seq": 2480,
+      "viewer_seq": 2451,
+      "lag_ms": 29000,
+      "shown_age_s": 0
+    },
+    {
+      "frame": "stallB.png",
+      "operator_seq": 2502,
+      "viewer_seq": 2451,
+      "lag_ms": 51000,
+      "shown_age_s": 0
+    },
+    {
+      "frame": "unstall.png",
+      "operator_seq": 2574,
+      "viewer_seq": 2451,
+      "lag_ms": 123000,
+      "shown_age_s": 0
+    }
+  ]
+}

@@ -17,7 +17,16 @@ $chunks=[Collections.Generic.List[string]]::new()
 function SyncReadings {
  $index=ReadRows 'SELECT /*+ MAX_EXECUTION_TIME(3000) */ JSON_ARRAY(run_id,MAX(seq),COUNT(*),COUNT(DISTINCT seq)) FROM reading GROUP BY run_id ORDER BY run_id'
  if(!$index){if($loaded.Count){throw 'missing archive'};return}
- $runs=ConvertFrom-Json -InputObject "[$index]"
+ $runs=(ConvertFrom-Json -InputObject ('{"rows":['+$index+']}')).rows
+ $seen=@{}
+ foreach($entry in $runs){
+  $id=[string]$entry[0]
+  if($seen.ContainsKey($id)){throw 'duplicate run'}
+  $seen[$id]=$true
+ }
+ foreach($key in $loaded.Keys){
+  if($key -match '^\d{14}$' -and !$seen.ContainsKey($key)){throw 'missing series'}
+ }
  foreach($entry in $runs){
   $id=[string]$entry[0];$last=[long]$entry[1]
   if($id -notmatch '^\d{14}$' -or $last -lt 1){throw 'invalid run'}
@@ -37,7 +46,24 @@ function SyncReadings {
    $page=ReadRows "SELECT /*+ MAX_EXECUTION_TIME(5000) */ JSON_ARRAY(observed_ms,run_id,seq,drive,hz,amps,pressure_bar,accepted_bar) FROM reading WHERE run_id=$id AND seq BETWEEN $lo AND $hi ORDER BY seq,drive"
    $count=([regex]::Matches([string]$page,'\[')).Count
    if($count%4 -or (!$sparse -and $count -ne 4*($hi-$lo+1))){throw 'incomplete page'}
-   if($count){$chunks.Add($page)}
+   if($count){
+    # SQL orders by sequence, drive. A quartet must also share its timestamp.
+    $records=[regex]::Matches($page,'\[(\d+),\s*(\d+),\s*(\d+),\s*(\d+),')
+    if($records.Count -ne $count){throw 'invalid quartet'}
+    $prior=$lo-1
+    for($j=0;$j -lt $count;$j+=4){
+     $first=$records[$j].Groups
+     $seq=[long]$first[3].Value
+     if($seq -le $prior -or $seq -gt $hi){throw 'invalid sequence'}
+     $prior=$seq
+     for($d=0;$d -lt 4;$d++){
+      $g=$records[$j+$d].Groups
+      if($g[1].Value -ne $first[1].Value -or $g[2].Value -ne $id -or
+         [long]$g[3].Value -ne $seq -or [int]$g[4].Value -ne ($d+1)){throw 'invalid quartet'}
+     }
+    }
+    $chunks.Add($page)
+   }
    $loaded["n$id"]=[long]$loaded["n$id"]+$count/4
    $loaded[$id]=$hi
   }
