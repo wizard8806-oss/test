@@ -652,6 +652,11 @@ class Relay:
                     state = "manual" if chain["job"]["mode"] == "manual" else "received"
                 if "verification" in chain:
                     state = "report / " + chain["verification"]["result"]
+                    report = chain["report"]
+                    if report.get("delivery") in ("inline_work", "inline_connect"):
+                        state += " / " + report["delivery"]
+                    if report.get("error") == "report_withheld":
+                        state += " / текст оставлен на ПК"
                 if "audit" in chain:
                     state += " / audit"
                 if "review" in chain:
@@ -747,6 +752,21 @@ def cloud_home():
     return Path(gitdir) / "oshsky-relay-v1"
 
 
+def desk_report_hint(jid, spec):
+    """Add output guidance on the sending side before signing ordinary desk jobs."""
+    if (not DESK.fullmatch(jid) or jid in PROBES or not isinstance(spec, dict)
+            or spec.get("mode") != "manual" or not text_field(spec.get("task"), 32000)):
+        return spec
+    hint = ("\nДля отчёта не указывай адреса, пути, ссылки и секреты ни в каком виде. "
+            "Если нужна версия программы из четырёх чисел, подпиши их словами "
+            "«основная», «дополнительная», «сборка», «ревизия». "
+            "Четыре числа с точками фильтр принимает за сетевой адрес.")
+    task = spec["task"]
+    if task.endswith(hint) or not text_field(task + hint, 32000):
+        return spec
+    return dict(spec, task=task + hint)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
@@ -788,6 +808,7 @@ def main():
         else:
             check(args.id not in (PILOT, *FIXED), "Имя зарезервировано для встроенной проверки")
             jid, spec = args.id, json.loads(args.file.read_bytes())
+            spec = desk_report_hint(jid, spec)
         sha = run([exe("git"), "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
         current = run([exe("git"), "branch", "--show-current"], cwd=ROOT).decode().strip()
         check(current == BRANCH, "Нужна рабочая ветка проекта")

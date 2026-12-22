@@ -25,6 +25,28 @@ def turn(message, text, status="completed"):
 
 
 class Binding(unittest.TestCase):
+    def test_signed_task_hint_keeps_original_text_and_limits(self):
+        original = dict(SPEC, mode="manual")
+        hinted = r.desk_report_hint("desk-0042", original)
+        self.assertTrue(hinted["task"].startswith(SPEC["task"] + "\n"))
+        self.assertIn("ревизия", hinted["task"])
+        self.assertEqual(hinted["checks"], original["checks"])
+        self.assertIs(r.desk_report_hint("desk-0042", hinted), hinted)
+        self.assertEqual(original["task"], SPEC["task"])
+        for jid, spec in [*s.PROBES.items(), ("office-099", original), ("desk-0042", SPEC),
+                          ("desk-0042", dict(original, task="я" * 16000)),
+                          ("desk-0042", dict(original, task=" "))]:
+            self.assertIs(r.desk_report_hint(jid, spec), spec)
+
+    def test_version_text_is_allowed_but_address_filter_is_unchanged(self):
+        marker = "[desk-0042/abcdef123456]"
+        def answer(note):
+            return s.extract([turn("job", marker + "\n" + note + "\n[/desk]")], "job", marker)
+        summary = "Основная 5, дополнительная 0, сборка 0, ревизия 49"
+        self.assertEqual(answer(summary), (summary, None))
+        for note in ("Версия 5.0.0.49", summary + " 192.0.2.4", summary + " https://example.org"):
+            self.assertEqual(answer(note), (None, "report_withheld"))
+
     def test_filter_and_sticky_selection(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
@@ -342,6 +364,23 @@ class Delivery(ExchangeFixture):
         self.assertEqual(report["delivery"], "inline_work")
         self.assertNotIn(CHAT, str(report))
         self.assertNotIn("PRIVATE_TASK", str(report))
+
+    def test_cloud_status_distinguishes_withheld_text_from_missing_delivery(self):
+        self.cloud.submit("desk-0003", SOURCE, r.desk_report_hint("desk-0003", dict(SPEC, mode="manual")))
+        self.step()
+        self.assertIn("ревизия", self.runs[0])
+        self.reply("desk-0003")
+        self.turns[0]["items"][-1]["text"] = self.turns[0]["items"][-1]["text"].replace(
+            "Ответ принят", "Версия 5.0.0.49")
+        self.step()
+        self.cloud.poll()
+        with patch("sys.stdout", new_callable=io.StringIO) as log:
+            self.cloud.status()
+        self.assertIn("inline_connect / текст оставлен на ПК", log.getvalue())
+        report = self.cloud.inspect("desk-0003")["report"]
+        self.assertEqual(report["error"], "report_withheld")
+        self.assertIsNone(report["note"])
+        self.assertEqual(len(self.runs), 1)
 
     def test_inflight_from_old_kit_is_matched_and_never_requeued(self):
         jid = "desk-0005"
