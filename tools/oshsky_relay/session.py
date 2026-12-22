@@ -203,7 +203,8 @@ def deliver(client, project, tid, chat=None):
     r.check(client.worker and THREAD.fullmatch(tid), "Нужен локальный диалог Codex")
     marker = client.home / "inflight.json"
     if marker.exists() and not finish(client, project, tid, marker):
-        print("Ожидаю ответ в выбранном чате. Если он закрыт, откройте Resume.cmd.", flush=True)
+        hint = " Если он закрыт, откройте Resume.cmd." if chat is None else ""
+        print("Ожидаю ответ в выбранном чате." + hint, flush=True)
         return
     candidates = []
     for name in client.box.files:

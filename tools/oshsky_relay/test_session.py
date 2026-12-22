@@ -270,6 +270,17 @@ class Delivery(ExchangeFixture):
         self.step()
         self.assertEqual(len(self.runs), 1)
 
+    def test_one_window_wait_never_prompts_for_a_second_launcher(self):
+        self.cloud.submit("desk-0003", SOURCE, dict(SPEC, mode="manual"))
+        self.step()
+        with patch("sys.stdout", new_callable=io.StringIO) as log:
+            s.deliver(self.desk, self.root, CHAT, Mock())
+        self.assertNotIn(".cmd", log.getvalue())
+        with patch("sys.stdout", new_callable=io.StringIO) as log:
+            s.deliver(self.desk, self.root, CHAT)
+        self.assertIn("Resume.cmd", log.getvalue())
+        self.assertEqual(len(self.runs), 1)
+
     def test_only_signed_desk_manual_and_never_argv_payload(self):
         spec = dict(SPEC, mode="manual", task='PRIVATE_COMMAND & $(other.exe)')
         self.cloud.submit("office-999", SOURCE, spec)
