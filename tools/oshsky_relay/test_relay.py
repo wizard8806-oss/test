@@ -262,3 +262,48 @@ Path('answer.json').write_text('{"summary":"ok","answers":{"sample":{"verdict":"
     def test_snapshot_is_fixed_and_passive(self):
         self.assertIn("50005..50008", r.SNAPSHOT)
         self.assertNotRegex(r.SNAPSHOT, r"(?i)(set-|new-|remove-|invoke-|start-|stop-|test-net|connect-)")
+
+
+PWSH = shutil.which("pwsh") or shutil.which("powershell.exe") or (
+    Path(__file__).resolve().parents[2] / ".local-tools/pwsh/pwsh"
+)
+
+
+@unittest.skipUnless(Path(PWSH).is_file(), "PowerShell not installed")
+class SnapshotTests(unittest.TestCase):
+    def simulate(self, override=""):
+        # Define all Windows cmdlets in this process so no network state is queried.
+        doubles = """
+function Get-NetFirewallProfile($PolicyStore) {
+    if ($PolicyStore -ne 'ActiveStore') { throw 'wrong store' }
+    foreach ($v in @('True','False','False')) { [pscustomobject]@{ Enabled=$v } }
+}
+function Get-NetTCPConnection {
+    foreach ($a in @('127.0.0.1','::1','0.0.0.0','::')) {
+        [pscustomobject]@{ LocalPort=50008; State='Listen'; LocalAddress=$a }
+    }
+    [pscustomobject]@{ LocalPort=123; State='Listen'; LocalAddress='0.0.0.0' }
+    [pscustomobject]@{ LocalPort=50007; State='Established'; LocalAddress='0.0.0.0' }
+}
+function Get-NetUDPEndpoint {
+    [pscustomobject]@{ LocalPort=50005; LocalAddress='::' }
+    [pscustomobject]@{ LocalPort=60000; LocalAddress='127.0.0.1' }
+}
+"""
+        return subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-Command",
+                               doubles + override + "\n" + r.SNAPSHOT], capture_output=True, timeout=20)
+
+    def test_only_counts_of_relevant_bindings(self):
+        result = self.simulate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), dict(FACTS, tcp=4, udp=1, outside_loopback=3))
+
+    def test_empty_snapshot(self):
+        result = self.simulate("function Get-NetTCPConnection {}; function Get-NetUDPEndpoint {}")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), FACTS)
+
+    def test_denied_is_not_an_empty_snapshot(self):
+        result = self.simulate("function Get-NetFirewallProfile { throw 'denied' }")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(result.stdout)
