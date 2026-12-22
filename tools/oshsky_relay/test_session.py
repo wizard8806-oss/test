@@ -29,7 +29,10 @@ class Binding(unittest.TestCase):
         original = dict(SPEC, mode="manual")
         hinted = r.desk_report_hint("desk-0042", original)
         self.assertTrue(hinted["task"].startswith(SPEC["task"] + "\n"))
+        self.assertIn(r.DESK_ACCESS_NOTE, hinted["task"])
         self.assertIn("ревизия", hinted["task"])
+        previous = dict(hinted, task=hinted["task"].replace(r.DESK_ACCESS_NOTE, ""))
+        self.assertEqual(r.desk_report_hint("desk-0042", previous), hinted)
         self.assertEqual(hinted["checks"], original["checks"])
         self.assertIs(r.desk_report_hint("desk-0042", hinted), hinted)
         self.assertEqual(original["task"], SPEC["task"])
@@ -37,6 +40,12 @@ class Binding(unittest.TestCase):
                           ("desk-0042", dict(original, task="я" * 16000)),
                           ("desk-0042", dict(original, task=" "))]:
             self.assertIs(r.desk_report_hint(jid, spec), spec)
+
+    def test_long_manual_task_keeps_access_guidance_without_truncating_input(self):
+        task = "a" * (32000 - len(r.DESK_ACCESS_NOTE.encode()))
+        hinted = r.desk_report_hint("desk-0042", dict(SPEC, mode="manual", task=task))
+        self.assertEqual(hinted["task"], task + r.DESK_ACCESS_NOTE)
+        self.assertIs(r.desk_report_hint("desk-0042", hinted), hinted)
 
     def test_version_text_is_allowed_but_address_filter_is_unchanged(self):
         marker = "[desk-0042/abcdef123456]"
@@ -197,6 +206,27 @@ class OneWindow(unittest.TestCase):
         self.popen.assert_not_called()
         self.listener.poll.assert_not_called()
 
+    def test_automatic_review_resumes_only_selected_chat(self):
+        s.launch("auto-review", self.home, self.project)
+        self.popen.assert_called_once_with(
+            ["test-codex", "resume", "-C", str(self.project),
+             "--approve-for-me", CHAT], cwd=self.project)
+        self.assertEqual(self.deliver.call_args.args[:3], (self.listener, self.project, CHAT))
+        self.assertIn("Approve for me", (self.desk / "status.txt").read_text(encoding="utf-8-sig"))
+
+    def test_automatic_review_fails_closed_without_binding_or_with_unsupported_flags(self):
+        with r.single_instance(self.desk), self.assertRaises(r.Error):
+            s.launch("auto-review", self.home, self.project)
+        self.chat.wait.side_effect = [2]
+        with self.assertRaises(r.Error):
+            s.launch("auto-review", self.home, self.project)
+        self.binding.unlink()
+        with patch("builtins.input", side_effect=AssertionError), self.assertRaises(r.Error):
+            s.launch("auto-review", self.home, self.project)
+        self.popen.assert_called_once()
+        self.listener.poll.assert_not_called()
+        self.deliver.assert_not_called()
+
     def test_chat_exit_during_fetch_does_not_dispatch(self):
         def end_chat():
             self.chat.poll.return_value = 0
@@ -340,14 +370,17 @@ class Delivery(ExchangeFixture):
         self.step()
         self.assertNotIn("office-999.ack", self.desk.box.files)
         message = self.runs[0]
+        signed = self.cloud.get("desk-0003", "job")
+        self.assertTrue(signed["task"].startswith(spec["task"] + r.DESK_ACCESS_NOTE))
+        self.assertEqual(self.cloud.get("office-999", "job")["task"], spec["task"])
         self.assertEqual(json.loads(message.splitlines()[1]),
-                         {"task": spec["task"], "checks": spec["checks"]})
+                         {"task": signed["task"], "checks": spec["checks"]})
         self.assertNotIn("LOCALAPPDATA", message)
         self.assertNotIn("desk-0003.json", message)
         self.assertNotIn("Сверь SHA256", message)
         self.assertIn("не отправляй команды оборудованию", message)
         data = (self.desk.home / "desk-0003.json").read_bytes()
-        self.assertEqual(json.loads(data)["task"], spec["task"])
+        self.assertEqual(json.loads(data), signed)
         self.assertIn("[desk-0003/" + r.digest(data)[:12] + "]", message)
         self.assertEqual(len(self.runs), 1)
 
@@ -365,9 +398,16 @@ class Delivery(ExchangeFixture):
         self.assertNotIn(CHAT, str(report))
         self.assertNotIn("PRIVATE_TASK", str(report))
 
+    def test_no_publication_without_room_for_access_note(self):
+        with self.assertRaises(r.Error):
+            self.cloud.submit("desk-0003", SOURCE, dict(SPEC, mode="manual", task="я" * 16000))
+        self.cloud.box.sync()
+        self.assertNotIn("desk-0003.job", self.cloud.box.files)
+
     def test_cloud_status_distinguishes_withheld_text_from_missing_delivery(self):
-        self.cloud.submit("desk-0003", SOURCE, r.desk_report_hint("desk-0003", dict(SPEC, mode="manual")))
+        self.cloud.submit("desk-0003", SOURCE, dict(SPEC, mode="manual"))
         self.step()
+        self.assertEqual(self.runs[0].count(r.DESK_ACCESS_NOTE.strip()), 1)
         self.assertIn("ревизия", self.runs[0])
         self.reply("desk-0003")
         self.turns[0]["items"][-1]["text"] = self.turns[0]["items"][-1]["text"].replace(

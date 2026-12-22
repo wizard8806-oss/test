@@ -293,13 +293,19 @@ def poll_once(client, project, tid, chat=None):
             print("Проверьте выбранный чат. Повторной постановки не будет.", flush=True)
 
 
-def one_window(client, project, tid):
+def one_window(client, project, tid, *, auto_review=False):
     """The interactive CLI owns the console. No separate service or listener process."""
     status = client.home / "status.txt"
     print("Приёмник 2. Открываю сохранённый чат. Приём действует до выхода из Codex.", flush=True)
-    last = "Приёмник 2 · запуск Codex…"
+    command = r.cli() + ["resume", "-C", str(project)]
+    mode = "Приёмник 2 · одно окно"
+    if auto_review:
+        # Local launch choice only. Neither the job nor the binding supplies flags.
+        command.append("--approve-for-me")
+        mode += " · запуск с Approve for me"
+    last = mode + " · запуск Codex…"
     r.atomic(status, last.encode("utf-8-sig"))
-    with subprocess.Popen(r.cli() + ["resume", "-C", str(project), tid], cwd=project) as chat:
+    with subprocess.Popen(command + [tid], cwd=project) as chat:
         # Console Ctrl+C belongs to the foreground TUI, not the polling loop.
         previous = signal.signal(signal.SIGINT, lambda *_: None)
         try:
@@ -313,7 +319,7 @@ def one_window(client, project, tid):
                 with redirect_stdout(io.StringIO()) as events:
                     poll_once(client, project, tid, chat)
                 note = events.getvalue().strip() or "Связь с GitHub проверена."
-                last = time.strftime("%d.%m.%Y %H:%M:%S\n") + "Приёмник 2 · одно окно\n" + note
+                last = time.strftime("%d.%m.%Y %H:%M:%S\n") + mode + "\n" + note
                 try:
                     r.atomic(status, last.encode("utf-8-sig"))
                 except OSError:
@@ -327,7 +333,7 @@ def one_window(client, project, tid):
 def launch(action, home, project):
     desk = home / "desk"
     desk.mkdir(exist_ok=True)
-    if action in ("resume", "work"):
+    if action in ("resume", "work", "auto-review"):
         r.check((desk / "binding.json").is_file(), "Сначала откройте Session.cmd")
     if action == "resume":
         subprocess.run(r.cli() + ["resume", "-C", str(project), pick(desk, project)], cwd=project, check=True)
@@ -335,8 +341,8 @@ def launch(action, home, project):
     with r.single_instance(desk):
         session = pick(desk, project)
         client = r.Relay(desk, True, None, paired_home=home)
-        if action == "work":
-            return one_window(client, project, session)
+        if action in ("work", "auto-review"):
+            return one_window(client, project, session, auto_review=action == "auto-review")
         print("Привязка pump-station", session[-8:], "Остановка приёма по Ctrl+C.", flush=True)
         print("Держите выбранный чат открытым. Закрытый чат можно открыть через Resume.cmd.", flush=True)
         while True:
@@ -346,7 +352,7 @@ def launch(action, home, project):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("connect", "resume", "work"))
+    parser.add_argument("action", choices=("connect", "resume", "work", "auto-review"))
     action = parser.parse_args().action
     r.check(os.name == "nt", "Используйте на офисном компьютере Windows")
     home = Path(os.environ["LOCALAPPDATA"]) / "OshskyRelay-v1"

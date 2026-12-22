@@ -507,6 +507,11 @@ class Relay:
 
     def submit(self, jid, source, spec, hours=72):
         check(not self.worker and re.fullmatch(ID, jid), "Проверьте номер задания")
+        spec = desk_report_hint(jid, spec)
+        if DESK.fullmatch(jid) and jid not in PROBES:
+            check(isinstance(spec, dict) and text_field(spec.get("task"), 32000)
+                  and DESK_ACCESS_NOTE in spec["task"],
+                  "Сократите поручение, чтобы поместилась инструкция о правах доступа.")
         self.box.sync(create=jid == PILOT)
         check(jid + ".job" not in self.box.files, "Номер уже занят")
         if jid in FIXED:
@@ -752,8 +757,18 @@ def cloud_home():
     return Path(gitdir) / "oshsky-relay-v1"
 
 
+DESK_ACCESS_NOTE = (
+    "\nИспользуй выданные права. Объединяй связанные проверки и используй уже "
+    "полученные результаты. Если владелец включил Approve for me, допустима "
+    "штатная автоматическая проверка необходимых действий. Сам не меняй режим "
+    "доступа и не проси постоянных разрешений. Если действие недоступно, не "
+    "повторяй запрос, укажи ограничение в отчёте и продолжи независимые проверки. "
+    "Не обходи ограничения и не выполняй зависимые действия без подтверждения безопасности."
+)
+
+
 def desk_report_hint(jid, spec):
-    """Add output guidance on the sending side before signing ordinary desk jobs."""
+    """Sign the access and reporting instructions into new manual desk jobs."""
     if (not DESK.fullmatch(jid) or jid in PROBES or not isinstance(spec, dict)
             or spec.get("mode") != "manual" or not text_field(spec.get("task"), 32000)):
         return spec
@@ -762,9 +777,14 @@ def desk_report_hint(jid, spec):
             "«основная», «дополнительная», «сборка», «ревизия». "
             "Четыре числа с точками фильтр принимает за сетевой адрес.")
     task = spec["task"]
-    if task.endswith(hint) or not text_field(task + hint, 32000):
+    if task.endswith(DESK_ACCESS_NOTE + hint) or task.endswith(DESK_ACCESS_NOTE):
         return spec
-    return dict(spec, task=task + hint)
+    # Do not duplicate an older report-only suffix. Keep access guidance first
+    # when a long job only has room for one of the two notes.
+    base = task.removesuffix(hint) + DESK_ACCESS_NOTE
+    if not text_field(base, 32000):
+        return spec
+    return dict(spec, task=base + hint if text_field(base + hint, 32000) else base)
 
 
 def main():
@@ -808,7 +828,6 @@ def main():
         else:
             check(args.id not in (PILOT, *FIXED), "Имя зарезервировано для встроенной проверки")
             jid, spec = args.id, json.loads(args.file.read_bytes())
-            spec = desk_report_hint(jid, spec)
         sha = run([exe("git"), "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
         current = run([exe("git"), "branch", "--show-current"], cwd=ROOT).decode().strip()
         check(current == BRANCH, "Нужна рабочая ветка проекта")
