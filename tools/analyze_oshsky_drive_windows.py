@@ -2,6 +2,7 @@
 import argparse
 import json
 from collections import Counter
+from math import isfinite
 
 
 def interval(old, new):
@@ -32,20 +33,41 @@ def analyze(rows):
     paired = {}
     stats = [Counter() for _ in range(4)]
     gaps = Counter()
+
+    def end_stream():
+        clocks.clear()
+        previous.clear()
+        paired.clear()
+
     for row in rows:
-        addr = row.get('address')
-        if row.get('kind') != 'response' or addr not in (2500, 3610):
+        kind = row.get('kind')
+        if kind in ('header', 'summary'):
+            # Different files can reuse elapsed times and cycle numbers.
+            end_stream()
             continue
-        w = row.get('words') or []
+        if kind != 'response':
+            continue
+        addr = row.get('address')
+        success = row.get('ok') is True
+        if not success:
+            # The collector closes the stream after any failed request.
+            end_stream()
+        if addr not in (2500, 3610):
+            continue
+        w = row.get('words')
+        t = row.get('response_elapsed')
         main = addr == 2500
-        if (not row.get('ok') or len(w) != (14 if main else 18)
+        if (not success or not isinstance(w, list) or len(w) != (14 if main else 18)
+                or type(t) not in (float, int) or not isfinite(t) or t < 0
+                or type(row.get('cycle')) is not int
                 or any(type(x) != int or not 0 <= x <= 65535 for x in w)
                 or (w[9] != 27401 if main else w[0] != 27428)):
             gaps[f'bad_{addr}'] += 1
-            if not main:
-                previous.clear()
+            end_stream()
             continue
-        t = row['response_elapsed']
+        if addr in clocks and t <= clocks[addr]:
+            gaps['clock_breaks'] += 1
+            end_stream()
         if addr in clocks:
             dt = t - clocks[addr]
             gaps[f'max_{addr}'] = max(gaps[f'max_{addr}'], round(dt, 3))
@@ -68,10 +90,14 @@ def analyze(rows):
             gaps['hb_different'] += int(pair[1][8] != w[1])
         for i, s in enumerate(stats):
             s[f'faultQ{w[6+i]}'] += 1
-            if w[6+i] == 1:
+            # r1l also requires a nonzero number of the drive's own sample.
+            confirmed = w[6+i] == 1 and w[14+i] != 0
+            if confirmed:
                 s[f'code_{w[2+i]}'] += 1
+            elif w[6+i] == 1:
+                s['missing_sequence'] += 1
             if pair:
-                s['Q_disagreement'] += int((pair[1][10+i] in (1, 2)) != (w[6+i] == 1))
+                s['Q_disagreement'] += int((pair[1][10+i] in (1, 2)) != confirmed)
             new = t, w[1], w[10+i], w[14+i]
             if i in previous:
                 status, ticks = interval(previous[i], new)
