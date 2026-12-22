@@ -1,0 +1,6 @@
+pairing.bin
+*.key
+*.pending
+office.crt
+mail.git/
+*.zip
