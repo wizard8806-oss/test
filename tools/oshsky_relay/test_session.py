@@ -68,8 +68,41 @@ assert not sys.stdin.readline()
 """)
             with patch.object(r, "cli", return_value=[sys.executable, str(script)]):
                 self.assertEqual(s.rpc(Path(tmp), "thread/list", {}), [{"name": "ok"}])
-                with self.assertRaises(r.Error):
-                    s.rpc(Path(tmp), "turn/start", {})
+                for method in ("turn/start", "thread/queue/add", "thread/queue/start"):
+                    with self.assertRaises(r.Error):
+                        s.rpc(Path(tmp), method, {})
+
+    def test_queue_only_text_over_stdin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "cli.py"
+            script.write_text("""
+import json,sys
+assert sys.argv[1:]==["app-server","--stdio"]
+init,ready,msg = [json.loads(sys.stdin.readline()) for _ in range(3)]
+assert init["params"]["capabilities"] == {"experimentalApi":True}
+assert ready=={"method":"initialized"}
+assert msg["method"]=="thread/queue/add"
+params=msg["params"]
+assert set(params)=={"threadId","input","clientUserMessageId"}
+assert params["threadId"]==%r
+assert params["input"]==[{"type":"text","text":%r,"text_elements":[]}]
+print(json.dumps({"id":2,"result":{"queuedSubmission":dict(params,id="ok")}}),flush=True)
+assert not sys.stdin.readline()
+""" % (CHAT, "PRIVATE_COMMAND & $(other.exe)\nпривет"), encoding="utf-8")
+            with patch.object(r, "cli", return_value=[sys.executable, str(script)]):
+                s.queue_message(Path(tmp), CHAT, "PRIVATE_COMMAND & $(other.exe)\nпривет")
+
+    def test_queue_rejects_wrong_echo_and_non_queue_actions(self):
+        def wrong(project, method, params):
+            return {"queuedSubmission": dict(params, id="ok", input=[])}
+        with patch.object(s, "_request", side_effect=wrong) as request:
+            with self.assertRaises(r.Error):
+                s.queue_message(Path("."), "--last", "unbound")
+            request.assert_not_called()
+            with self.assertRaises(r.Error):
+                s.queue_message(Path("."), CHAT, "message")
+        with self.assertRaises(r.Error):
+            s._request(Path("."), "turn/start", {})
 
     def test_only_the_delimited_final_answer(self):
         marker = "[desk-0001/abcdef123456]"
@@ -105,7 +138,6 @@ class OneWindow(unittest.TestCase):
         self.binding.write_bytes(r.raw({"project": str(self.project), "id": CHAT}))
         self.addCleanup(patch.stopall)
         patch.object(r, "cli", return_value=["test-codex"]).start()
-        patch.object(r, "run", return_value=b"--thread --message").start()
         self.threads = patch.object(s, "threads", return_value={CHAT: "selected", OTHER: "other"}).start()
         self.listener = patch.object(r, "Relay").start().return_value
         self.listener.home = self.desk
@@ -173,18 +205,14 @@ class Delivery(ExchangeFixture):
         self.desk = self.listener()
         self.runs = []
         self.turns = []
-        original = r.run
 
-        def run(cmd, *args, **kwargs):
-            if cmd[0] != "test-codex":
-                return original(cmd, *args, **kwargs)
-            self.assertEqual(cmd[:5], ["test-codex", "queue", "--thread", CHAT, "--message"])
-            self.assertEqual(len(cmd), 6)
-            self.runs.append(cmd[-1])
-            return b"queued"
+        def queue(project, tid, message):
+            self.assertEqual(project, self.root)
+            self.assertEqual(tid, CHAT)
+            self.runs.append(message)
 
         patch.object(r, "cli", return_value=["test-codex"]).start()
-        patch.object(r, "run", side_effect=run).start()
+        patch.object(s, "queue_message", side_effect=queue).start()
         self.threads = patch.object(s, "threads", return_value={CHAT: "current"}).start()
         patch.object(s, "rpc", return_value=self.turns).start()
 
@@ -281,7 +309,7 @@ class Delivery(ExchangeFixture):
         self.assertIn("Resume.cmd", log.getvalue())
         self.assertEqual(len(self.runs), 1)
 
-    def test_only_signed_desk_manual_and_never_argv_payload(self):
+    def test_only_signed_desk_manual_inline_with_no_private_file_instruction(self):
         spec = dict(SPEC, mode="manual", task='PRIVATE_COMMAND & $(other.exe)')
         self.cloud.submit("office-999", SOURCE, spec)
         self.cloud.submit("desk-0003", SOURCE, spec)
@@ -289,10 +317,62 @@ class Delivery(ExchangeFixture):
             self.cloud.submit("desk-0004", SOURCE, SPEC)
         self.step()
         self.assertNotIn("office-999.ack", self.desk.box.files)
-        self.assertNotIn(spec["task"], self.runs[0])
+        message = self.runs[0]
+        self.assertEqual(json.loads(message.splitlines()[1]),
+                         {"task": spec["task"], "checks": spec["checks"]})
+        self.assertNotIn("LOCALAPPDATA", message)
+        self.assertNotIn("desk-0003.json", message)
+        self.assertNotIn("Сверь SHA256", message)
+        self.assertIn("не отправляй команды оборудованию", message)
         data = (self.desk.home / "desk-0003.json").read_bytes()
         self.assertEqual(json.loads(data)["task"], spec["task"])
-        self.assertIn(r.digest(data), self.runs[0])
+        self.assertIn("[desk-0003/" + r.digest(data)[:12] + "]", message)
+        self.assertEqual(len(self.runs), 1)
+
+    def test_one_window_records_delivery_without_another_diagnostic(self):
+        self.cloud.submit("desk-0003", SOURCE, dict(SPEC, mode="manual"))
+        self.desk.poll()
+        chat = Mock()
+        chat.poll.return_value = None
+        s.deliver(self.desk, self.root, CHAT, chat)
+        self.reply("desk-0003")
+        self.step()
+        self.cloud.poll()
+        report = self.cloud.inspect("desk-0003")["report"]
+        self.assertEqual(report["delivery"], "inline_work")
+        self.assertNotIn(CHAT, str(report))
+        self.assertNotIn("PRIVATE_TASK", str(report))
+
+    def test_inflight_from_old_kit_is_matched_and_never_requeued(self):
+        jid = "desk-0005"
+        self.cloud.submit(jid, SOURCE, dict(SPEC, mode="manual"))
+        self.desk.poll()
+        job = self.desk.get(jid, "job")
+        msg, marker = s.instruction(job, legacy=True)
+        self.assertIn("LOCALAPPDATA", msg)
+        self.assertNotIn("PRIVATE_TASK", msg)
+        self.assertIn(r.digest(r.raw(job)), msg)
+        path = self.desk.home / "inflight.json"
+        path.write_bytes(r.raw(dict(id=jid, thread=CHAT, input=r.digest(msg.encode()), status="queued")))
+        self.turns.append(turn(s.instruction(job)[0], marker+"\nWrong\n[/desk]"))
+        self.step()
+        self.assertTrue(path.exists())
+        self.turns.append(turn(msg, marker+"\nOld answer\n[/desk]"))
+        self.step()
+        self.cloud.poll()
+        report = self.cloud.inspect(jid)["report"]
+        self.assertEqual(report["note"], "Old answer")
+        self.assertNotIn("delivery", report)
+        self.assertFalse(self.runs)
+        self.assertFalse(path.exists())
+
+    def test_unsupported_queue_api_defers_before_dispatch(self):
+        self.cloud.submit("desk-0003", SOURCE, dict(SPEC, mode="manual"))
+        with patch.object(s, "rpc", side_effect=r.Error("unsupported")), self.assertRaises(r.Error):
+            self.step()
+        self.assertFalse((self.desk.home / "inflight.json").exists())
+        self.assertFalse(self.runs)
+        self.step()
         self.assertEqual(len(self.runs), 1)
 
     def test_expiration_and_missing_chat(self):
@@ -318,15 +398,11 @@ class Delivery(ExchangeFixture):
     def test_ambiguous_queue_error_does_not_retry(self):
         self.cloud.submit("desk-0001", SOURCE, s.PROBES["desk-0001"])
         self.desk.poll()
-        run = r.run
+        def lost(project, tid, message):
+            self.runs.append(message)
+            raise r.Error("lost")
 
-        def lost(cmd, *args, **kwargs):
-            if cmd[0] == "test-codex":
-                self.runs.append(cmd[-1])
-                raise r.Error("lost")
-            return run(cmd, *args, **kwargs)
-
-        with patch.object(r, "run", side_effect=lost), self.assertRaises(r.Error):
+        with patch.object(s, "queue_message", side_effect=lost), self.assertRaises(r.Error):
             s.deliver(self.desk, self.root, CHAT)
         self.desk = self.listener()
         self.step()
