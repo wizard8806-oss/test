@@ -1,0 +1,225 @@
+"""Signed Git jobs and a controlled CLI. No access to real chats or the station."""
+import json
+from pathlib import Path
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+import relay as r
+import session as s
+from test_relay import ExchangeFixture, SOURCE, SPEC
+
+CHAT = "01a11111-2222-7333-8444-555555555555"
+OTHER = CHAT.replace("01a", "02b")
+
+
+def turn(message, text, status="completed"):
+    return {"status": status, "items": [
+        {"type": "userMessage", "content": [{"type": "text", "text": message}]},
+        {"type": "agentMessage", "text": "PRIVATE_PROGRESS", "phase": "commentary"},
+        {"type": "agentMessage", "text": text, "phase": "final_answer"}]}
+
+
+class Binding(unittest.TestCase):
+    def test_filter_and_sticky_selection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            cli = {"cwd": str(root), "source": "cli", "id": CHAT, "name": "first"}
+            tui = dict(cli, source="vscode", originator="codex-tui", id=OTHER, name="second")
+            with patch.object(s, "rpc", return_value=[cli, tui]) as rpc:
+                with patch("builtins.input", return_value="2"):
+                    self.assertEqual(s.pick(root, root), OTHER)
+                rpc.return_value = [tui, cli]
+                self.assertEqual(s.pick(root, root), OTHER)
+                for invalid in (dict(tui, cwd=str(root.parent)), dict(tui, source="exec"),
+                                dict(tui, parentThreadId=CHAT), dict(tui, archived=True),
+                                dict(tui, originator="editor"), dict(tui, id="--last"),
+                                dict(tui, ephemeral=True)):
+                    rpc.return_value = [cli, invalid]
+                    with self.assertRaises(r.Error):
+                        s.pick(root, root)
+                with self.assertRaises(r.Error):
+                    s.pick(root, root.parent)
+
+    def test_bad_index_never_binds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch.object(s, "threads", return_value={CHAT: "title"}):
+                for answer in ("", "0", "2", "--last"):
+                    with patch("builtins.input", return_value=answer), self.assertRaises(r.Error):
+                        s.pick(root, root)
+            self.assertFalse((root / "binding.json").exists())
+
+    def test_stdio_waits_for_result_and_ignores_notifications(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "cli.py"
+            script.write_text("""
+import json,sys
+assert [json.loads(sys.stdin.readline())["method"] for i in range(3)] == [
+    "initialize", "initialized", "thread/list"]
+print('{"id":1,"result":{}}')
+print('{"method":"unrelated"}')
+print('{"id":2,"result":{"data":[{"name":"ok"}]}}', flush=True)
+assert not sys.stdin.readline()
+""")
+            with patch.object(r, "cli", return_value=[sys.executable, str(script)]):
+                self.assertEqual(s.rpc(Path(tmp), "thread/list", {}), [{"name": "ok"}])
+                with self.assertRaises(r.Error):
+                    s.rpc(Path(tmp), "turn/start", {})
+
+    def test_only_the_delimited_final_answer(self):
+        marker = "[desk-0001/abcdef123456]"
+        message = "fixed " + marker
+        text = marker + "\nГотово\n[/desk]"
+        record = turn(message, text)
+        mixed = turn(message, text)
+        mixed["items"].append(record["items"][0])
+        for other in (mixed, turn("private", text), turn(message, text, "inProgress")):
+            self.assertIsNone(s.extract([other], message, marker))
+        self.assertEqual(s.extract([record], message, marker), ("Готово", None))
+        for invalid in ("private", text+"\nother", text.replace("Готово", "password=abc"),
+                        text.replace("Готово", "http://example.com"), text.replace("Готово", "0"*16)):
+            note, err = s.extract([turn(message, invalid)], message, marker)
+            self.assertTrue(err)
+            self.assertIsNone(note)
+        self.assertEqual(s.extract([turn(message, text, "interrupted")], message, marker),
+                         (None, "turn_interrupted"))
+
+
+class Delivery(ExchangeFixture):
+    def setUp(self):
+        super().setUp()
+        self.pair()
+        self.desk = self.listener()
+        self.runs = []
+        self.turns = []
+        original = r.run
+
+        def run(cmd, *args, **kwargs):
+            if cmd[0] != "test-codex":
+                return original(cmd, *args, **kwargs)
+            self.assertEqual(cmd[:5], ["test-codex", "queue", "--thread", CHAT, "--message"])
+            self.assertEqual(len(cmd), 6)
+            self.runs.append(cmd[-1])
+            return b"queued"
+
+        patch.object(r, "cli", return_value=["test-codex"]).start()
+        patch.object(r, "run", side_effect=run).start()
+        self.threads = patch.object(s, "threads", return_value={CHAT: "current"}).start()
+        patch.object(s, "rpc", return_value=self.turns).start()
+
+    def listener(self):
+        return r.Relay(self.office.home/"desk", True, None, self.url, self.cert,
+                       paired_home=self.office.home)
+
+    def step(self):
+        self.desk.poll()
+        s.deliver(self.desk, self.root, CHAT)
+
+    def reply(self, jid):
+        msg, marker = s.instruction(self.desk.get(jid, "job"))
+        self.assertEqual(self.runs[-1], msg)
+        self.turns.insert(0, turn(msg, marker+"\nОтвет принят\n[/desk]"))
+
+    def test_pair_already_received_then_serial_delivery_and_restart(self):
+        for jid, spec in s.PROBES.items():
+            self.cloud.submit(jid, SOURCE, spec)
+        self.office.poll(only={"desk-0001"})
+        self.step()
+        self.desk = self.listener()
+        self.step()
+        self.assertEqual(len(self.runs), 1)
+        self.assertIsNone(self.desk.probe_result())
+        self.reply("desk-0001")
+        self.step()
+        self.assertEqual(len(self.runs), 2)
+        self.reply("desk-0002")
+        self.step()
+        self.step()
+        self.assertEqual(len(self.runs), 2)
+        self.cloud.poll()
+        reports = [self.cloud.inspect(jid)["report"] for jid in s.PROBES]
+        self.assertTrue(self.cloud.probe_result())
+        self.assertEqual(reports[0]["session_tag"], reports[1]["session_tag"])
+        for rep in reports:
+            self.assertEqual(rep["note"], "Ответ принят")
+            self.assertNotIn(CHAT, str(rep))
+            self.assertNotIn("PRIVATE_PROGRESS", str(rep))
+        for name in self.cloud.box.files:
+            self.assertNotIn("Ответ принят".encode(), self.cloud.box.read(name))
+        self.assertFalse((self.desk.home / "identity.key").exists())
+
+    def test_different_chats_do_not_confirm_pair(self):
+        for index, (jid, spec) in enumerate(s.PROBES.items()):
+            self.cloud.submit(jid, SOURCE, spec)
+            self.desk.poll()
+            self.desk.report(self.desk.get(jid, "job"), session_tag=str(index)*20, note="ok")
+        self.cloud.poll()
+        self.assertFalse(self.cloud.probe_result())
+
+    def test_only_signed_desk_manual_and_never_argv_payload(self):
+        spec = dict(SPEC, mode="manual", task='PRIVATE_COMMAND & $(other.exe)')
+        self.cloud.submit("office-999", SOURCE, spec)
+        self.cloud.submit("desk-0003", SOURCE, spec)
+        with self.assertRaises(r.Error):
+            self.cloud.submit("desk-0004", SOURCE, SPEC)
+        self.step()
+        self.assertNotIn("office-999.ack", self.desk.box.files)
+        self.assertNotIn(spec["task"], self.runs[0])
+        data = (self.desk.home / "desk-0003.json").read_bytes()
+        self.assertEqual(json.loads(data)["task"], spec["task"])
+        self.assertIn(r.digest(data), self.runs[0])
+        self.assertEqual(len(self.runs), 1)
+
+    def test_expiration_and_missing_chat(self):
+        self.cloud.submit("desk-0001", SOURCE, s.PROBES["desk-0001"])
+        self.threads.return_value = {OTHER:"wrong"}
+        with self.assertRaises(r.Error):
+            self.step()
+        self.threads.return_value = {CHAT:"right"}
+        with patch.object(r.time, "time", return_value=time.time()+8*86400):
+            self.step()
+        self.assertFalse(self.runs)
+
+    def test_reject_changed_probe_and_missing_office_key(self):
+        self.cloud.submit("desk-0001", SOURCE, dict(s.PROBES["desk-0001"], task="other"))
+        with self.assertRaises(r.Error):
+            self.step()
+        self.office.ident.key.unlink()
+        with self.assertRaises(r.Error):
+            self.step()
+        self.assertFalse(self.office.ident.key.exists())
+        self.assertFalse(self.runs)
+
+    def test_ambiguous_queue_error_does_not_retry(self):
+        self.cloud.submit("desk-0001", SOURCE, s.PROBES["desk-0001"])
+        self.desk.poll()
+        run = r.run
+
+        def lost(cmd, *args, **kwargs):
+            if cmd[0] == "test-codex":
+                self.runs.append(cmd[-1])
+                raise r.Error("lost")
+            return run(cmd, *args, **kwargs)
+
+        with patch.object(r, "run", side_effect=lost), self.assertRaises(r.Error):
+            s.deliver(self.desk, self.root, CHAT)
+        self.desk = self.listener()
+        self.step()
+        self.assertEqual(len(self.runs), 1)
+        with self.assertRaises(r.Error):
+            s.deliver(self.desk, self.root, OTHER)
+
+    def test_report_push_retry_never_requeues(self):
+        self.cloud.submit("desk-0001", SOURCE, s.PROBES["desk-0001"])
+        self.step()
+        self.reply("desk-0001")
+        with patch.object(self.desk.box, "append", side_effect=r.Error("offline")), self.assertRaises(r.Error):
+            self.step()
+        self.desk = self.listener()
+        self.step()
+        self.cloud.poll()
+        self.assertEqual(len(self.runs), 1)
+        self.assertEqual(self.cloud.inspect("desk-0001")["report"]["note"], "Ответ принят")

@@ -23,7 +23,7 @@ def answer(home, job, facts):
         k: {"evidence": "test evidence", "verdict": "pass"} for k in job["checks"]}}
 
 
-class Exchange(unittest.TestCase):
+class ExchangeFixture(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.store = tempfile.TemporaryDirectory()
@@ -65,6 +65,8 @@ class Exchange(unittest.TestCase):
         self.office.poll()
         self.cloud.poll()
 
+
+class Exchange(ExchangeFixture):
     def test_delivery_audit_review_and_second_job(self):
         self.pair()
         self.cloud.respond(r.PILOT, "PRIVATE_REVIEW")

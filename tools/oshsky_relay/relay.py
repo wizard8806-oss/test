@@ -20,6 +20,12 @@ ORIGIN = "https://github.com/wizard8806-oss/test.git"
 REF = "refs/heads/codex/oshsky-relay-v1"
 BRANCH = "codex/project-handoff-2026-10-31"
 ID = r"[a-z0-9][a-z0-9-]{2,47}"
+DESK = re.compile(r"desk-[0-9]{4,8}")
+PROBES = {f"desk-{i:04}": {
+    "mode": "manual",
+    "task": f"Проверка {i} из 2. Подтверди получение этого сообщения без инструментов.",
+    "checks": {"delivery": "Вернуть подтверждение из выбранного диалога."},
+} for i in (1, 2)}
 EVENT = re.compile(rf"(?:{ID}\.(?:job|ack|report|audit|review)|office\.json)")
 MODES = ("analysis", "snapshot", "manual", "runtime_types")
 LIMIT = 131072
@@ -93,6 +99,8 @@ def run(args, data=b"", cwd=None, timeout=60, env=None):
     # Do not copy stderr, credentials or local paths into the mailbox or console.
     if p.returncode:
         error = p.stderr.lower()
+        if b"certificate is not yet valid" in error:
+            raise Error("Срок сертификата ещё не начался. Сверьте время офиса и Cloud.")
         if "git" in Path(args[0]).name.lower():
             if any(s in error for s in (b"authentication", b"terminal prompts disabled", b"403")):
                 raise Error("Проверьте вход в GitHub и право записи через Git для этого пользователя")
@@ -354,6 +362,9 @@ def validate_job(job):
                   for k, v in checks.items())
           and type(job["issued"]) is int and type(job["expires"]) is int
           and 0 < job["expires"] - job["issued"] <= 7 * 86400, "Недопустимое задание")
+    if job["id"].startswith("desk-"):
+        check(DESK.fullmatch(job["id"]) and job["mode"] == "manual",
+              "Для выбранного чата нужен номер desk-0000 и режим manual")
 
 
 def valid_types(rows):
@@ -425,7 +436,15 @@ def audit(job, ack, report):
     if job["mode"] == "runtime_types":
         reasons.extend(type_issues(report.get("types")))
     elif job["mode"] == "manual":
-        reasons.append("manual_review")
+        if DESK.fullmatch(job["id"]):
+            tag = report.get("session_tag")
+            if (not isinstance(tag, str) or not re.fullmatch("[a-f0-9]{20}", tag)
+                    or not text_field(report.get("note"), 24000)):
+                reasons.append("session_delivery")
+        if job["id"] not in PROBES:
+            reasons.append("manual_review")
+        elif any(job[k] != v for k, v in PROBES[job["id"]].items()):
+            reasons.append("unexpected_probe")
     elif not valid_analysis(job, report.get("analysis")):
         reasons.append("incomplete")
     else:
@@ -435,11 +454,14 @@ def audit(job, ack, report):
 
 
 class Relay:
-    def __init__(self, home, worker, ticket, url=ORIGIN, cloud=CLOUD):
+    def __init__(self, home, worker, ticket, url=ORIGIN, cloud=CLOUD, *, paired_home=None):
         home.mkdir(mode=0o700, parents=True, exist_ok=True)
         home = home.resolve()
         self.home, self.worker, self.ticket = home, worker, ticket
-        self.ident = Identity(home, cloud, worker)
+        # The chat listener has its own inbox and lock. Only the original
+        # listener may pair a PC. Never copy or regenerate the office key.
+        self.paired_home = paired_home
+        self.ident = Identity(paired_home or home, cloud, worker)
         self.box = Mailbox(home, url)
 
     def send(self, jid, kind, **fields):
@@ -527,7 +549,10 @@ class Relay:
             print(jid, "отчёт отправлен", error or "", flush=True)
             return
         if job["mode"] == "manual":
-            print("Требуется решение владельца. Задание сохранено в", path, flush=True)
+            if DESK.fullmatch(jid):
+                print(jid, "для выбранного чата Session.cmd", flush=True)
+            else:
+                print("Требуется решение владельца. Задание сохранено в", path, flush=True)
             return
         facts, response, error = None, None, None
         if job["mode"] == "snapshot":
@@ -554,6 +579,9 @@ class Relay:
 
     def poll(self, only=None):
         self.box.sync()
+        if self.paired_home:
+            check(self.worker and self.ident.office.is_file() and self.ident.key.is_file()
+                  and "office.json" in self.box.files, "Нет исходной привязки офиса")
         if not self.ident.enroll(self.box, self.ticket):
             return
         if self.worker:
@@ -564,6 +592,8 @@ class Relay:
             if not name.endswith(".job"):
                 continue
             jid = name[:-4]
+            if self.paired_home and not DESK.fullmatch(jid):
+                continue
             if only is not None and jid not in only:
                 continue
             if self.worker and jid + ".ack" not in self.box.files:
@@ -598,6 +628,18 @@ class Relay:
             self.send(jid, "review", job_hash=self.hash(jid, "job"), report_hash=self.hash(jid, "report"),
                       note=note, at=int(time.time()))
 
+    def probe_result(self):
+        """Two linked reports from the same local binding, not just two receipts."""
+        tags = []
+        for jid in PROBES:
+            if jid + ".report" not in self.box.files:
+                return None
+            chain = self.inspect(jid)
+            if chain["verification"]["issues"]:
+                return False
+            tags.append(chain["report"]["session_tag"])
+        return len(set(tags)) == 1
+
     def status(self):
         for filename in sorted(self.box.files):
             if filename.endswith(".job"):
@@ -615,6 +657,10 @@ class Relay:
                 if "review" in chain:
                     state += " / reviewed"
                 print(jid, state, flush=True)
+        result = self.probe_result()
+        if result is not None:
+            print("Обе проверки вернулись из одного чата." if result else
+                  "Доставка двух проверок в один чат не подтверждена.", flush=True)
 
 
 @contextmanager
