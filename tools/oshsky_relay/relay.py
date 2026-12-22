@@ -21,9 +21,42 @@ REF = "refs/heads/codex/oshsky-relay-v1"
 BRANCH = "codex/project-handoff-2026-10-31"
 ID = r"[a-z0-9][a-z0-9-]{2,47}"
 EVENT = re.compile(rf"(?:{ID}\.(?:job|ack|report|audit|review)|office\.json)")
-MODES = ("analysis", "snapshot", "manual")
+MODES = ("analysis", "snapshot", "manual", "runtime_types")
 LIMIT = 131072
 PILOT = "office-001"
+TYPES = "office-002"
+# Fixed offline action. No command line, paths or instructions are accepted from Git.
+TYPE_SPEC = {
+    "mode": "runtime_types",
+    "task": "Сверить типы четырёх счётчиков наработки в сохранённых файлах OPC и СКАДА.",
+    "checks": {"types": "Сопоставить разрядность и передать параметры порядка слов."},
+}
+STATION = "office-003"
+STATION_SPEC = {
+    "mode": "manual",
+    "task": (
+        "Владелец разрешил восстановить офисный просмотр Ошского после перезагрузки. "
+        "Сохрани местные изменения. Сначала проверь, что уже работает. Не дублируй процессы и опрос. "
+        "Сверь типы четырёх PumpNRunMinutes в сохранённых MBP и Variables.svr только чтением. "
+        "Результат приёмника office-002 уже отправляется отдельно. Не меняй типы и порядок слов. "
+        "Используй проверенный отчёт 5b25f9b и условия безопасного запуска из 453c591. "
+        "Проверь эффективную защиту всех слушателей, адресата, Main, маршрут, единственного владельца линии, "
+        "очередь и автоматические повторы, отсутствие незавершённых команд. При сомнениях останови запуск "
+        "на соответствующем этапе и сообщи владельцу причину. Без новых пробных опросов. "
+        "Если условия выполнены, штатно запусти только отсутствующие офисные компоненты для просмотра "
+        "в правильной зависимости, включая Gateway Main, один MasterOPC, Simple-SCADA Server с исходной "
+        "oshsky_alarm7_3de532a_clean и один Client. Сохрани AnyDesk и Radio03. "
+        "Вход с паролем оставь владельцу. Покажи вкладку «Станция» на втором мониторе, оставь её открытой. "
+        "Сразу сообщи о данных, проверь три изменения R2840 по штатному журналу, качество и время показаний. "
+        "Не отправляй оборудованию команды, записи, сбросы или квитирования. Не меняй сеть, защиту, "
+        "права, автозапуск, профили, проекты, архив, ПЛК, панель и модем. Не запускай Web и ВМ. "
+        "В конце отправь короткий обезличенный отчёт office-003, включая препятствия. "
+        "Не включай адреса, пароли или снимки экрана."
+    ),
+    "checks": {"view": "Подтвердить живые данные или указать точную преграду."},
+}
+FIXED = {TYPES: TYPE_SPEC, STATION: STATION_SPEC}
+OPEN_HEADERS = {jid + ".job" for jid in (PILOT, *FIXED)}
 
 
 class Error(Exception):
@@ -323,6 +356,54 @@ def validate_job(job):
           and 0 < job["expires"] - job["issued"] <= 7 * 86400, "Недопустимое задание")
 
 
+def valid_types(rows):
+    if not isinstance(rows, list) or len(rows) != 4:
+        return False
+    numeric = {"scada_type", "variable_id", "external", "bit", "offset", "scaling"}
+    strings = {"address", "device_type", "server_type", "inherit", "tag_order", "device_order"}
+    for i, row in enumerate(rows, 1):
+        if not isinstance(row, dict) or row.get("tag") != f"Pump{i}RunMinutes":
+            return False
+        if set(row) == {"tag", "opc_count", "scada_count"}:
+            if not all(type(row[k]) is int and 0 <= row[k] <= 10000 for k in ("opc_count", "scada_count")):
+                return False
+            continue
+        if (set(row) != numeric | strings | {"tag", "raw", "holding"}
+                or not all(type(row[k]) is int for k in numeric)
+                or not all(type(row[k]) is bool for k in ("raw", "holding"))
+                or not all(isinstance(row[k], str) and re.fullmatch(r"[A-Za-z0-9_]{1,24}|[?]", row[k])
+                           for k in strings)):
+            return False
+    return True
+
+
+def type_issues(rows):
+    if not valid_types(rows):
+        return ["incomplete"]
+    issues = []
+    for i, row in enumerate(rows):
+        if "opc_count" in row:
+            issues.append("binding_" + str(i+1))
+            continue
+        if (row["device_type"], row["server_type"], row["scada_type"]) != ("uint32", "uint32", 7):
+            issues.append("type_" + str(i+1))
+        if (row["address"] != str(2200 + 2*i) or not row["raw"] or not row["holding"]
+                or (row["external"], row["bit"], row["offset"], row["scaling"]) != (1, -1, 0, 0)):
+            issues.append("mapping_" + str(i+1))
+        if row["inherit"] not in ("True", "False") or row["tag_order"] != row["device_order"]:
+            issues.append("review_order_" + str(i+1))
+    return issues
+
+
+def read_types():
+    # Local archive supplied with the receiver. No repository checkout or CLI login needed.
+    result = run([sys.executable, "-I", "-B", "-X", "utf8", str(ROOT / "check.pyz"), "--json"],
+                 cwd=ROOT)
+    rows = json.loads(result)
+    check(valid_types(rows), "Не удалось проверить четыре привязки")
+    return rows
+
+
 def audit(job, ack, report):
     """Independent checks on the actual signed evidence. Never authorize plant operation."""
     reasons = []
@@ -341,7 +422,9 @@ def audit(job, ack, report):
                 reasons.append("no_enabled_profile")
             if s["outside_loopback"]:
                 reasons.append("non_loopback_binding")
-    if job["mode"] == "manual":
+    if job["mode"] == "runtime_types":
+        reasons.extend(type_issues(report.get("types")))
+    elif job["mode"] == "manual":
         reasons.append("manual_review")
     elif not valid_analysis(job, report.get("analysis")):
         reasons.append("incomplete")
@@ -363,7 +446,13 @@ class Relay:
         check(self.worker == (kind in ("ack", "report")), "Неверная роль")
         name = jid + "." + kind
         event = dict(id=jid, kind=kind, version=1, **fields)
-        data = self.ident.pack(event, name == PILOT + ".job")
+        if kind == "job" and jid in FIXED:
+            spec = FIXED[jid]
+            check({k: event.pop(k) for k in spec} == spec, "Задание отличается от встроенного")
+            event["spec_hash"] = digest(raw(spec))
+            check(set(event) == {"id", "kind", "version", "source", "issued", "expires", "spec_hash"},
+                  "Нельзя публиковать дополнительные поля")
+        data = self.ident.pack(event, name in OPEN_HEADERS)
         if kind == "report":
             atomic(self.home / (name + ".pending"), data)
         self.box.append(name, data)
@@ -373,11 +462,16 @@ class Relay:
     def get(self, jid, kind):
         name = jid + "." + kind
         signer = self.ident.office if kind in ("ack", "report") else self.ident.cloud
-        e = self.ident.unpack(self.box.read(name), signer, name == PILOT + ".job")
+        e = self.ident.unpack(self.box.read(name), signer, name in OPEN_HEADERS)
         check(e.get("kind") == kind and e.get("id") == jid and e.get("version") == 1,
               "Не совпадает назначение записи")
         if kind == "job":
+            if jid in FIXED:
+                check(set(e) == {"id", "kind", "version", "source", "issued", "expires", "spec_hash"}
+                      and e["spec_hash"] == digest(raw(FIXED[jid])), "Версия приёмника не соответствует заданию")
+                e.update(FIXED[jid])
             validate_job(e)
+            check((e["mode"] == "runtime_types") == (jid == TYPES), "Неверный номер для проверки типов")
         else:
             check(e["job_hash"] == self.hash(jid, "job"), "Задание подменено")
             if kind == "report":
@@ -393,9 +487,12 @@ class Relay:
         check(not self.worker and re.fullmatch(ID, jid), "Проверьте номер задания")
         self.box.sync(create=jid == PILOT)
         check(jid + ".job" not in self.box.files, "Номер уже занят")
-        if jid != PILOT:
+        if jid in FIXED:
+            check(spec == FIXED[jid], "Допускается только встроенное задание")
+        elif jid != PILOT:
             check(self.ident.enroll(self.box, self.ticket), "Офис ещё не подключён")
         check(set(spec) == {"task", "mode", "checks"}, "Проверьте поля задания")
+        check((spec["mode"] == "runtime_types") == (jid == TYPES), "Неверный номер для проверки типов")
         now = int(time.time())
         fields = dict(source=source, issued=now, expires=now + hours * 3600, **spec)
         validate_job(dict(id=jid, **fields))
@@ -416,6 +513,19 @@ class Relay:
         self.get(jid, "ack")
         atomic(path, raw(job))
         print(jid, "принято", flush=True)
+        if job["mode"] == "runtime_types":
+            try:
+                rows = read_types()
+                for row in rows:
+                    print(row["tag"], row.get("device_type", "?"), row.get("server_type", "?"),
+                          "SCADA", row.get("scada_type", "?"), flush=True)
+                error = None
+            except (Error, OSError, ValueError, KeyError, TypeError):
+                rows, error = None, "types_unavailable"
+                print("Не удалось прочитать два файла. Проверьте расположение профиля и проекта.", flush=True)
+            self.report(job, types=rows, error=error)
+            print(jid, "отчёт отправлен", error or "", flush=True)
+            return
         if job["mode"] == "manual":
             print("Требуется решение владельца. Задание сохранено в", path, flush=True)
             return
@@ -442,7 +552,7 @@ class Relay:
                   **result)
         print(jid, "сверка", result, flush=True)
 
-    def poll(self):
+    def poll(self, only=None):
         self.box.sync()
         if not self.ident.enroll(self.box, self.ticket):
             return
@@ -450,10 +560,12 @@ class Relay:
             for path in self.home.glob("*.report.pending"):
                 self.box.append(path.stem, path.read_bytes())
                 path.unlink(missing_ok=True)
-        for name in sorted(self.box.files):
+        for name in sorted(self.box.files, key=lambda n: (n[:-4] not in FIXED, n)):
             if not name.endswith(".job"):
                 continue
             jid = name[:-4]
+            if only is not None and jid not in only:
+                continue
             if self.worker and jid + ".ack" not in self.box.files:
                 job = self.get(jid, "job")
                 if job["issued"] - 300 <= time.time() <= job["expires"]:
@@ -552,6 +664,38 @@ def loop(relay, minutes):
         time.sleep(60)
 
 
+def station_session(relay):
+    """Only Station.cmd, explicitly launched by the owner, can request this console."""
+    check(relay.worker, "Нужен офисный ПК")
+    relay.poll(only=FIXED)
+    job = relay.get(STATION, "job")
+    check(job["issued"] - 300 <= time.time() <= job["expires"], "Задание на просмотр истекло")
+    relay.get(STATION, "ack")
+    check(STATION + ".report" not in relay.box.files, "Отчёт уже получен")
+    project = Path.home() / "CodexProjects/pump-station"
+    check((project / ".git").exists(), "Не найден локальный проект pump-station")
+    # No Git-supplied prompt, shell, elevation, automatic approval or sandbox override.
+    prompt = STATION_SPEC["task"] + (
+        " Для передачи отчёта сохрани краткий текст в частном файле UTF-8 и запусти "
+        "Python с аргументами -I -B -X utf8 " + '"' + str(ROOT / "relay.py") + '"'
+        + " reply office-003 и путём к файлу последним аргументом."
+    )
+    command = cli() + ["-C", str(project), prompt]
+    marker = relay.home / "office-003.started"
+    try:
+        with marker.open("xb") as f:
+            f.write(b"interactive")
+    except FileExistsError:
+        print("Восстановление уже передавалось локальному Codex. Повтор не запущен.", flush=True)
+        return
+    try:
+        sp.Popen(command, cwd=project, creationflags=sp.CREATE_NEW_CONSOLE)
+    except OSError:
+        marker.unlink(missing_ok=True)
+        raise Error("Не удалось открыть локальный Codex") from None
+    print("Открыто отдельное окно Codex. Дождитесь проверки в этом окне.", flush=True)
+
+
 def cloud_home():
     gitdir = run([exe("git"), "rev-parse", "--absolute-git-dir"], cwd=ROOT).decode().strip()
     return Path(gitdir) / "oshsky-relay-v1"
@@ -560,10 +704,10 @@ def cloud_home():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
-    for action in ("office", "watch-cloud"):
+    for action in ("office", "station", "watch-cloud"):
         p = actions.add_parser(action)
         p.add_argument("--minutes", type=int, default=0)
-    for action in ("sync", "status", "pilot"):
+    for action in ("sync", "status", "pilot", "types", "send-station"):
         actions.add_parser(action)
     actions.add_parser("show").add_argument("id")
     for action in ("submit", "reply", "review"):
@@ -573,7 +717,7 @@ def main():
         if action == "submit":
             p.add_argument("--hours", type=int, default=72)
     args = parser.parse_args()
-    worker = args.action in ("office", "reply")
+    worker = args.action in ("office", "station", "reply")
     if worker:
         check(os.name == "nt", "Приёмник предназначен для офисного Windows")
         home = Path(os.environ["LOCALAPPDATA"]) / "OshskyRelay-v1"
@@ -583,18 +727,25 @@ def main():
         ticket = home / "pairing.bin"
         check((home / "identity.key").is_file(), "Нет исходного ключа Cloud. Новый ключ не создавать")
     relay = Relay(home, worker, ticket)
-    if args.action in ("office", "watch-cloud"):
+    if args.action in ("office", "station", "watch-cloud"):
         with single_instance(relay.home):
+            if args.action == "station":
+                station_session(relay)
             loop(relay, args.minutes)
-    elif args.action in ("pilot", "submit"):
-        pilot = args.action == "pilot"
-        check(pilot or args.id != PILOT, "Имя зарезервировано для открытой проверки")
-        jid = PILOT if pilot else args.id
-        spec = json.loads(((ROOT / "pilot.json") if pilot else args.file).read_bytes())
+    elif args.action in ("pilot", "types", "send-station", "submit"):
+        if args.action == "send-station":
+            jid, spec = STATION, STATION_SPEC
+        elif args.action == "types":
+            jid, spec = TYPES, TYPE_SPEC
+        elif args.action == "pilot":
+            jid, spec = PILOT, json.loads((ROOT / "pilot.json").read_bytes())
+        else:
+            check(args.id not in (PILOT, *FIXED), "Имя зарезервировано для встроенной проверки")
+            jid, spec = args.id, json.loads(args.file.read_bytes())
         sha = run([exe("git"), "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
         current = run([exe("git"), "branch", "--show-current"], cwd=ROOT).decode().strip()
         check(current == BRANCH, "Нужна рабочая ветка проекта")
-        relay.submit(jid, sha, spec, 168 if pilot else args.hours)
+        relay.submit(jid, sha, spec, getattr(args, "hours", 168))
         print(jid, "проверено в GitHub", relay.box.head)
     else:
         if args.action == "sync":

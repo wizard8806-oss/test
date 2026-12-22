@@ -216,6 +216,92 @@ class Exchange(unittest.TestCase):
             with self.assertRaises(r.Error):
                 r.validate_job(dict(SPEC, id="demo", source=SOURCE, mode=mode, issued=1, expires=2))
 
+    def test_fixed_before_registration_and_encrypted_result(self):
+        self.cloud.submit(r.TYPES, SOURCE, r.TYPE_SPEC)
+        self.cloud.submit(r.STATION, SOURCE, r.STATION_SPEC)
+        self.assertNotIn("office.json", self.cloud.box.files)
+        for jid, spec in r.FIXED.items():
+            envelope = self.cloud.box.read(jid + ".job")
+            self.assertNotIn(spec["task"].encode(), envelope)
+            self.assertEqual(self.cloud.get(jid, "job")["task"], spec["task"])
+        rows = [dict(tag=f"Pump{i+1}RunMinutes", address=str(2200+2*i),
+                     device_type="uint32", server_type="uint32", scada_type=7,
+                     variable_id=i+71, external=1, bit=-1, offset=0, scaling=0,
+                     holding=True, raw=True, inherit="True", tag_order="10325476",
+                     device_order="10325476") for i in range(4)]
+        rows[2]["scada_type"] = 6
+        with patch.object(r, "read_types", return_value=rows) as probe, \
+                patch.object(r, "station_session") as start:
+            self.office.poll(only=r.FIXED)
+            self.client(True).poll(only=r.FIXED)
+            probe.assert_called_once()
+            start.assert_not_called()
+        self.ai.assert_not_called()
+        self.ps.assert_not_called()
+        self.cloud.poll()
+        self.assertNotIn(b"Pump1RunMinutes", self.cloud.box.read(r.TYPES + ".report"))
+        self.assertEqual(self.cloud.inspect(r.TYPES)["audit"]["issues"], ["type_3"])
+        self.assertEqual(set(self.cloud.inspect(r.STATION)), {"job", "ack"})
+        self.assertFalse(r.valid_types(rows + [rows[0]]))
+        self.assertFalse(r.valid_types([dict(row, path="private") for row in rows]))
+        self.assertEqual(r.type_issues(rows[:-1]), ["incomplete"])
+
+    def test_failed_read_updates_status(self):
+        self.cloud.submit(r.TYPES, SOURCE, r.TYPE_SPEC)
+        with patch.object(r, "read_types", side_effect=r.Error("private details")):
+            self.office.poll(only=r.FIXED)
+        self.cloud.poll()
+        record = self.cloud.inspect(r.TYPES)
+        self.assertNotIn("private details",str(record))
+        self.assertEqual(record["report"]["error"], "types_unavailable")
+        self.assertEqual(record["audit"]["result"], "attention")
+
+    def test_fixed_only_and_tampered_local_template(self):
+        with self.assertRaises(r.Error):
+            self.cloud.submit(r.STATION, SOURCE, dict(r.STATION_SPEC, task="unapproved"))
+        with self.assertRaises(r.Error):
+            self.cloud.submit("not-linked", SOURCE, SPEC)
+        self.cloud.submit(r.STATION, SOURCE, r.STATION_SPEC)
+        with patch.dict(r.FIXED, {r.STATION: dict(r.STATION_SPEC, task="changed")}):
+            with self.assertRaises(r.Error):
+                self.office.poll(only=r.FIXED)
+        self.assertNotIn(r.STATION + ".ack", self.office.box.files)
+
+    def test_owner_initiated_interactive_session_once(self):
+        self.cloud.submit(r.TYPES, SOURCE, r.TYPE_SPEC)
+        self.cloud.submit(r.STATION, SOURCE, r.STATION_SPEC)
+        (self.root / "CodexProjects/pump-station/.git").mkdir(parents=True)
+        with patch.object(r, "read_types", side_effect=r.Error("no files")):
+            self.office.poll(only=r.FIXED)
+        with patch.object(r.Path, "home", return_value=self.root), \
+                patch.object(r, "cli", return_value=["local-codex"]), \
+                patch.object(r.sp, "CREATE_NEW_CONSOLE", 16, create=True), \
+                patch.object(r.Relay, "poll"):
+            # Intercept only the app launch, leaving openssl/git calls intact.
+            real_popen = r.sp.Popen
+            started = []
+            def popen(cmd, **kwargs):
+                if cmd[0] != "local-codex":
+                    return real_popen(cmd, **kwargs)
+                started.append((cmd, kwargs))
+            with patch.object(r.sp, "Popen", side_effect=popen):
+                r.station_session(self.office)
+                r.station_session(self.office)
+            self.assertEqual(len(started), 1)
+            cmd, kwargs = started[0]
+            self.assertEqual(cmd[:3], ["local-codex", "-C", str(self.root / "CodexProjects/pump-station")])
+            self.assertTrue(cmd[-1].startswith(r.STATION_SPEC["task"]))
+            self.assertNotIn("--dangerously", str(cmd))
+            self.assertEqual(kwargs["creationflags"], 16)
+
+    def test_expired_station_cannot_launch(self):
+        self.cloud.submit(r.STATION, SOURCE, r.STATION_SPEC)
+        self.office.poll(only=r.FIXED)
+        with patch.object(r.time, "time", return_value=time.time() + 8*86400), \
+                patch.object(r, "cli") as cli, self.assertRaisesRegex(r.Error, "истекло"):
+            r.station_session(self.office)
+        cli.assert_not_called()
+
 
 class Launcher(unittest.TestCase):
     def test_listener_lock_released(self):
