@@ -144,6 +144,10 @@ def extract(turns, message, marker):
         parts = inputs[0].get("content", [])
         if len(parts) != 1 or parts[0].get("type") != "text" or parts[0].get("text") != message:
             continue
+        # A separate app-server in CLI 0.179 can see a still-running TUI turn
+        # as interrupted. Only an actual cancellation has a completion time.
+        if turn.get("status") == "interrupted" and turn.get("completedAt") is None:
+            return None
         if turn.get("status") in ("interrupted", "failed"):
             return None, "turn_interrupted"
         if turn.get("status") != "completed" or turn.get("error"):

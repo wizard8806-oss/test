@@ -84,8 +84,10 @@ assert not sys.stdin.readline()
             note, err = s.extract([turn(message, invalid)], message, marker)
             self.assertTrue(err)
             self.assertIsNone(note)
-        self.assertEqual(s.extract([turn(message, text, "interrupted")], message, marker),
-                         (None, "turn_interrupted"))
+        for status in ("failed", "interrupted"):
+            stopped = dict(turn(message, text, status), completedAt=12345)
+            self.assertEqual(s.extract([stopped], message, marker), (None, "turn_interrupted"))
+        self.assertIsNone(s.extract([turn(message, text, "interrupted")], message, marker))
 
 
 class Delivery(ExchangeFixture):
@@ -158,6 +160,28 @@ class Delivery(ExchangeFixture):
             self.desk.report(self.desk.get(jid, "job"), session_tag=str(index)*20, note="ok")
         self.cloud.poll()
         self.assertFalse(self.cloud.probe_result())
+
+    def test_live_cli_turn_looks_interrupted_until_it_finishes(self):
+        jid = "desk-0003"
+        self.cloud.submit(jid, SOURCE, dict(SPEC, mode="manual"))
+        self.step()
+        self.reply(jid)
+        row = self.turns[0]
+        final = row["items"].pop()
+        row.update(status="interrupted", startedAt=100, completedAt=None, durationMs=None)
+        for _ in range(2):
+            self.desk = self.listener()
+            self.step()
+            self.assertNotIn(jid + ".report", self.desk.box.files)
+            self.assertTrue((self.desk.home / "inflight.json").exists())
+        row["items"].append(final)
+        row.update(status="completed", completedAt=185, durationMs=85000)
+        self.step()
+        self.step()
+        self.cloud.poll()
+        self.assertEqual(self.cloud.inspect(jid)["report"]["note"], "Ответ принят")
+        self.assertEqual(len(self.runs), 1)
+        self.assertFalse((self.desk.home / "inflight.json").exists())
 
     def test_only_signed_desk_manual_and_never_argv_payload(self):
         spec = dict(SPEC, mode="manual", task='PRIVATE_COMMAND & $(other.exe)')
