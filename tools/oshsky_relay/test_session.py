@@ -1,11 +1,13 @@
 """Signed Git jobs and a controlled CLI. No access to real chats or the station."""
+import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import relay as r
 import session as s
@@ -88,6 +90,80 @@ assert not sys.stdin.readline()
             stopped = dict(turn(message, text, status), completedAt=12345)
             self.assertEqual(s.extract([stopped], message, marker), (None, "turn_interrupted"))
         self.assertIsNone(s.extract([turn(message, text, "interrupted")], message, marker))
+
+
+class OneWindow(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.project = Path(tmp.name).resolve() / "Рабочая папка"
+        self.project.mkdir()
+        self.home = self.project.parent / "office"
+        self.desk = self.home / "desk"
+        self.desk.mkdir(parents=True)
+        self.binding = self.desk / "binding.json"
+        self.binding.write_bytes(r.raw({"project": str(self.project), "id": CHAT}))
+        self.addCleanup(patch.stopall)
+        patch.object(r, "cli", return_value=["test-codex"]).start()
+        patch.object(r, "run", return_value=b"--thread --message").start()
+        self.threads = patch.object(s, "threads", return_value={CHAT: "selected", OTHER: "other"}).start()
+        self.listener = patch.object(r, "Relay").start().return_value
+        self.listener.home = self.desk
+        self.popen = patch.object(s.subprocess, "Popen").start()
+        self.chat = self.popen.return_value.__enter__.return_value
+        self.chat.poll.return_value = None
+        self.chat.wait.side_effect = [subprocess.TimeoutExpired("test-codex", 3), 0]
+        self.deliver = patch.object(s, "deliver").start()
+
+    def launch(self):
+        s.launch("work", self.home, self.project)
+
+    def test_existing_chat_in_same_terminal_and_silent_relay(self):
+        self.deliver.side_effect = lambda *args: print("receiver notice")
+        with patch("sys.stdout", new_callable=io.StringIO) as console:
+            self.launch()
+        self.popen.assert_called_once_with(
+            ["test-codex", "resume", "-C", str(self.project), CHAT], cwd=self.project)
+        self.assertNotIn("receiver notice", console.getvalue())
+        self.assertIn("receiver notice", (self.desk / "status.txt").read_text(encoding="utf-8-sig"))
+        self.listener.poll.assert_called_once()
+        self.assertEqual(self.deliver.call_args.args[:3], (self.listener, self.project, CHAT))
+        with r.single_instance(self.desk):
+            pass
+
+    def test_no_second_listener_and_no_implicit_rebinding(self):
+        with r.single_instance(self.desk), self.assertRaises(r.Error):
+            self.launch()
+        self.threads.return_value = {OTHER: "other"}
+        with self.assertRaises(r.Error):
+            self.launch()
+        self.binding.unlink()
+        with patch("builtins.input", side_effect=AssertionError), self.assertRaises(r.Error):
+            self.launch()
+        self.popen.assert_not_called()
+        self.listener.poll.assert_not_called()
+
+    def test_chat_exit_during_fetch_does_not_dispatch(self):
+        def end_chat():
+            self.chat.poll.return_value = 0
+        self.listener.poll.side_effect = end_chat
+        self.launch()
+        self.deliver.assert_not_called()
+
+    def test_resume_error_does_not_call_github(self):
+        self.chat.wait.side_effect = [1]
+        with self.assertRaises(r.Error):
+            self.launch()
+        self.listener.poll.assert_not_called()
+        self.deliver.assert_not_called()
+
+    def test_connection_failure_does_not_restart_chat(self):
+        self.chat.wait.side_effect = [subprocess.TimeoutExpired("test-codex", 3)] * 2 + [0]
+        self.listener.poll.side_effect = [r.Error("offline"), None]
+        self.launch()
+        self.popen.assert_called_once()
+        self.assertEqual(self.listener.poll.call_count, 2)
+        self.deliver.assert_called_once()
 
 
 class Delivery(ExchangeFixture):
@@ -182,6 +258,17 @@ class Delivery(ExchangeFixture):
         self.assertEqual(self.cloud.inspect(jid)["report"]["note"], "Ответ принят")
         self.assertEqual(len(self.runs), 1)
         self.assertFalse((self.desk.home / "inflight.json").exists())
+
+    def test_chat_closed_during_identity_check(self):
+        self.cloud.submit("desk-0003", SOURCE, dict(SPEC, mode="manual"))
+        self.desk.poll()
+        chat = Mock()
+        chat.poll.return_value = 0
+        s.deliver(self.desk, self.root, CHAT, chat)
+        self.assertFalse(self.runs)
+        self.assertFalse((self.desk.home / "inflight.json").exists())
+        self.step()
+        self.assertEqual(len(self.runs), 1)
 
     def test_only_signed_desk_manual_and_never_argv_payload(self):
         spec = dict(SPEC, mode="manual", task='PRIVATE_COMMAND & $(other.exe)')

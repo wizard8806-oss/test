@@ -1,10 +1,13 @@
 """Forward signed desk jobs to a single, locally selected Codex CLI conversation."""
 import argparse
+from contextlib import redirect_stdout
+import io
 import json
 import os
 from pathlib import Path
 import queue
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -196,7 +199,7 @@ def finish(client, project, tid, path):
     return True
 
 
-def deliver(client, project, tid):
+def deliver(client, project, tid, chat=None):
     r.check(client.worker and THREAD.fullmatch(tid), "Нужен локальный диалог Codex")
     marker = client.home / "inflight.json"
     if marker.exists() and not finish(client, project, tid, marker):
@@ -221,6 +224,8 @@ def deliver(client, project, tid):
     # Only materialize the exact signed object; never trust the old JSON copy.
     r.atomic(client.home / (jid + ".json"), r.raw(job))
     r.check(job["issued"] - 300 <= time.time() <= job["expires"], "Проверьте время задания")
+    if chat is not None and chat.poll() is not None:
+        return  # The interactive CLI exited while the binding was being checked.
     # Write before queue: even a crash or an ambiguous CLI failure cannot repeat a turn.
     state = {"id": jid, "thread": tid, "status": "uncertain", "input": r.digest(message.encode())}
     r.atomic(marker, r.raw(state))
@@ -230,20 +235,55 @@ def deliver(client, project, tid):
     print(jid, "в очереди выбранного чата. Ожидаю итоговый ответ.", flush=True)
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("connect", "resume"))
-    action = parser.parse_args().action
-    r.check(os.name == "nt", "Используйте на офисном компьютере Windows")
-    home = Path(os.environ["LOCALAPPDATA"]) / "OshskyRelay-v1"
-    project = (Path.home() / "CodexProjects/pump-station").resolve()
-    r.check((project / ".git").exists(), "Не найден проект pump-station")
-    r.check(all((home / name).is_file() for name in ("office.crt", "identity.key", "seen.json")),
-            "Нет исходной привязки офиса. Нужен тот же профиль Windows, где работал Station.cmd.")
+def poll_once(client, project, tid, chat=None):
+    try:
+        client.poll()
+        if chat is None or chat.poll() is None:
+            deliver(client, project, tid, chat)
+    except (r.Error, OSError, ValueError, KeyError, TypeError) as exc:
+        print(str(exc) if isinstance(exc, r.Error) else "Проверьте формат данных и привязку.",
+              flush=True)
+        if (client.home / "inflight.json").is_file():
+            print("Проверьте выбранный чат. Повторной постановки не будет.", flush=True)
+
+
+def one_window(client, project, tid):
+    """The interactive CLI owns the console. No separate service or listener process."""
+    status = client.home / "status.txt"
+    print("Открываю сохранённый чат. Приём заданий действует до выхода из Codex.", flush=True)
+    last = "Запуск Codex…"
+    r.atomic(status, last.encode("utf-8-sig"))
+    with subprocess.Popen(r.cli() + ["resume", "-C", str(project), tid], cwd=project) as chat:
+        # Console Ctrl+C belongs to the foreground TUI, not the polling loop.
+        previous = signal.signal(signal.SIGINT, lambda *_: None)
+        try:
+            delay = 3
+            while True:
+                try:
+                    code = chat.wait(timeout=delay)
+                    break
+                except subprocess.TimeoutExpired:
+                    delay = 30
+                with redirect_stdout(io.StringIO()) as events:
+                    poll_once(client, project, tid, chat)
+                note = events.getvalue().strip() or "Связь с GitHub проверена."
+                last = time.strftime("%d.%m.%Y %H:%M:%S\n") + note
+                try:
+                    r.atomic(status, last.encode("utf-8-sig"))
+                except OSError:
+                    pass  # A status file open in another app must not stop the chat.
+        finally:
+            signal.signal(signal.SIGINT, previous)
+    r.atomic(status, f"{last}\nПриём остановлен. Код выхода Codex {code}".encode("utf-8-sig"))
+    r.check(code == 0, "Codex завершился с ошибкой. Приём остановлен.")
+
+
+def launch(action, home, project):
     desk = home / "desk"
     desk.mkdir(exist_ok=True)
-    if action == "resume":
+    if action in ("resume", "work"):
         r.check((desk / "binding.json").is_file(), "Сначала откройте Session.cmd")
+    if action == "resume":
         subprocess.run(r.cli() + ["resume", "-C", str(project), pick(desk, project)], cwd=project, check=True)
         return
     with r.single_instance(desk):
@@ -251,19 +291,27 @@ def main():
         r.check(all(arg in help_text for arg in (b"--thread", b"--message")),
                 "В установленной версии Codex нет нужного режима queue")
         session = pick(desk, project)
+        client = r.Relay(desk, True, None, paired_home=home)
+        if action == "work":
+            return one_window(client, project, session)
         print("Привязка pump-station", session[-8:], "Остановка приёма по Ctrl+C.", flush=True)
         print("Держите выбранный чат открытым. Закрытый чат можно открыть через Resume.cmd.", flush=True)
-        client = r.Relay(desk, True, None, paired_home=home)
         while True:
-            try:
-                client.poll()
-                deliver(client, project, session)
-            except (r.Error, OSError, ValueError, KeyError, TypeError) as exc:
-                print(str(exc) if isinstance(exc, r.Error) else "Проверьте формат данных и привязку.",
-                      flush=True)
-                if (desk / "inflight.json").is_file():
-                    print("Проверьте выбранный чат. Повторной постановки не будет.", flush=True)
+            poll_once(client, project, session)
             time.sleep(30)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=("connect", "resume", "work"))
+    action = parser.parse_args().action
+    r.check(os.name == "nt", "Используйте на офисном компьютере Windows")
+    home = Path(os.environ["LOCALAPPDATA"]) / "OshskyRelay-v1"
+    project = (Path.home() / "CodexProjects/pump-station").resolve()
+    r.check((project / ".git").exists(), "Не найден проект pump-station")
+    r.check(all((home / name).is_file() for name in ("office.crt", "identity.key", "seen.json")),
+            "Нет исходной привязки офиса. Нужен тот же профиль Windows, где работал Station.cmd.")
+    launch(action, home, project)
 
 
 if __name__ == "__main__":

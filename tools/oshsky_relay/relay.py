@@ -550,7 +550,7 @@ class Relay:
             return
         if job["mode"] == "manual":
             if DESK.fullmatch(jid):
-                print(jid, "для выбранного чата Session.cmd", flush=True)
+                print(jid, "для выбранного чата pump-station", flush=True)
             else:
                 print("Требуется решение владельца. Задание сохранено в", path, flush=True)
             return
