@@ -155,6 +155,33 @@ assert not sys.stdin.readline()
             self.assertEqual(s.extract([stopped], message, marker), (None, "turn_interrupted"))
         self.assertIsNone(s.extract([turn(message, text, "interrupted")], message, marker))
 
+    def test_terminal_marker_after_last_sentence(self):
+        marker = "[desk-0042/abcdef123456]"
+        message = "job " + marker
+        for newline in ("\n", "\r\n"):
+            for lines in (["Проверка завершена."], ["Готово.", "", "Порт закрыт."]):
+                text = newline.join([marker, "", *lines])
+                expected = ("\n".join(lines), None)
+                for suffix in (newline + "[/desk]", " [/desk]"):
+                    answer = turn(message, text + suffix + newline)
+                    self.assertEqual(s.extract([answer], message, marker), expected)
+
+    def test_joined_suffix_never_uses_partial_or_unmatched_text(self):
+        marker = "[desk-0042/abcdef123456]"
+        message = "job " + marker
+        valid = marker + "\nГотово. [/desk]"
+        for text in (valid + " снаружи", valid + "\nснаружи", "снаружи\n" + valid,
+                     valid.replace("0042", "0041"), valid.replace("\n", " "),
+                     valid.replace(" [/desk]", "[/desk]"), valid + " [/desk]",
+                     marker + "\n [/desk]", marker + "\n" + valid,
+                     valid.replace("Готово.", "https://example.com"),
+                     valid.replace("Готово.", "password=sample")):
+            value, error = s.extract([turn(message, text)], message, marker)
+            self.assertIsNone(value)
+            self.assertIsNotNone(error)
+        self.assertIsNone(s.extract([turn("other", valid)], message, marker))
+        self.assertIsNone(s.extract([turn(message, valid, "inProgress")], message, marker))
+
 
 class OneWindow(unittest.TestCase):
     def setUp(self):

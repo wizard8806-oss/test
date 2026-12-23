@@ -196,9 +196,17 @@ def extract(turns, message, marker):
         if last.get("type") != "agentMessage" or last.get("phase") not in (None, "final_answer"):
             return None, "no_final_answer"
         lines = last["text"].strip().splitlines()
-        if len(lines) < 3 or lines[0].strip() != marker or lines[-1].strip() != "[/desk]":
+        if len(lines) < 2 or lines[0].strip() != marker:
             return None, "no_report_markers"
-        note = "\n".join(lines[1:-1]).strip()
+        # Some clients join the closing line to the last sentence. Only
+        # accept the literal delimiter at the very end of the final answer.
+        if len(lines) >= 3 and lines[-1].strip() == "[/desk]":
+            lines.pop()
+        elif lines[-1].endswith(" [/desk]"):
+            lines[-1] = lines[-1].removesuffix(" [/desk]")
+        else:
+            return None, "no_report_markers"
+        note = "\n".join(lines[1:]).strip()
         if (not r.text_field(note, 24000) or "[/desk]" in note or marker in note
                 or re.search(r"(?i)https?://|\b\d{1,3}(?:\.\d{1,3}){3}\b|[a-z]:\\|\d{15}|"
                              r"private key|bearer\s+[\w.-]+|(?:token|пароль|password)\s*[:=]", note)):
