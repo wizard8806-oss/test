@@ -6,19 +6,101 @@ the final passive interlock check and its existing guarded, bounded responder.
 import csv
 from datetime import datetime, timezone
 import re
+import struct
+import sys
 from time import monotonic
+
+WAIT_MS = 120_000
+_CANCEL = 2  # IDCANCEL also handles Esc.
+_START = 101
 
 
 class Cancelled(RuntimeError):
     """Nothing was started. Do not retry automatically."""
 
 
+def _dialog_template():
+    """Standard Unicode DLGTEMPLATE, with Cancel as the only default button."""
+    def wide(value):
+        return (value + "\0").encode("utf-16le")
+
+    # Static text, default Cancel and a separate non-default push button.
+    items = [
+        (0x82, 0, 0xffff, 12, 10, 264, 48,
+         "Откройте «Станцию». Смотрите четыре пары Гц и А.\r\n"
+         "Только стенд в СТОП, без реального ПЧ и нагрузки.\r\n"
+         "Через 2 минуты окно закроется без запуска."),
+        (0x80, 0x10001, _CANCEL, 12, 61, 80, 20, "Отмена"),
+        (0x80, 0, _START, 170, 61, 106, 20, "Старт экрана"),
+    ]
+    # Centered, caption and system menu, modal frame, font, topmost.
+    data = struct.pack("<IIHhhhhHH", 0x80C808C0, 8, len(items), 0, 0, 288, 92, 0, 0)
+    data += wide("Ошский · Проверка дисплея") + struct.pack("<H", 10) + wide("Segoe UI")
+    for cls, flags, ident, x, y, w, h, title in items:
+        data += bytes(-len(data) % 4)  # Each DLGITEMTEMPLATE begins on a DWORD.
+        data += struct.pack("<IIhhhhHHH", 0x50000000 | flags, 0, x, y, w, h, ident, 0xffff, cls)
+        data += wide(title) + b"\0\0"
+    return data
+
+
+def _windows_prompt():
+    """Modal Windows UI, including for installations without Tcl/Tk."""
+    import ctypes as c
+    from ctypes.wintypes import HWND, UINT, LPARAM, WPARAM
+
+    u = c.WinDLL("user32")
+    proc = c.WINFUNCTYPE(c.c_ssize_t, HWND, UINT, WPARAM, LPARAM)
+    dialog = u.DialogBoxIndirectParamW
+    dialog.argtypes = (c.c_void_p, c.c_void_p, HWND, proc, LPARAM)
+    dialog.restype = c.c_ssize_t
+    u.SetTimer.argtypes = (HWND, c.c_size_t, UINT, c.c_void_p)
+    u.SetTimer.restype = c.c_size_t
+    u.GetDlgItem.argtypes = (HWND, c.c_int)
+    u.GetDlgItem.restype = HWND
+    u.GetKeyState.restype = c.c_short
+    u.EndDialog.argtypes = (HWND, c.c_ssize_t)
+    clicked = deadline = None
+
+    @proc
+    def handle(hwnd, message, command, sender):
+        nonlocal clicked, deadline
+        try:
+            if message == 0x110:  # WM_INITDIALOG
+                deadline = monotonic() + WAIT_MS / 1000
+                if u.SetTimer(hwnd, 1, WAIT_MS, None):
+                    return 1
+            elif message == 0x111:  # WM_COMMAND, BN_CLICKED has high word zero
+                if (command == _START and sender and sender == u.GetDlgItem(hwnd, _START)
+                        and u.GetKeyState(13) >= 0 and u.GetKeyState(32) >= 0):
+                    now = monotonic()
+                    if deadline is not None and now < deadline:
+                        clicked = now
+                        return u.EndDialog(hwnd, _START)
+                if command not in (1, _CANCEL, _START):
+                    return 0
+            elif message not in (0x10, 0x113):  # WM_CLOSE, WM_TIMER
+                return 0
+        except Exception:
+            # Never propagate a Python exception across the native callback.
+            clicked = None
+        return u.EndDialog(hwnd, _CANCEL)
+
+    data = c.create_string_buffer(_dialog_template())
+    result = dialog(None, data, None, handle, 0)
+    if result != _START or clicked is None:
+        raise Cancelled("Окно недоступно, закрыто или время ожидания вышло.")
+    return clicked
+
+
 def _prompt():
+    if sys.platform == "win32":
+        return _windows_prompt()
+
     import tkinter as tk
 
     root = tk.Tk()
     clicked = None
-    deadline = monotonic() + 120
+    deadline = monotonic() + WAIT_MS / 1000
 
     def start():
         nonlocal clicked
@@ -44,7 +126,7 @@ def _prompt():
         cancel.focus_set()
         tk.Button(root, text="Старт экрана", command=start, bg="#006b64", fg="white",
                   font=("Arial", 11, "bold"), width=18, pady=5, takefocus=False).pack(side="right")
-        root.after(120000, root.quit)
+        root.after(WAIT_MS, root.quit)
         root.mainloop()
     finally:
         root.destroy()

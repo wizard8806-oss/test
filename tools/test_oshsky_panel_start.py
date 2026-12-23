@@ -1,5 +1,6 @@
 """Dry runs with in-memory callbacks only, no adapter or controller."""
 import csv
+import ctypes
 import io
 import unittest
 from unittest.mock import Mock, patch
@@ -7,6 +8,51 @@ from unittest.mock import Mock, patch
 import oshsky_panel_start as panel
 import oshsky_drive_sim as sim
 from test_oshsky_drive_sim import Port, request
+
+
+class TestWindowsDialog(unittest.TestCase):
+    def setUp(self):
+        self.user = Mock()
+        self.user.SetTimer.return_value = 1
+        self.user.GetDlgItem.return_value = 42
+        self.user.GetKeyState.return_value = 0
+        self.user.EndDialog.side_effect = lambda hwnd, result: result
+        self.enterContext(patch.object(ctypes, "WinDLL", return_value=self.user, create=True))
+        self.enterContext(patch.object(ctypes, "WINFUNCTYPE", return_value=lambda f: f, create=True))
+        self.enterContext(patch.object(panel.sys, "platform", "win32"))
+
+    def dispatch(self, message, command, sender, elapsed=1):
+        def dialog(instance, data, owner, handler, arg):
+            if handler(7, 0x110, 0, 0) != 1:
+                return 2
+            return handler(7, message, command, sender)
+
+        self.user.DialogBoxIndirectParamW.side_effect = dialog
+        with patch.object(panel, "monotonic", side_effect=[0, elapsed]):
+            return panel._prompt()
+
+    def test_only_the_start_button_in_time(self):
+        self.assertEqual(self.dispatch(0x111, 101, 42), 1)
+        self.user.SetTimer.assert_called_once_with(7, 1, 120000, None)
+        for event in [(0x10, 0, 0), (0x113, 1, 0), (0x111, 2, 0), (0x111, 1, 0),
+                      (0x111, 101, 0), (0x111, 101, 43), (0x111, 101, 42, 120)]:
+            with self.subTest(event=event), self.assertRaises(panel.Cancelled):
+                self.dispatch(*event)
+
+    def test_held_keys_timer_failure_and_absent_window(self):
+        for key in (13, 32):
+            self.user.GetKeyState.side_effect = lambda vk: -1 if vk == key else 0
+            with self.subTest(key=key), self.assertRaises(panel.Cancelled):
+                self.dispatch(0x111, 101, 42)
+        self.user.GetKeyState.side_effect = None
+        self.user.SetTimer.return_value = 0
+        with self.assertRaises(panel.Cancelled):
+            self.dispatch(0x111, 101, 42)
+        self.user.DialogBoxIndirectParamW.side_effect = None
+        for result in (-1, 0, 101):
+            self.user.DialogBoxIndirectParamW.return_value = result
+            with self.subTest(result=result), self.assertRaises(panel.Cancelled):
+                panel._prompt()
 
 
 class TestStart(unittest.TestCase):
