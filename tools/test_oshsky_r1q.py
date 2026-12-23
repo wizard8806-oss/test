@@ -64,15 +64,23 @@ class PollCPU(TableCPU):
         return [tuple(self.get(r(3652 + 7*i + j)) for j in range(7))
                 for i in range(header & 255)]
 
-    def tick(self, tick, slot=None, failed=False, captured=None):
+    def tick(self, tick, slot=None, failed=False, captured=None, received=None):
         # One 100 ms timer tick. Inject only a response, never run the bus worker.
+        if received is not None:
+            assert slot is not None and not failed
         self.bits["M", 602] = slot is not None
         self.bits["M", 601] = failed
         if slot is not None:
             rows = self.active() if captured is None else captured
             drive = rows[slot][0]
             self.regs["D", 301] = drive*256 + 3
-            if slot < 4 and not failed:
+            if received is not None:
+                count, kind, start = rows[slot][2:5]
+                assert count == len(received)
+                bank = {12: "R", 13: "D"}[kind]
+                for j, word in enumerate(received):
+                    self.regs[bank, start+j] = word
+            elif slot < 4 and not failed:
                 self.regs["R", 2803 + 8*slot] = 293 if drive == 3 else 0
                 self.regs["R", 2806 + 8*slot] = 143 if drive == 3 else 0
             self.regs["D", 300] = slot + (0x0a00 if failed else 0)
