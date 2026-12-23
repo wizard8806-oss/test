@@ -179,7 +179,7 @@ class Bench(unittest.TestCase):
             self.assertEqual(list(csv.DictReader(io.StringIO(log.getvalue())))[0]["status"], reason)
 
 
-def replay(raw):
+def replay(raw, *, ticks=(4, 4, 3), fault=None):
     from test_oshsky_r1q import PollCPU
     from validate_oshsky_r1q_panel import REGISTERS
 
@@ -197,19 +197,49 @@ def replay(raw):
         key = (row[0], row[6]-1, row[2])
         seen.add(key)
         words = read(*key)
-        delay = (4, 4, 3)[slot % 3]
+        delay = ticks[slot % len(ticks)]
         for age in range(delay):
-            if age == delay-1:
-                cpu.tick(len(rows), slot, received=words)
+            t = len(rows)
+            event = fault if 300 <= t < 420 else None
+            if age != delay - 1 or event == "silence":
+                cpu.tick(t)
+            elif event == "all-errors" or (event == "drive-3" and key == (3, 0x1000, 7)):
+                cpu.tick(t, slot, failed=True)
             else:
-                cpu.tick(len(rows))
+                cpu.tick(t, slot, received=words)
             rows.append([cpu.get(reg) for reg in REGISTERS])
+            if event == "heartbeat":
+                rows[-1][8] = rows[299][8]  # Freeze only R2508 as seen by the HMI.
         slot = (slot + 1) % len(cpu.active())
     assert not cpu.transmissions and seen == keys
     assert all(row[:8] == [0]*8 and set(row[10:14]) <= {0, 1} for row in rows)
     assert all(cpu.regs["D", n] == 350 for n in [212, 216, 217, 218])
     assert all(n > 0 for n in rows[-1][-4:])
     return rows[:650], lengths
+
+
+def check_standstill_display(program, raw):
+    """Valid zeros, then a 12 s interruption and recovery. No physical I/O."""
+    from validate_oshsky_r1q_panel import displayed
+
+    # Hypothetical 2.7 s sweep. Keep scheduling slots during a loss to
+    # distinguish a failed completion from the absence of any completion.
+    ticks = (3, 3, 2, 3, 2, 3, 3, 3, 2, 3)
+    for fault, expected in ((None, 15), ("drive-3", 0b1011), ("heartbeat", 0),
+                            ("all-errors", 0), ("silence", 0)):
+        rows, lengths = replay(raw, ticks=ticks, fault=fault)
+        assert lengths == {10}
+        for step, lag in ((1, 0), (5, 2), (10, 5)):
+            for phase in range(step):
+                events = displayed(program, rows, step, lag, phase=phase)
+                for t, mask, *_ in events:
+                    if t < 300 or t >= 500 or fault is None:
+                        assert mask == 15, (fault, step, phase, t, mask)
+                    elif 360 <= t < 420:
+                        assert mask == expected, (fault, step, phase, t, mask)
+                    elif fault in ("drive-3", "heartbeat"):
+                        assert mask in (15, expected), (fault, step, phase, t, mask)
+    print("PASS r1q/r1l standstill, individual loss, heartbeat, failures, silence and recovery")
 
 
 def compare(base, candidate, skm):
@@ -226,12 +256,14 @@ def compare(base, candidate, skm):
         (path / "panel.c").write_text(macro + DRIVER, encoding="utf-8")
         subprocess.run(["gcc", "-std=c11", "-O1", "panel.c", "-o", "panel"], cwd=path, check=True)
         for name, file, digest in (("r1m", base, PDW), ("r1q", candidate, CANDIDATE)):
-            rows, lengths = replay(checked(file, digest))
+            raw = checked(file, digest)
+            rows, lengths = replay(raw)
             gaps, missing, _ = panel(path / "panel", rows)
             print(name, "lengths", sorted(lengths), "drive 3 gaps (ticks)", gaps,
                   "hidden per channel (ticks)", missing)
             if name == "r1q":
                 assert lengths == {10} and missing == [0]*4
+                check_standstill_display(path / "panel", raw)
             else:
                 assert lengths == {10, 18} and gaps == [16]*6 and all(missing)
 
