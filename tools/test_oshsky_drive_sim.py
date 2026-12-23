@@ -32,12 +32,22 @@ def read(unit, address, count):
 class Port:
     def __init__(self, *frames, waiting=0):
         self.frames = iter(frames)
-        self.in_waiting = waiting
+        self.waiting = waiting
+        self.buffer = b""
         self.sent = []
 
+    @property
+    def in_waiting(self):
+        return self.waiting + len(self.buffer)
+
     def read(self, size):
-        assert size == 8
-        return next(self.frames)
+        if size == 1:
+            assert not self.buffer
+            self.buffer = next(self.frames)
+        else:
+            assert size == 7
+        data, self.buffer = self.buffer[:size], self.buffer[size:]
+        return data
 
     def write(self, data):
         self.sent.append(data)
@@ -66,7 +76,7 @@ class Bench(unittest.TestCase):
                     "--format", "8E1", "--log", str(log)]
             device = module.return_value.Serial.return_value
             port = device.__enter__.return_value
-            port.read.return_value = b"bad"
+            port.read.side_effect = [b"b", b"ad"]
             with self.assertRaises(sim.UnexpectedFrame):
                 sim.main(args)
             device.__exit__.assert_called_once()
@@ -87,6 +97,8 @@ class Bench(unittest.TestCase):
 
     def test_no_reply_to_writes_broadcast_malformed_or_unlisted_requests(self):
         valid = request()
+        with self.assertRaisesRegex(sim.UnexpectedFrame, "length 0/8"):
+            sim.answer(b"")
         for frame in [request(fn=i) for i in range(256) if i != 3] + [
                 request(0), request(5), request(255), request(1, 0x1001),
                 request(1, count=6), request(3, 0x1008, 1), request(2, 0xf001, 1),
@@ -107,7 +119,7 @@ class Bench(unittest.TestCase):
         port = Port(request(1), request(2), request(1))
         log = io.StringIO()
         with patch.object(sim.time, "monotonic",
-                          side_effect=[0, 0, .01, .02, .8, 1, 1.1, 3, 3.51, 3.6, 4]):
+                          side_effect=[0, 0, .003, .01, .02, .8, .993, 1, 1.1, 3, 3.503, 3.51, 3.6, 4]):
             self.assertEqual(sim.listen(port, log, 4, 0), [2, 1, 0, 0])
         self.assertEqual([row["snapshot_interval_ms"] for row in csv.DictReader(
             io.StringIO(log.getvalue()))], ["", "", "3500"])
@@ -115,9 +127,56 @@ class Bench(unittest.TestCase):
 
     def test_no_late_reply(self):
         port = Port(request())
-        with patch.object(sim.time, "monotonic", side_effect=[0, 0, .99, 1]):
+        with patch.object(sim.time, "monotonic", side_effect=[0, 0, .983, .99, 1]):
             self.assertEqual(sim.listen(port, io.StringIO(), 1, 0), [0]*4)
         self.assertEqual(port.sent, [])
+
+    def test_frame_crossing_an_idle_read_deadline(self):
+        # At 9600 8N1 the last seven bytes take about 7.3 ms. An 8-byte
+        # read started while idle could expire at any of the seven splits.
+        for timeout in (.030, .200):
+            for split in range(1, 8):
+                with self.subTest(timeout=timeout, split=split):
+                    self.check_split(timeout, split)
+
+    def check_split(self, timeout, split):
+        frame = request(3)
+        first = timeout - (split - 0.5)*10/9600
+        due = [first + i*10/9600 for i in range(8)]
+        clock = [0.000]
+        data = bytearray(frame)
+        port = Port()
+
+        def timed_read(size):
+            end = clock[0] + timeout
+            result = bytearray()
+            while due and due[0] <= end and len(result) < size:
+                clock[0] = due.pop(0)
+                result.append(data.pop(0))
+            if len(result) < size:
+                clock[0] = end
+            return bytes(result)
+
+        port.read = timed_read
+        self.assertEqual(sum(t <= timeout for t in due), split)
+        with patch.object(sim.time, "monotonic", side_effect=lambda: clock[0]):
+            self.assertEqual(sim.listen(port, io.StringIO(), 0.35, 0), [0, 0, 1, 0])
+        self.assertEqual(port.sent, [sim.answer(frame)])
+
+    def test_short_corrupt_and_late_frames_stop_with_distinct_reasons(self):
+        frame = request()
+        for data, elapsed, reason in [
+                (frame[:4], .030, "request length 4/8"),
+                (frame[:-1]+bytes([frame[-1] ^ 1]), .008, "request CRC mismatch"),
+                (frame, .045, "request assembly timeout")]:
+            port = Port(data, frame)
+            log = io.StringIO()
+            with patch.object(sim.time, "monotonic", side_effect=[0, 0, 0, elapsed]):
+                with self.assertRaisesRegex(sim.UnexpectedFrame, reason):
+                    sim.listen(port, log, 1, 0)
+            self.assertEqual(port.sent, [])
+            self.assertEqual(next(port.frames), frame)
+            self.assertEqual(list(csv.DictReader(io.StringIO(log.getvalue())))[0]["status"], reason)
 
 
 def replay(raw):

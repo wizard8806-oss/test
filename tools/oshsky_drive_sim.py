@@ -43,8 +43,10 @@ def with_crc(payload):
 
 
 def answer(frame):
-    if len(frame) != 8 or with_crc(frame[:6]) != frame:
-        raise UnexpectedFrame("length or CRC")
+    if len(frame) != 8:
+        raise UnexpectedFrame(f"request length {len(frame)}/8")
+    if with_crc(frame[:6]) != frame:
+        raise UnexpectedFrame("request CRC mismatch")
     unit, fn, address, count = struct.unpack(">BBHH", frame[:6])
     if fn != 3 or (unit, address, count) not in BLOCKS:
         raise UnexpectedFrame("outside the r1m/r1q read table")
@@ -69,7 +71,7 @@ def self_test():
         raise RuntimeError("Unexpected frame accepted")
 
 
-def listen(port, log, seconds, quiet_s):
+def listen(port, log, seconds, quiet_s, *, frame_timeout_s=0.030):
     """Use one unshared port. Abort on unknown, partial or overlapping traffic."""
     writer = csv.writer(log)
     writer.writerow(("utc", "elapsed_ms", "unit", "address_hex", "count", "status",
@@ -79,13 +81,19 @@ def listen(port, log, seconds, quiet_s):
     last = {}
     counts = Counter()
     while time.monotonic() - start < seconds:
-        frame = port.read(8)
-        if not frame:
+        # A pySerial timeout applies to the entire read. Start the budget for
+        # the seven remaining bytes only once the first byte has arrived.
+        first = port.read(1)
+        if not first:
             continue
+        first_seen = time.monotonic()
+        frame = first + port.read(7)
         now = time.monotonic()
         stamp = (datetime.now(timezone.utc).isoformat(), round((now-start)*1000))
         try:
             response = answer(frame)
+            if now - first_seen > frame_timeout_s:
+                raise UnexpectedFrame("request assembly timeout")
             time.sleep(quiet_s)
             if port.in_waiting:
                 raise UnexpectedFrame("traffic before response")
@@ -144,11 +152,13 @@ def main(argv=None):
     stop = int(args.format[2])
     char_bits = 1 + 8 + (parity != "N") + stop
     quiet = max(0.00175, 3.5*char_bits/args.baud)
+    # Leave room for USB delivery, with a finite wait even at low baud rates.
+    frame_timeout = max(0.030, 7*char_bits/args.baud + 0.020)
     print("ISOLATED BENCH ONLY. Four simulated drives. Ctrl+C to close.")
     with args.log.open("x", newline="", encoding="utf-8") as log:
         with serial.Serial(args.port, args.baud, bytesize=8, parity=parity, stopbits=stop,
-                           timeout=0.2, write_timeout=0.2) as port:
-            counts = listen(port, log, args.seconds, quiet)
+                           timeout=frame_timeout, write_timeout=0.2) as port:
+            counts = listen(port, log, args.seconds, quiet, frame_timeout_s=frame_timeout)
     print("Snapshot replies sent to the bench PLC, units 1-4:", counts)
     if not all(counts):
         raise SystemExit("Missing one or more units")
