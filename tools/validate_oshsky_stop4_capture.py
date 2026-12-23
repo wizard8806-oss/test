@@ -1,4 +1,4 @@
-"""Bounded tests of the first-event recorder on r3f or the saved r1m.
+"""Bounded tests of the first-event recorder on saved Oshsky programs.
 
 FUN150 completion/error, acknowledgement and timer expiry are injected at their
 native output boundary. This does not emulate an RTU bus or a physical drive.
@@ -65,13 +65,18 @@ def verify(source, saved, samples=None):
     return stats, run_cases(step, original, (7, 14, 15, 17), samples)
 
 
+class TableCPU(AddressDecoder):
+    def reg(self, operand):
+        if 0x2800 <= operand <= 0x2900 and operand % 2 == 0:
+            return 'R', 5000 + (operand - 0x2800) // 2
+        return super().reg(operand)
+
+    def mbus(self, *args):
+        raise AssertionError("Schedule replay must not invoke FUN150")
+
+
 def check_schedule(codes, source, ordered):
     """Exercise 65.CNF001…038 with isolated table memory, without FUN150."""
-    class TableCPU(AddressDecoder):
-        def reg(self, operand):
-            if 0x2800 <= operand <= 0x2900 and operand % 2 == 0:
-                return 'R', 5000 + (operand - 0x2800) // 2
-            return super().reg(operand)
 
     def check_active(cpu, expected):
         assert cpu.regs['R', 3650] == 0xa550
@@ -145,6 +150,11 @@ def verify_r1m(path, samples=None):
     assert slots == [3, 7, 13, 17]
     # In ten-row mode each of the two auxiliary P4 reads also uses slot 9.
     slots.append(9)
+    return replay_recorders(actual, slots, samples)
+
+
+def replay_recorders(actual, slots, samples=None):
+    """Exercise the retained recorder using only reachable drive 4 slots."""
     before, after, pending = {}, {}, []
     previous = None
     for key, body in actual.items():

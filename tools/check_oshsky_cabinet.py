@@ -14,6 +14,7 @@ from audit_oshsky_r1m import PDW, SKM, checked
 from build_manual_no_sensor_pdw import frame, u16
 from build_oshsky_stop4_capture import SOURCE as R3
 from prepare_oshsky_r1n import data_image
+from prepare_oshsky_r1q import CANDIDATE as R1Q_OFFLINE
 from review_fatek_map32 import BASELINES
 
 # Measured from SHA-pinned engineering files. The November native r3 is on
@@ -22,9 +23,12 @@ PROGRAMS = {
     "04": "c83284f9bdd1f4b4a2ba21e98641814ebb46e8284f2239643f57d85012b62ea3",
     "05": "b2b3e4339a9161de534e4065b21483d41d4f3274c62961358440ff5d2dc66ab1",
     "r1m": "07deb769e8223f4545b2e3279cb9b32c6ec6c7cf36243f47ea4e078110fec7d2",
+    "r1q-offline": "91da96b78654cc2f2fe944db3dffd660a4d1ddd43ca7cf6a50d7570e9ee14f5d",
 }
 COMMON_DATA = "62e370fc4b08968f6c370bee8c6d098a6d6a5d88d4652baf29e2c5203aba5e9b"
 PLC_FILES = {sha: item[0] for sha, item in BASELINES.items()} | {R3: "r3", PDW: "r1m"}
+# pack_oshsky_field builds the 17 December kit from PLC_FILES. Keep it reproducible.
+KNOWN_PROJECTS = PLC_FILES | {R1Q_OFFLINE: "r1q-offline"}
 PANEL_FILES = {
     "13cc9f7d1c5fa59d25c0eb871a2deb3e6f1ef6ca5079be2f5828df5f9e8f5867": "4_37",
     "dffd9a6af3122827a615cb75cb148d03a8f98dedba00cdcd8378389b66e59b2f": "oshsky-original",
@@ -58,7 +62,7 @@ def inspect_plc(raw, r3_reference=None):
         references["r3"] = signature
     return {
         "sha256": whole,
-        "exact_file": PLC_FILES.get(whole),
+        "exact_file": KNOWN_PROJECTS.get(whole),
         "compared": list(references),
         "program_only": [k for k, v in references.items() if v[0] == signature[0]],
         "both_blocks": [k for k, v in references.items() if v == signature],
