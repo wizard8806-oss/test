@@ -6,6 +6,7 @@ No connected equipment, serial driver or network is required.
 import csv
 from contextlib import redirect_stderr
 import io
+from itertools import groupby
 from pathlib import Path
 import struct
 import subprocess
@@ -179,7 +180,7 @@ class Bench(unittest.TestCase):
             self.assertEqual(list(csv.DictReader(io.StringIO(log.getvalue())))[0]["status"], reason)
 
 
-def replay(raw, *, ticks=(4, 4, 3), fault=None):
+def replay(raw, *, ticks=(4, 4, 3), fault=None, moving=0, busy_ticks=None):
     from test_oshsky_r1q import PollCPU
     from validate_oshsky_r1q_panel import REGISTERS
 
@@ -197,7 +198,8 @@ def replay(raw, *, ticks=(4, 4, 3), fault=None):
         key = (row[0], row[6]-1, row[2])
         seen.add(key)
         words = read(*key)
-        delay = ticks[slot % len(ticks)]
+        delays = busy_ticks if busy_ticks and 150 <= len(rows) < 500 else ticks
+        delay = delays[slot % len(delays)]
         for age in range(delay):
             t = len(rows)
             event = fault if 300 <= t < 420 else None
@@ -206,13 +208,26 @@ def replay(raw, *, ticks=(4, 4, 3), fault=None):
             elif event == "all-errors" or (event == "drive-3" and key == (3, 0x1000, 7)):
                 cpu.tick(t, slot, failed=True)
             else:
-                cpu.tick(t, slot, received=words)
+                # Change only the in-memory input to the PLC model. The
+                # physical bench responder must always report standstill.
+                sample = words
+                if 150 <= t < 500 and key[1:] == (0x1000, 7) and moving & (1 << (key[0]-1)):
+                    sample = (1, 0, 500, 350, 0, 0, 143)
+                cpu.tick(t, slot, received=sample)
             rows.append([cpu.get(reg) for reg in REGISTERS])
             if event == "heartbeat":
                 rows[-1][8] = rows[299][8]  # Freeze only R2508 as seen by the HMI.
         slot = (slot + 1) % len(cpu.active())
     assert not cpu.transmissions and seen == keys
-    assert all(row[:8] == [0]*8 and set(row[10:14]) <= {0, 1} for row in rows)
+    assert all(set(row[10:14]) <= {0, 1, 2} for row in rows)
+    for i in range(4):
+        measured = {(row[i], row[4+i], row[10+i]) for row in rows if row[10+i]}
+        expected = {(0, 0, 1)}
+        if moving & (1 << i):
+            expected.add((350, 143, 2))
+        assert measured == expected
+    if not moving:
+        assert all(row[:8] == [0]*8 for row in rows)
     assert all(cpu.regs["D", n] == 350 for n in [212, 216, 217, 218])
     assert all(n > 0 for n in rows[-1][-4:])
     return rows[:650], lengths
@@ -229,12 +244,13 @@ def check_display_expiry(program, raw):
     from validate_oshsky_r1q_panel import panel
 
     for period in (27, 37, 49, 50, 51, 60):
-        rows, lengths = replay(raw, ticks=cycle_delays(period))
-        assert lengths == {10}
-        gaps, hidden, _ = panel(program, rows)
         expected = {51: [1]*12, 60: [10]*10}.get(period, [])
-        assert gaps == expected and hidden == [sum(expected)]*4, (period, gaps, hidden)
-    print("PASS r1q/r1l six periods, 100 ms panel refresh, including 49, 50 and 51 ticks")
+        for moving in (0, 2):
+            rows, lengths = replay(raw, ticks=cycle_delays(period), moving=moving)
+            assert lengths == {10}
+            gaps, hidden, _ = panel(program, rows)
+            assert gaps == expected and hidden == [sum(expected)]*4, (period, moving, gaps, hidden)
+    print("PASS r1q/r1l six periods at rest and with drive 2 moving, including 49, 50 and 51 ticks")
 
 
 def check_standstill_display(program, raw):
@@ -261,6 +277,94 @@ def check_standstill_display(program, raw):
     print("PASS r1q/r1l standstill, individual loss, heartbeat, failures, silence and recovery")
 
 
+def check_poll_enable(raw):
+    """Evaluate the saved EN predicate alone, without executing FUN150."""
+    from audit_oshsky_r1m import indexed
+    from build_cascade_r10 import bit, w
+    from prepare_oshsky_r1q import POLL
+    from validate_oshsky_stop4_capture import TableCPU
+    from validate_three_pump_pdw_candidate import Machine as Logic
+
+    nets = indexed(raw)[1]
+    idle = [body for label, body in nets.items()
+            if label.startswith(("65.S68 |", "65.K75 |", "65.F34 |"))]
+    assert len(idle) == 3
+    # Observe EN at the first TR0 reload, before the other two FUN150 inputs.
+    boundary = w(0x6400, 0x9fea, 0x6400, 0x9fea, 0xf31b, 0x2684, 0x4258)
+    assert nets[POLL].count(boundary) == 1
+    predicate = nets[POLL].split(boundary)[0] + bit("OUT", 600)
+    # Only vary one busy signal at a time. No worker is started here.
+    for busy in (None, 670, 680, 690, 1027, 908, 808):
+        for mask in range(16):
+            cpu = TableCPU()
+            cpu.bits["M", 1936] = cpu.bits["M", 1921] = True
+            cpu.bits["M", 740] = cpu.bits["M", 1000] = bool(mask)
+            for i in range(4):
+                cpu.bits["Y", i+1] = bool(mask & (1 << i))
+            if busy is not None:
+                cpu.bits["M", busy] = True
+            for code in idle + [predicate]:
+                Logic.execute(cpu, code)
+            assert cpu.bits["M", 600] == (busy is None), (busy, mask)
+            assert not cpu.transmissions
+    print("PASS poll EN: 16 RUN masks, idle and six competing states")
+
+
+def check_movement(program, raw, name):
+    """Separate the value in an FC03 reply from the interval between replies."""
+    from validate_oshsky_r1q_panel import displayed
+
+    def masks(rows):
+        return [e[1] for e in displayed(program, rows)]
+
+    reference, lengths = replay(raw)
+    baseline = masks(reference)
+    for moving in (1, 2, 4, 8, 15):
+        rows, sizes = replay(raw, moving=moving)
+        assert sizes == lengths and masks(rows) == baseline
+        # Compare validity, sample counters and the common clock at every tick.
+        assert all((a[8], a[-4:], list(map(bool, a[10:14]))) ==
+                   (b[8], b[-4:], list(map(bool, b[10:14])))
+                   for a, b in zip(reference, rows, strict=True))
+        for i in range(4):
+            status = 2 if moving & (1 << i) else 1
+            assert any(row[10+i] == status for row in rows[250:450])
+            assert all(row[10+i] != 2 for row in rows[570:])
+    print(name, "0 -> 35 -> 0 Hz, each drive and all four: visibility unchanged at equal timing")
+
+    # Only slow the delivery of replies during the simulated working interval.
+    # The same delay with the drive stopped is the negative control.
+    for delayed in ((4, 4, 3), (5, 5, 5), (6, 5, 5)):
+        params = dict(ticks=(2, 3, 3), busy_ticks=delayed)
+        stopped, _ = replay(raw, **params)
+        active, _ = replay(raw, moving=2, **params)
+        visible = masks(active)
+        assert visible == masks(stopped)
+        hidden = [sum(not (mask & (1 << i)) for mask in visible[200:440])
+                  for i in range(4)]  # t=25.0..48.9 s, after the first 5 s of warmup
+        assert all(mask == 15 for mask in visible[:90] + visible[-50:])
+        print(name, "delays", delayed, "hidden per drive / 240 ticks", hidden)
+        if delayed == (4, 4, 3):
+            gaps = [sum(1 for _ in group) for lost, group in
+                    groupby(visible, lambda mask: not (mask & 2)) if lost]
+            assert gaps == ([7, 16, 16, 16] if name == "r1m" else [])
+        if name == "r1q" and delayed != (6, 5, 5):
+            assert hidden == [0] * 4
+        else:
+            assert all(hidden)
+
+    if name == "r1q":
+        for fault, expected in (("drive-3", 0b1011), ("heartbeat", 0)):
+            rows, _ = replay(raw, moving=2, ticks=cycle_delays(27), fault=fault)
+            for t, mask, *_ in displayed(program, rows):
+                if 360 <= t < 420:
+                    assert rows[t][1] == 350 and rows[t][11] == 2
+                    assert mask == expected
+                if 460 <= t < 500:
+                    assert mask == 15
+        print("PASS drive 2 at 35 Hz: missing drive 3, frozen R2508 and recovery")
+
+
 def compare(base, candidate, skm):
     from audit_oshsky_r1m import PDW, SKM, checked
     from prepare_oshsky_r1q import CANDIDATE
@@ -276,6 +380,8 @@ def compare(base, candidate, skm):
         subprocess.run(["gcc", "-std=c11", "-O1", "panel.c", "-o", "panel"], cwd=path, check=True)
         for name, file, digest in (("r1m", base, PDW), ("r1q", candidate, CANDIDATE)):
             raw = checked(file, digest)
+            check_poll_enable(raw)
+            check_movement(path / "panel", raw, name)
             rows, lengths = replay(raw)
             gaps, missing, _ = panel(path / "panel", rows)
             print(name, "lengths", sorted(lengths), "drive 3 gaps (ticks)", gaps,
