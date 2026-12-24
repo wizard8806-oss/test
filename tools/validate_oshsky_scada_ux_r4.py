@@ -95,6 +95,14 @@ begin
     Check(Same(R4DriveState(True,False,True,3,0,0,2,I),'Нет данных ПЧ'),'drive unavailable despite good fault code');
   Check(Find('15410790 ч 24 мин',R4RuntimeSpread(True,14121*65536,13403*65536,13453*65536,12*65536))>0,'reversed words');
   Check(Find('235 ч 9 мин',R4RuntimeSpread(True,14121,13403,13453,12))>0,'low word first');
+  { Client at 23:34 and the office samples. The summary takes all four
+    counters even if pump 4 is excluded from automatic operation. }
+  Check(Same('Разница наработки: 15420620 ч 48 мин',
+    R4RuntimeSpread(True,14130*65536,13712*65536,13462*65536,12*65536)),'23:34 reversed words');
+  Check(Same('Разница наработки: 235 ч 18 мин',
+    R4RuntimeSpread(True,14130,13712,13462,12)),'23:19 low word first');
+  Check(Same('Разница наработки: 235 ч 18 мин',
+    R4RuntimeSpread(True,14130,13787,13462,12)),'00:35 change inside the same extrema');
   WriteLn('PASS read-only SCADA UX: ',N,' assertions; no native Client or archive proof');
 end.
 '''
