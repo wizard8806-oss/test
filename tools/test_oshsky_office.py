@@ -14,21 +14,21 @@ from prepare_oshsky_trends import MAIN, Trends
 from test_oshsky_trends import fixture, variables, text
 
 
-def archive_variables():
+def archive_variables(extra=()):
     seed = (SCADA_SEED/"Variables.svr").read_bytes()
     ref = next(v for v in Layout(seed).run().records if v["external"] and v["type"] == 7)
     tail = seed[ref["address_position"]+4+len(ref["address"].encode("utf-16le")):ref["end"]]
     data = bytearray(variables())
-    struct.pack_into("<qI", data, 0, 105, 2)
-    data.extend(text("External") + struct.pack("<BII", 0, 1234, 4))
-    for i, name in enumerate(kit.PUMPS):
+    struct.pack_into("<qI", data, 0, 105+len(extra), 2)
+    data.extend(text("External") + struct.pack("<BII", 0, 1234, 4+len(extra)))
+    for i, name in enumerate((*kit.PUMPS, *extra)):
         address = "codex.Device1."+name
         data.extend(text(name)+struct.pack("<qII", 101+i, 2000+4*i, len(address))
                     +address.encode("utf-16le")+tail)
     return bytes(data)+bytes(4)
 
 
-def profile(encoding="cp1251", change=None):
+def profile(encoding="cp1251", change=None, rotation=None):
     body = ['"Category":"Device"', '"NameInTree":"Device1"', '"StringChangeBytesINT32":"32107654"']
     labels = [*kit.PUMPS, "PressureSP_Command", "RemotePrepare", "RemoteConfirm",
               "ResetScadaPrepare", "ResetScadaConfirm"] + [f"Other{i}" for i in range(108)]
@@ -39,6 +39,10 @@ def profile(encoding="cp1251", change=None):
                    UBSDevice="True", StringChangeBytes="10325476", Comment="Насосы")
         if i == 2 and change:
             obj.update(change)
+        if rotation and 9 <= i < 9 + len(rotation):
+            label, number = list(rotation.items())[i-9]
+            obj.update(NameInTree=label, Address=str(number), TypeInDevice="uint16",
+                       Enabled="True", StringChangeBytes="10325476")
         body.append('"tag":\t'+json.dumps(obj, ensure_ascii=False))
     source = ('{"node":{"NameInTree":"other","UBSDevice":"True"},'
               '"node":{"Category":"Bus","NameInTree":"codex","device":{'+',\r\n'.join(body)+'}}}')
