@@ -71,6 +71,15 @@ def bindings(opc, svr):
                    device_order=field(device.get("StringChangeBytesINT32")))
 
 
+def counter_order(row):
+    """Active MBP permutation for two FATEK words, low word transmitted first."""
+    key = {"True": "device_order", "False": "tag_order"}.get(row["inherit"])
+    if not key:
+        return None
+    order = row[key][:4]
+    return order if sorted(order) == list("0123") else None
+
+
 def inspect(opc, svr):
     for i, row in enumerate(bindings(opc, svr)):
         if "opc_count" in row:
@@ -82,8 +91,14 @@ def inspect(opc, svr):
                   and row["external"] == 1 and row["offset"] == row["scaling"] == 0 and row["bit"] == -1)
         yield ("{tag}  R{address}   {device_type}  ->  {server_type}  ->  ".format(**row)
                + scada + ("   OK" if expected and direct else "   ПРОВЕРИТЬ")), expected and direct
-        yield ("   UBSDevice={inherit}   тег={tag_order}   устройство={device_order}"
-               "   ID={variable_id}  бит={bit}  сдвиг={offset}  масштаб={scaling}").format(**row), True
+        order = counter_order(row)
+        # Each register arrives MSB first. The low register comes first.
+        order_ok = order == "1032"
+        verdict = {"1032": "младшее слово первым", "3210": "слова переставлены"}.get(
+            order, "проверить порядок байтов")
+        detail = ("   UBSDevice={inherit}   тег={tag_order}   устройство={device_order}"
+                  "   ID={variable_id}  бит={bit}  сдвиг={offset}  масштаб={scaling}").format(**row)
+        yield f"{detail}   активно {order or '?'} ({verdict})", order_ok
 
 
 def main():
@@ -110,7 +125,7 @@ def main():
         print(line)
     if not all(ok for _, ok in rows):
         sys.exit("\nЕсть отличия. Ничего не изменено.")
-    print("\nВсе четыре привязки соответствуют UInt32. Порядок слов проверяется отдельно.")
+    print("\nЧетыре привязки UInt32. В сохранённом профиле младшее слово идёт первым.")
 
 
 if __name__ == "__main__":

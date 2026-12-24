@@ -73,6 +73,28 @@ begin
   Check(R4RecentEvents(0)<>S,'independent rings');
   Check(Find('пока не зарегистрированы',R4RecentEvents(-1))>0,'invalid station');
   Check(Find('пока не зарегистрированы',R4RecentEvents(16))>0,'station upper bound');
+  { Two different input failures can produce the same visible history.
+    In the second stream only the RUN mask is unavailable, as in R3Update. }
+  for I:=0 to 53 do begin
+    if (I=0) or ((I>=25) and (I<28)) or (I>=52) then begin
+      R4Observe(2,True,I,100+I,10,2,2,'t'+IntToStr(I));
+      R4Observe(3,True,I,100+I,10,2,2,'t'+IntToStr(I));
+    end else begin
+      R4Observe(2,False,I,100+I,10,2,2,'t'+IntToStr(I));
+      R4Observe(3,True,I,100+I,10,2,-1,'t'+IntToStr(I));
+    end;
+  end;
+  S:=R4RecentEvents(2);
+  Check(S=R4RecentEvents(3),'loss messages do not identify a transport failure');
+  Check(Find('t1  Нет подтверждённых данных ПЛК',S)>0,'first gap');
+  Check(Find('t25  Обмен с ПЛК восстановлен',S)>0,'first return');
+  Check(Find('t28  Нет подтверждённых данных ПЛК',S)>0,'second gap');
+  Check(Find('t52  Обмен с ПЛК восстановлен',S)>0,'second return');
+  Check(Same(R4DriveState(True,True,True,3,0,0,2,1),'Остановлен'),'stopped drive 1');
+  for I:=2 to 4 do
+    Check(Same(R4DriveState(True,False,True,3,0,0,2,I),'Нет данных ПЧ'),'drive unavailable despite good fault code');
+  Check(Find('15410790 ч 24 мин',R4RuntimeSpread(True,14121*65536,13403*65536,13453*65536,12*65536))>0,'reversed words');
+  Check(Find('235 ч 9 мин',R4RuntimeSpread(True,14121,13403,13453,12))>0,'low word first');
   WriteLn('PASS read-only SCADA UX: ',N,' assertions; no native Client or archive proof');
 end.
 '''

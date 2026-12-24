@@ -6,7 +6,7 @@ import unittest
 from zipfile import ZipFile
 
 from _runtime import SCADA_SEED
-from check_oshsky_runtime_types import inspect, Layout
+from check_oshsky_runtime_types import counter_order, inspect, Layout
 
 
 def string(text, wide=False):
@@ -45,9 +45,32 @@ class Types(unittest.TestCase):
     def test_types_and_order_are_distinct(self):
         rows = self.check()
         self.assertEqual(len(rows), 8)
-        self.assertTrue(all(ok for _,ok in rows))
+        self.assertTrue(all(ok for _,ok in rows[::2]))
+        self.assertFalse(any(ok for _,ok in rows[1::2]))
+        self.assertIn("слова переставлены",rows[1][0])
         self.assertIn("32107654",rows[1][0])
         self.assertIn("10325476",rows[1][0])
+
+    def test_minute_words_on_display(self):
+        row = dict(inherit="True", device_order="32107654", tag_order="10325476")
+        samples = [(14121, "15423897.6"), (13399, "14635281.1"), (13403, "14639650.1"),
+                   (13407, "14644019.2"), (13453, "14694263.5"), (12, "13107.2")]
+        for minutes, screen in samples:
+            raw = struct.pack(">HH", minutes, 0)
+            decoded = bytes(raw[int(i)] for i in counter_order(row))
+            self.assertEqual(f"{int.from_bytes(decoded, 'little') / 60:.1f}", screen)
+        row["inherit"] = "False"
+        for minutes in [m for m, _ in samples] + [0, 65535, 65536, 65537, 0x12345678, 0xffffffff]:
+            raw = struct.pack(">HH", minutes & 65535, minutes >> 16)
+            decoded = bytes(raw[int(i)] for i in counter_order(row))
+            self.assertEqual(int.from_bytes(decoded, "little"), minutes)
+
+    def test_unknown_and_inherited_order(self):
+        row = dict(inherit="True", device_order="10325476", tag_order="32107654")
+        self.assertEqual(counter_order(row), "1032")
+        self.assertIsNone(counter_order(dict(row, inherit="?")))
+        for bad in ("?", "103", "1033", "1052"):
+            self.assertIsNone(counter_order(dict(row, device_order=bad)))
 
     def test_mismatched_scada(self):
         self.assertEqual([ok for _,ok in self.check(types=(7,7,6,7))[::2]], [True,True,False,True])
