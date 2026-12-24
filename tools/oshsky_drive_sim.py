@@ -71,8 +71,16 @@ def self_test():
         raise RuntimeError("Unexpected frame accepted")
 
 
-def listen(port, log, seconds, quiet_s, *, frame_timeout_s=0.030):
+# Seconds from start, inclusive to exclusive, 0 means all four drives.
+# Explicit opt-in from a guarded bench runner only. No CLI option.
+OUTAGES = ((16, 28, 3), (43, 55, 1), (70, 82, 2), (97, 109, 4), (124, 136, 0))
+
+
+def listen(port, log, seconds, quiet_s, *, frame_timeout_s=0.030, loss_trial=False):
     """Use one unshared port. Abort on unknown, partial or overlapping traffic."""
+    if loss_trial is not False and (loss_trial is not True or seconds != 150
+                                   or quiet_s != 0.100 or frame_timeout_s != 0.030):
+        raise ValueError("invalid loss trial")
     writer = csv.writer(log)
     writer.writerow(("utc", "elapsed_ms", "unit", "address_hex", "count", "status",
                      "snapshot_interval_ms"))
@@ -104,6 +112,17 @@ def listen(port, log, seconds, quiet_s, *, frame_timeout_s=0.030):
         if time.monotonic() - start >= seconds:
             break
         unit, _, address, count = struct.unpack(">BBHH", frame[:6])
+        if loss_trial:
+            # Deliberate silence applies only to a complete, validated request.
+            if any(a <= now-start < b and target in (0, unit) for a, b, target in OUTAGES):
+                writer.writerow((*stamp, unit, f"{address:04X}", count, "silent", ""))
+                log.flush()
+                continue
+            send_at = time.monotonic()
+            if send_at - start >= seconds:
+                break
+            if send_at - first_seen > 0.130:
+                raise UnexpectedFrame("reply deadline exceeded")
         if port.write(response) != len(response):
             raise OSError("Incomplete reply")
         interval = ""

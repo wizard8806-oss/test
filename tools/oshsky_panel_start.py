@@ -19,23 +19,27 @@ class Cancelled(RuntimeError):
     """Nothing was started. Do not retry automatically."""
 
 
-def _dialog_template():
+def _dialog_template(protection=False):
     """Standard Unicode DLGTEMPLATE, with Cancel as the only default button."""
     def wide(value):
         return (value + "\0").encode("utf-16le")
 
+    caption = "Ошский · Проверка связи ПЧ" if protection else "Ошский · Проверка дисплея"
+    label = "Старт проверки" if protection else "Старт экрана"
+    focus = ("Программатор на Port 0. На Port 3 только MOXA." if protection
+             else "Откройте «Станцию». Смотрите четыре пары Гц и А.")
     # Static text, default Cancel and a separate non-default push button.
     items = [
         (0x82, 0, 0xffff, 12, 10, 264, 48,
-         "Откройте «Станцию». Смотрите четыре пары Гц и А.\r\n"
+         focus + "\r\n"
          "Только стенд в СТОП, без реального ПЧ и нагрузки.\r\n"
          "Через 2 минуты окно закроется без запуска."),
         (0x80, 0x10001, _CANCEL, 12, 61, 80, 20, "Отмена"),
-        (0x80, 0, _START, 170, 61, 106, 20, "Старт экрана"),
+        (0x80, 0, _START, 170, 61, 106, 20, label),
     ]
     # Centered, caption and system menu, modal frame, font, topmost.
     data = struct.pack("<IIHhhhhHH", 0x80C808C0, 8, len(items), 0, 0, 288, 92, 0, 0)
-    data += wide("Ошский · Проверка дисплея") + struct.pack("<H", 10) + wide("Segoe UI")
+    data += wide(caption) + struct.pack("<H", 10) + wide("Segoe UI")
     for cls, flags, ident, x, y, w, h, title in items:
         data += bytes(-len(data) % 4)  # Each DLGITEMTEMPLATE begins on a DWORD.
         data += struct.pack("<IIhhhhHHH", 0x50000000 | flags, 0, x, y, w, h, ident, 0xffff, cls)
@@ -43,7 +47,7 @@ def _dialog_template():
     return data
 
 
-def _windows_prompt():
+def _windows_prompt(protection=False):
     """Modal Windows UI, including for installations without Tcl/Tk."""
     import ctypes as c
     from ctypes.wintypes import HWND, UINT, LPARAM, WPARAM
@@ -85,7 +89,7 @@ def _windows_prompt():
             clicked = None
         return u.EndDialog(hwnd, _CANCEL)
 
-    data = c.create_string_buffer(_dialog_template())
+    data = c.create_string_buffer(_dialog_template(protection))
     result = dialog(None, data, None, handle, 0)
     if result != _START or clicked is None:
         raise Cancelled("Окно недоступно, закрыто или время ожидания вышло.")
@@ -135,9 +139,11 @@ def _prompt():
     return clicked
 
 
-def start_when_ready(check_idle, run_once):
+def start_when_ready(check_idle, run_once, *, protection=False):
     """Call in the foreground after preparation, before opening the adapter."""
-    clicked = _prompt()
+    if protection and sys.platform != "win32":
+        raise Cancelled("Для этой проверки требуется Windows.")
+    clicked = _windows_prompt(True) if protection else _prompt()
     if check_idle() is not True:
         raise Cancelled("Свободное и безопасное состояние стенда не подтверждено.")
     if monotonic() - clicked >= 5:
@@ -173,7 +179,7 @@ class PanelLog:
                 if self.first:
                     self.first = False
                     self._record("first_reply")
-            else:
+            elif row[5] != "silent":
                 self._record("stop", row[5])
                 self.stopped = True
         return self.log.write(line)

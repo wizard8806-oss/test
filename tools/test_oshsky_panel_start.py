@@ -75,6 +75,23 @@ class TestStart(unittest.TestCase):
                 panel.start_when_ready(lambda: idle, run)
         run.assert_not_called()
 
+    def test_protection_window(self):
+        template = panel._dialog_template(True)
+        for label in ("Ошский · Проверка связи ПЧ", "Старт проверки", "Отмена", "Port 0", "Port 3"):
+            self.assertIn(label.encode("utf-16-le"), template)
+        self.assertNotIn("Старт экрана".encode("utf-16-le"), template)
+        with patch.object(panel.sys, "platform", "win32"), \
+                patch.object(panel, "_windows_prompt", return_value=4) as ask, \
+                patch.object(panel, "monotonic", return_value=4.2):
+            run = Mock()
+            panel.start_when_ready(lambda: True, run, protection=True)
+            run.assert_called_once_with()
+            ask.assert_called_once_with(True)
+            ask.side_effect = panel.Cancelled
+            with self.assertRaises(panel.Cancelled):
+                panel.start_when_ready(lambda: True, run, protection=True)
+            run.assert_called_once_with()
+
     def test_cancelled_or_no_desktop(self):
         check, run = Mock(), Mock()
         for error in (panel.Cancelled, OSError):
@@ -121,6 +138,43 @@ class TestLog(unittest.TestCase):
         self.assertEqual([r[1] for r in rows], ["first_reply", "stop"])
         self.assertTrue(rows[0][3] <= rows[1][3] <= rows[1][0])
         self.assertEqual(rows[1][2], "request length 1/8")
+
+    def test_outages_during_guarded_trial(self):
+        blocks = ((16, 28, 3), (43, 55, 1), (70, 82, 2), (97, 109, 4), (124, 136, 0))
+        for a, b, target in blocks:
+            for unit, addr, count in sim.BLOCKS:
+                req = request(unit, addr, count)
+                port = Port(req, req, req)
+                main, events = io.StringIO(), io.StringIO()
+                clock = [0]
+                muted = target in (unit, 0)
+                for t in (a-.2, a, b):
+                    clock.extend([t, t, t+.008, t+.108])
+                    if t != a or not muted:
+                        clock.append(t+.108)
+                with patch.object(sim.time, "monotonic", side_effect=clock+[150]), \
+                        patch.object(sim.time, "sleep"), panel.PanelLog(main, events) as log:
+                    totals = sim.listen(port, log, 150, .1, loss_trial=True)
+                sent = 2 if muted else 3
+                self.assertEqual(port.sent, [sim.answer(req)]*sent)
+                self.assertEqual(sum(totals), sent if count == 7 else 0)
+                self.assertEqual([r["status"] for r in csv.DictReader(io.StringIO(main.getvalue()))],
+                                 ["sent", "silent" if muted else "sent", "sent"])
+                self.assertEqual([r[1] for r in csv.reader(io.StringIO(events.getvalue()))],
+                                 ["first_reply", "finished"])
+
+    def test_trial_does_not_hide_errors(self):
+        for req, wait, now in ((request(3, fn=6), 0, 17.108), (request(3)[:4], 0, 17.108),
+                               (request(3), 1, 17.108), (request(1), 0, 17.131)):
+            port = Port(req, request(), waiting=wait)
+            with patch.object(sim.time, "monotonic", side_effect=[0, 17, 17, 17.008, now, now]), \
+                    patch.object(sim.time, "sleep"), self.assertRaises(sim.UnexpectedFrame):
+                sim.listen(port, io.StringIO(), 150, .1, loss_trial=True)
+            self.assertFalse(port.sent)
+            self.assertEqual(next(port.frames), request())
+        for opts in ((300, .1, True), (150, 0, True), (150, .1, 1)):
+            with self.assertRaises(ValueError):
+                sim.listen(Port(), io.StringIO(), *opts[:2], loss_trial=opts[2])
 
     def test_no_activity_and_wrapper_errors(self):
         events = io.StringIO()

@@ -36,7 +36,7 @@ class Bench48(unittest.TestCase):
             self.assertEqual(f._lrc(data), expected)
 
     def test_fixed_packets(self):
-        for keys in (f.SETUP, f.SAMPLE):
+        for keys in (f.SETUP, f.SAMPLE, f.PROTECTION):
             self.assertEqual(len(keys), len(set(keys)))
             self.assertLessEqual(len(keys), 64)
             for name in keys:
@@ -51,6 +51,10 @@ class Bench48(unittest.TestCase):
             self.assertEqual(tuple(values), keys)
             if keys is f.SAMPLE:
                 self.assertEqual([values[k] for k in ("R02502", "R02506", "R02512")], [0, 0, 1])
+            elif keys is f.PROTECTION:
+                self.assertEqual(len(keys), 60)
+                self.assertEqual(len(f.request(keys)), 342)
+                self.assertEqual(f.reply_length(keys), 165)
             else:
                 self.assertEqual(values["R04043"], 0x5641)
 
@@ -72,11 +76,25 @@ class Bench48(unittest.TestCase):
 
     def test_guards(self):
         for key in (*f.STOP, *f.MARKERS):
-            for keys in (f.SETUP, f.SAMPLE):
+            for keys in (f.SETUP, f.SAMPLE, f.PROTECTION):
                 port = fixture(keys, **{key: 1})
                 with self.assertRaises(ValueError):
                     f.read_once(port, "mock", keys)
                 self.assertEqual(port.write.call_count, 1)
+
+    def test_protection_monitor(self):
+        for name in f.RUN:
+            port = fixture(f.PROTECTION, **{name: 1})
+            with self.assertRaisesRegex(ValueError, "RUN"):
+                f.read_once(port, "mock", f.PROTECTION)
+            self.assertEqual(port.write.call_count, 1)
+        for i in range(4):
+            expected = {f"X{i+1:04d}": 1, f"M{610+i:04d}": 0, f"M{1559+i:04d}": 1,
+                        f"M{408+i:04d}": 0, f"R{2510+i:05d}": 0, f"R{3624+i:05d}": 71,
+                        "M0620": 1, "R00130": 2}
+            port = fixture(f.PROTECTION, **expected)
+            result = f.read_once(port, "mock", f.PROTECTION)
+            self.assertEqual({key: result[key] for key in expected}, expected)
 
     def test_no_retry(self):
         for failure in ("short", "timeout", "extra"):
@@ -95,7 +113,7 @@ class Bench48(unittest.TestCase):
             self.assertEqual(port.write.call_count, 1)
 
     def test_damaged_or_wrong_reply(self):
-        for keys in (f.SETUP, f.SAMPLE):
+        for keys in (f.SETUP, f.SAMPLE, f.PROTECTION):
             raw = response(keys)
             for i in range(len(raw)):
                 with self.assertRaises(ValueError):

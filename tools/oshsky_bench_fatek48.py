@@ -1,4 +1,4 @@
-"""Two fixed diagnostic reads for the isolated Oshsky bench, FATEK Appendix 1.
+"""Fixed diagnostic reads for the isolated Oshsky bench, FATEK Appendix 1.
 
 The caller identifies and exclusively opens the programmer. This module never
 selects or opens a device, drives Port 3, retries, or changes PLC state.
@@ -17,6 +17,12 @@ SAMPLE = COMMON + ("R03630",) + tuple(
     f"R{n:05d}" for n in (*range(2500, 2509), *range(2510, 2514), *range(3611, 3628))
 )
 
+# Keep the same 60-element limit as SAMPLE and all the common interlocks.
+RUN = ("M0740", "M1200", "M1201", "M1202", "M1203")
+PROTECTION = (COMMON + ("X0001", "X0002", "X0003", "X0004", "M0620", "R00130")
+              + RUN + tuple(f"M{n+i:04d}" for n in (610, 1559, 408) for i in range(4))
+              + tuple(f"R{n+i:05d}" for n in (2510, 3624) for i in range(4)))
+
 
 def _lrc(prefix):
     # FATEK sums the ASCII octets including STX, without complementing.
@@ -24,7 +30,7 @@ def _lrc(prefix):
 
 
 def _widths(keys):
-    if keys is not SETUP and keys is not SAMPLE:
+    if keys is not SETUP and keys is not SAMPLE and keys is not PROTECTION:
         raise ValueError("unknown bench profile")
     return tuple(1 if key.startswith(("X", "M")) else 4 for key in keys)
 
@@ -74,4 +80,6 @@ def read_once(port, programmer, keys):
         raise ValueError("unexpected map")
     if any(values[k] for k in STOP):
         raise ValueError("selector, outputs or command state")
+    if keys is PROTECTION and any(values[k] for k in RUN):
+        raise ValueError("RUN permission or request")
     return values

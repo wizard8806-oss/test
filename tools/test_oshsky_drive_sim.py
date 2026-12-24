@@ -218,13 +218,32 @@ def replay(raw, *, ticks=(4, 4, 3), fault=None):
     return rows[:650], lengths
 
 
+def cycle_delays(period):
+    """Ten r1q slot delays in 100 ms ticks. Use a mixed 2.7 s example."""
+    if period == 27:
+        return (3, 3, 2, 3, 2, 3, 3, 3, 2, 3)
+    return tuple(period // 10 + (j < period % 10) for j in range(10))
+
+
+def check_display_expiry(program, raw):
+    from validate_oshsky_r1q_panel import panel
+
+    for period in (27, 37, 49, 50, 51, 60):
+        rows, lengths = replay(raw, ticks=cycle_delays(period))
+        assert lengths == {10}
+        gaps, hidden, _ = panel(program, rows)
+        expected = {51: [1]*12, 60: [10]*10}.get(period, [])
+        assert gaps == expected and hidden == [sum(expected)]*4, (period, gaps, hidden)
+    print("PASS r1q/r1l six periods, 100 ms panel refresh, including 49, 50 and 51 ticks")
+
+
 def check_standstill_display(program, raw):
     """Valid zeros, then a 12 s interruption and recovery. No physical I/O."""
     from validate_oshsky_r1q_panel import displayed
 
     # Hypothetical 2.7 s sweep. Keep scheduling slots during a loss to
     # distinguish a failed completion from the absence of any completion.
-    ticks = (3, 3, 2, 3, 2, 3, 3, 3, 2, 3)
+    ticks = cycle_delays(27)
     for fault, expected in ((None, 15), ("drive-3", 0b1011), ("heartbeat", 0),
                             ("all-errors", 0), ("silence", 0)):
         rows, lengths = replay(raw, ticks=ticks, fault=fault)
@@ -264,6 +283,7 @@ def compare(base, candidate, skm):
             if name == "r1q":
                 assert lengths == {10} and missing == [0]*4
                 check_standstill_display(path / "panel", raw)
+                check_display_expiry(path / "panel", raw)
             else:
                 assert lengths == {10, 18} and gaps == [16]*6 and all(missing)
 
