@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
+import prepare_oshsky_station_display as display
 from _runtime import ROOT, fpc, fpc_units
 from patch_oshsky_scada_radio_reader import pack, parse_scripts
 from prepare_oshsky_station_display import (
@@ -14,12 +15,14 @@ from prepare_oshsky_station_display import (
 from prepare_oshsky_trends import MAIN, Trends, prepare
 from test_oshsky_trends import fixture, variables
 
-PAGE = "StationHeading"
-WINDOW = "WndStationHeading"
+PAGE = "ProcessTitle"
+WINDOW = "WndR4Heading"
 
 
 def control(name, caption=CAPTION, click=-1, acl=bytes(5)):
     body = bytearray(141)
+    size = (1190.0, 58.0) if name == PAGE else (500.5, 31.2)
+    struct.pack_into("<ff", body, 16, *size)
     struct.pack_into("<q", body, 75, click)
     body[62:67] = acl
     return (struct.pack("<HI", 4, len(name)) + name.encode() + body +
@@ -35,6 +38,9 @@ def fragments():
 def scripts(lines):
     # Keep a real native script record with its name and event metadata.
     raw = (ROOT/"source/scada-native-08/Scripts.ssc").read_bytes()
+    # The legacy laboratory module writes its own title. Give it its own
+    # name in this fixture, and separately test the duplicate writer below.
+    raw = raw.replace("ProcessTitle".encode("utf-16le"), "OldDemoTitle".encode("utf-16le"))
     first, size = struct.unpack_from("<qI", raw)
     at = 16 + size
     count, = struct.unpack_from("<I", raw, at)
@@ -75,12 +81,14 @@ class Display(unittest.TestCase):
 
     def test_fail_closed(self):
         page, window = control(PAGE), control(WINDOW)
-        self.assertEqual(heading(control(PAGE, acl=struct.pack("<BIqB", 3, 1, 0, 0))), PAGE)
-        for incorrect in (page + page, control("name.Text"), control(PAGE, click=5),
+        self.assertEqual(heading(control(PAGE, acl=struct.pack("<BIqB", 3, 1, 0, 0)), display.PAGE), PAGE)
+        wrong_size = page.replace(struct.pack("<f", 1190.), struct.pack("<f", 250.))
+        for incorrect in (page + page, wrong_size, control("name.Text"), control(PAGE, click=5),
                           control("R4LinkText"), control(PAGE, "Давление"), window):
             with self.subTest(incorrect=incorrect[:24]), self.assertRaises(ValueError):
                 change_console(scripts(fragments()), incorrect, window)
         for lines in (fragments()[::-1], fragments() + fragments(),
+                      fragments() + ["  ProcessTitle.Text := Other;"],
                       [s.replace("StationMode", "WrongTag") for s in fragments()],
                       [s.replace("10,11,12", "10,11,13") for s in fragments()]):
             with self.assertRaises(ValueError):
@@ -100,15 +108,15 @@ class Display(unittest.TestCase):
 {$mode delphi}{$H+}{$codepage utf8}
 uses {$ifdef unix}cwstring,{$endif}SysUtils;
 type LabelText = record Text: string; end;
-var StationHeading,WndStationHeading: LabelText; I: Integer;
+var ProcessTitle,WndR4Heading: LabelText; I: Integer;
 """ + MODE_GROUP + """
 procedure Check(Live,MemberGood: Boolean; Mode,M:Int64; const Expected,ExpectedRole: string);
 var Role:string;
 begin
   Role:='previous';
 """ + update + "\n" + membership + "\n" + mirror + """
-  if (StationHeading.Text<>'Режим работы: '+Expected) or
-     (WndStationHeading.Text<>StationHeading.Text) or (Role<>ExpectedRole) then Halt(1);
+  if (ProcessTitle.Text<>'Режим работы: '+Expected) or
+     (WndR4Heading.Text<>ProcessTitle.Text) or (Role<>ExpectedRole) then Halt(1);
 end;
 begin
   {$ifdef windows}SetMultiByteConversionCodePage(65001);{$endif}

@@ -12,6 +12,8 @@ from patch_oshsky_scada_radio_reader import pack, parse_scripts
 from prepare_oshsky_trends import prepare, require
 
 CAPTION = "Станция · насосная группа"
+PAGE = ("ProcessTitle", 1190.0, 58.0)
+WINDOW = ("WndR4Heading", 500.5, 31.2)
 INPUTS = ("Scripts/Scripts.ssc", "Pages.spg", "Windows.swn", "Trends.str", "Variables.svr")
 MODE_GROUP = """function R4ModeGroup(Mode: Int64): Integer;
 begin
@@ -25,27 +27,25 @@ begin
 end;"""
 
 
-def heading(data):
-    """Identify only a static Text with the reviewed heading and no click."""
-    marker = struct.pack("<I", len(CAPTION)) + CAPTION.encode("utf-16le")
-    require(data.count(marker) == 1, "Не найден единственный заголовок станции")
-    end = data.index(marker)
-    options = []
-    for length in range(1, 65):
-        for acl in (bytes(5), struct.pack("<BIqB", 3, 1, 0, 0)):
-            # Native Text uses a 141-byte body with the inherited 5-byte ACL.
-            start = end - (141 + len(acl) - 5)
-            offset = start - length - 6
-            if offset < 0 or not data.startswith(struct.pack("<HI", 4, length), offset):
-                continue
-            name = data[offset+6:start]
-            body = data[start:end]
-            if (re.fullmatch(rb"[A-Za-z_][A-Za-z0-9_]*", name) and body[49:54] == bytes(5)
-                    and body.startswith(acl, 62)
-                    and struct.unpack_from("<q", body, 70+len(acl))[0] == -1):
-                options.append(name.decode("ascii"))
-    require(len(options) == 1, "Ожидался отдельный статический Text без обработчика")
-    return options[0]
+def heading(data, expected):
+    """Require the actual static Text and its measured size, not a similar label."""
+    name, width, height = expected
+    marker = struct.pack("<HI", 4, len(name)) + name.encode("ascii")
+    require(data.count(marker) == 1, "Не найден единственный заголовок " + name)
+    begin = data.index(marker) + len(marker)
+    body = data[begin:begin+150]
+    require(len(body) >= 141 and body[49:54] == bytes(5), "Изменился формат заголовка")
+    w, h = struct.unpack_from("<ff", body, 16)
+    require(abs(w - width) < 0.1 and abs(h - height) < 0.1, "Изменился размер " + name)
+    for acl in (bytes(5), struct.pack("<BIqB", 3, 1, 0, 0)):
+        if body.startswith(acl, 62):
+            require(struct.unpack_from("<q", body, 70+len(acl))[0] == -1,
+                    "У заголовка есть обработчик")
+            if expected == PAGE:
+                require(data.startswith(pack([CAPTION])[4:], begin+136+len(acl)),
+                        "Изменился исходный заголовок станции")
+            return name
+    raise ValueError("Неизвестный формат доступа " + name)
 
 
 def mode_lines(title):
@@ -69,8 +69,7 @@ MEMBERSHIP = """    if Live and (Mode=0) then
 
 def change_console(raw, pages, windows):
     require(__debug__, "Нужен Python с включёнными проверками")
-    title, mirror = heading(pages), heading(windows)
-    require(title.lower() != mirror.lower(), "Не различаются заголовки страницы и окна")
+    title, mirror = heading(pages, PAGE), heading(windows, WINDOW)
     rows = parse_scripts(raw)
     found = [row for row in rows if row[1] == "OperatorConsole"]
     require(len(found) == 1, "Нужен один OperatorConsole")
