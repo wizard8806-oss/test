@@ -10,11 +10,14 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sys
 import time
+from contextlib import nullcontext
 
 
 END = datetime(2026, 12, 25, 8)
 START = END - timedelta(hours=8)
+NOON = END + timedelta(hours=4)
 LIMIT = 512 * 1024
 LINE = re.compile(rb"^\[(.{23})\].*?codex::Device1:.*? (Tx|Rx): \[(\d+)\] (.*)")
 FORMAT = "%d-%m-%Y %H:%M:%S.%f"
@@ -120,7 +123,8 @@ def samples(words):
 
 
 class Capture:
-    def __init__(self, station, hours):
+    def __init__(self, station, hours, start=START-timedelta(minutes=5), end=END):
+        self.start, self.end = start, end
         self.station = csv.writer(station, delimiter=";")
         self.hours = csv.writer(hours, delimiter=";")
         self.station.writerow(FIELDS)
@@ -130,7 +134,7 @@ class Capture:
     def append(self, data, now):
         count = 0
         for stamp, words in replies(data):
-            if not START - timedelta(minutes=5) <= stamp < END or stamp > now:
+            if not self.start <= stamp < self.end or stamp > now:
                 continue
             for label, values in samples(words):
                 key = (label, values[0]) if label == "RUN" else label
@@ -149,11 +153,58 @@ class Capture:
         return count
 
 
-def run(log, folder):
+class Link:
+    """Keep only times, directions, lengths and frame checks from this node."""
+    def __init__(self, stream):
+        self.writer = csv.writer(stream, delimiter=";")
+        self.writer.writerow(("Время ПК", "Событие", "Байт", "CRC"))
+        self.latest = None
+        self.seen = 0
+
+    def append(self, data, now):
+        # Several messages can share one millisecond, including multiple errors.
+        previous, skip = self.latest, self.seen
+        for line in data.splitlines(keepends=True):
+            if (not line.endswith(b"\n") or len(line) > 2048
+                    or b"codex:" not in line or not line.startswith(b"[")):
+                continue
+            try:
+                stamp = datetime.strptime(line[1:24].decode("ascii"), FORMAT)
+            except ValueError:
+                continue
+            if not END <= stamp < NOON or stamp > now:
+                continue
+            length = check = ""
+            match = LINE.match(line)
+            if b" ERR " in line:
+                event = "ERR"
+            elif match:
+                event = match[2].decode("ascii")
+                try:
+                    packet = bytes.fromhex(match[4].decode("ascii"))
+                    length = len(packet)
+                    check = ("OK" if length == int(match[3]) and 5 <= length <= 255
+                             and crc16(packet) == 0 else "INVALID")
+                except ValueError:
+                    check = "INVALID"
+            else:
+                continue
+            if self.latest is not None and stamp < self.latest:
+                continue
+            if stamp == previous and skip:
+                skip -= 1
+                continue
+            self.seen = self.seen + 1 if stamp == self.latest else 1
+            self.latest = stamp
+            self.writer.writerow((stamp.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3], event, length, check))
+
+
+def run(log, folder, *, morning=False):
+    start, end = (END, NOON) if morning else (START, END)
     now = datetime.now()
-    if not START <= now < END:
-        raise SystemExit("Вне ночного интервала")
-    deadline = time.monotonic() + (END-now).total_seconds()
+    if not start <= now < end:
+        raise SystemExit("Вне интервала записи")
+    deadline = time.monotonic() + (end-now).total_seconds()
     data = shared_tail(log)
     stamps = [stamp for stamp, _ in replies(data) if 0 <= (now-stamp).total_seconds() < 60]
     if not stamps:
@@ -164,17 +215,23 @@ def run(log, folder):
         raise SystemExit("Каталог результатов уже существует")
     folder.mkdir()
     with (folder/"Station.csv").open("x", encoding="utf-8-sig", newline="") as station, \
-         (folder/"Hours.csv").open("x", encoding="utf-8-sig", newline="") as hours:
-        report = Capture(station, hours)
-        while datetime.now() < END and time.monotonic() < deadline:
+         (folder/"Hours.csv").open("x", encoding="utf-8-sig", newline="") as hours, \
+         ((folder/"Link.csv").open("x", encoding="utf-8-sig", newline="")
+          if morning else nullcontext()) as trace:
+        report = Capture(station, hours, start if morning else start-timedelta(minutes=5), end)
+        link = Link(trace) if trace else None
+        while datetime.now() < end and time.monotonic() < deadline:
             report.append(data, datetime.now())
             station.flush()
             hours.flush()
+            if link and trace.tell() < 24*1024*1024:
+                link.append(data, datetime.now())
+                trace.flush()
             if ((folder/"STOP").exists() or max(station.tell(), hours.tell()) > 24*1024*1024
                     or shutil.disk_usage(folder).free < 256*1024*1024):
                 break
             time.sleep(min(8, max(0, deadline-time.monotonic())))
-            if datetime.now() >= END or (folder/"STOP").exists():
+            if datetime.now() >= end or (folder/"STOP").exists():
                 break
             try:
                 data = shared_tail(log)
@@ -186,5 +243,9 @@ def run(log, folder):
 if __name__ == "__main__":
     if os.name != "nt":
         raise SystemExit("Нужен Windows")
+    if sys.argv[1:] not in ([], ["--morning"]):
+        raise SystemExit("Допускается только --morning")
     base = Path(os.environ["PROGRAMDATA"]) / "InSAT/MasterOPC Universal Modbus Server"
-    run(base/"SERVERLOGS/Server.log", Path(__file__).parent/"Oshsky-Night-25")
+    morning = sys.argv[1:] == ["--morning"]
+    name = "Oshsky-Morning-25" if morning else "Oshsky-Night-25"
+    run(base/"SERVERLOGS/Server.log", Path(__file__).parent/name, morning=morning)

@@ -95,5 +95,94 @@ class NightLog(unittest.TestCase):
         self.assertIn("2,5",(folder/"Station.csv").read_text(encoding="utf-8-sig"))
 
 
+class MorningLog(unittest.TestCase):
+    def setUp(self):
+        self.at = night.END + timedelta(minutes=1)
+        self.stream = StringIO()
+        self.link = night.Link(self.stream)
+
+    def rows(self):
+        return list(csv.reader(StringIO(self.stream.getvalue()), delimiter=";"))[1:]
+
+    def test_link_overlap_same_millisecond_and_redaction(self):
+        pair = frames(2360, [250], self.at)
+        stamp = self.at.strftime(night.FORMAT)[:-3]
+        error = f"[{stamp}] ERR : codex::Device1: private detail\r\n".encode()
+        self.link.append(pair+error, self.at)
+        self.link.append(pair+error*2, self.at)
+        self.link.append(pair+error*2, self.at)
+        self.assertEqual([r[1:] for r in self.rows()],
+                         [["Tx", "8", "OK"], ["Rx", "7", "OK"],
+                          ["ERR", "", ""], ["ERR", "", ""]])
+        self.assertNotIn("private", self.stream.getvalue())
+        self.assertNotIn("codex", self.stream.getvalue())
+
+    def test_corrupt_frame_is_diagnostic_only(self):
+        bad = frames(2360, [250], self.at).replace(b"00 fa", b"00 fb")
+        self.link.append(bad, self.at)
+        self.assertEqual(self.rows()[-1][1:], ["Rx", "7", "INVALID"])
+        self.assertEqual(list(night.replies(bad)), [])
+
+    def test_link_excludes_other_sites_unfinished_and_future_rows(self):
+        pair = frames(2840, [8], self.at)
+        self.link.append(pair.replace(b"codex:", b"other:"), self.at)
+        self.link.append(pair[:-2], self.at)
+        self.link.append(pair, self.at-timedelta(milliseconds=5))
+        self.assertEqual([r[1] for r in self.rows()], ["Tx"])
+        self.link.append(pair, self.at)
+        self.assertEqual([r[1] for r in self.rows()], ["Tx", "Rx"])
+
+    def test_morning_is_disjoint_with_night_and_excludes_noon(self):
+        begin, end = night.END, night.NOON
+        capture = night.Capture(StringIO(), StringIO(), begin, end)
+        data = b"".join(frames(2840, [n], t, delay=0) for n,t in enumerate((
+            begin-timedelta(milliseconds=1), begin, end-timedelta(milliseconds=1), end)))
+        self.assertEqual(capture.append(data, end), 2)
+        self.link.append(data, end)
+        self.assertEqual([r[0][11:] for r in self.rows()],
+                         ["08:00:00.000"]*2 + ["11:59:59.999"]*2)
+
+    @patch("oshsky_night_log.datetime", wraps=datetime)
+    def test_new_folder_growth_rotation_stop_and_no_overwrite(self, clock):
+        clock.now.return_value = self.at
+        clock.min = datetime.min
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        log, folder = root/"Server.log", root/"morning"
+        after = self.at+timedelta(seconds=16)
+        first = frames(2200,[1234,0],self.at)
+        second = frames(2360,[250],after)
+        old = root/"night"
+        old.write_bytes(b"earlier")
+
+        def sleep(_):
+            if clock.now.return_value == after:
+                (folder/"STOP").touch()
+            clock.now.return_value += timedelta(seconds=8)
+
+        with patch.object(night, "shared_tail", side_effect=[first, OSError(), second, second]), \
+             patch.object(night.time, "sleep", side_effect=sleep):
+            night.run(log, folder, morning=True)
+            with self.assertRaisesRegex(SystemExit, "уже существует"):
+                night.run(log, folder, morning=True)
+        self.assertEqual(old.read_bytes(), b"earlier")
+        for name, count in (("Station", 1), ("Hours", 1), ("Link", 4)):
+            rows = (folder/(name+".csv")).read_text(encoding="utf-8-sig").splitlines()
+            self.assertEqual(len(rows), count+1)
+
+    @patch("oshsky_night_log.datetime", wraps=datetime)
+    def test_morning_requires_time_and_live_input(self, clock):
+        path = Path("unused")
+        with patch.object(night, "shared_tail") as read:
+            for at in (night.END-timedelta(seconds=1), night.NOON):
+                clock.now.return_value = at
+                with self.assertRaisesRegex(SystemExit, "Вне интервала"):
+                    night.run(path, path, morning=True)
+            read.assert_not_called()
+            clock.now.return_value = self.at
+            read.return_value = frames(2840, [5], night.END)
+            with self.assertRaisesRegex(SystemExit, "Нет свежих"):
+                night.run(path, path, morning=True)
+
+
 if __name__=="__main__":
     unittest.main()
