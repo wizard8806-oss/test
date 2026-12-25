@@ -118,6 +118,41 @@ class Compare(unittest.TestCase):
         service[6][1][5]=str(int(T.timestamp()+3))
         self.assertEqual(found(),{"error","log","updated"})
 
+    def test_two_sides_do_not_extend_state_through_pause(self):
+        data = [point(0),point(1,quality="2"),point(30,"26,7"),point(60)]
+        gaps = [(T+timedelta(seconds=x),T+timedelta(seconds=y))
+                for x,y in ((3,20),(30,46),(30,50))]
+        edges = dict(report.adjacent_frequencies(data,gaps))
+        self.assertEqual(edges[gaps[0]],("нет полных данных","№2 · 26,7 Гц"))
+        self.assertEqual(edges[gaps[1]],("№2 · 26,7 Гц","нет блока"))
+        self.assertEqual(edges[gaps[2]],("№2 · 26,7 Гц","4 × 0 Гц"))
+        self.assertIn("4 × 0 Гц → 4 × 0 Гц",report.render(self.old,self.new))
+
+    def test_first_read_after_gap_has_publication_strictly_inside(self):
+        end = T+timedelta(seconds=12)
+        last = int(end.timestamp())
+        data = [(end+timedelta(seconds=1),["","UNREADABLE","OK","3",str(last-2),str(last-4)])]
+        def found():
+            return report.service_evidence(data,[],T,end)[0]
+        self.assertEqual(found(),{"log","updated"})
+        data[0][1][4] = str(last-1)
+        self.assertEqual(found(),{"log"})
+
+    def test_service_coverage_without_any_gaps_in_station(self):
+        data = []
+        for sec,stamp,code in [(1,-1,0),(2,1,0),(4,1,0),(6,4,2),(12,4,2)]:
+            epoch = int(T.timestamp())
+            data.append([str(T+timedelta(seconds=sec)),"READ",
+                         *radio_sample(modem(epoch+stamp,state=code),epoch+sec)])
+        save(self.new/"Service.csv",("Время ПК",)+("",)*9,data)
+        text = report.service_summary(self.new,T,T+timedelta(seconds=15))
+        for part in ("измерений SERVICE — 1","публикаций с ошибкой — 1","3 из 5","дольше 5 с — 1"):
+            self.assertIn(part,text)
+        save(self.new/"Station.csv",(*FIELDS,"Режим ПЛК"),[point(s)[1] for s in (0,5,10,15)])
+        page = report.render(self.old,self.new)
+        self.assertIn("Таких пауз нет",page)
+        self.assertIn(text,page)
+
     def test_partial_last_row_missing_files_and_no_html_injection(self):
         with (self.new/"Station.csv").open("ab") as out:
             out.write(b"<script>untrusted")

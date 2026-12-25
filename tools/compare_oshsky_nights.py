@@ -17,6 +17,7 @@ DAY = timedelta(days=1)
 MINIMUM = datetime(2026, 12, 25, 0, 22)  # First logger started at 00:21:01.
 END = datetime(2026, 12, 26, 8)
 REPORT = "Сравнение ночей.html"
+FOUR_ZERO = "4 × 0 Гц"
 STATION = {"Станция", "Уставка", "Приводы", "Связь", "Карта", "Схема", "Автосмена"}
 
 
@@ -141,13 +142,17 @@ def service_evidence(service, links, a, b):
     findings = set()
     prev = a
     for stamp, row in service:
-        if seconds(prev, stamp)>5 or row[1] in ("UNREADABLE","EMPTY"):
-            findings.add("log")
-        prev = stamp
         if row[2] == "OK" and start < int(row[5]) <= int(row[4]) < end:
             findings.add("updated")
         if row[2] == "ERROR" and start < int(row[4]) < end:
             findings.add("timeout" if row[6] == "2" else "error")
+        # The first read following b may contain an internal publication.
+        # It does not establish recorder coverage or a read error during the gap.
+        if stamp >= b:
+            continue
+        if seconds(prev, stamp)>5 or row[1] in ("UNREADABLE","EMPTY"):
+            findings.add("log")
+        prev = stamp
         if row[2] in ("STALE_PUBLICATION","STALE_SAMPLE"):
             findings.add("old")
         if row[2] in ("INVALID","UNREADABLE"):
@@ -175,7 +180,7 @@ def details(folder, result):
         while packet and packet[0] < b:
             section.append(packet)
             packet = next(packets, None)
-        samples = service[bisect_right(ts,a):bisect_left(ts,b)]
+        samples = service[bisect_right(ts,a):bisect_left(ts,b)+1]
         found, counts = service_evidence(samples, section, a, b)
         covered = lower is not None and lower <= a and packet is not None
         yield a, b, found, counts if covered else None
@@ -187,6 +192,53 @@ def num(x, precision=1):
 
 def ratio(part, whole):
     return f"{part} из {whole} ({num(100*part/whole,2)} %)" if whole else "—"
+
+
+def service_summary(folder, first, last):
+    replies, errors, samples = set(), set(), Counter()
+    interruptions = 0
+    start, end = first.timestamp(), last.timestamp()
+    previous = first
+    for stamp, row in rows(folder, "Service.csv", (10,)):
+        if not first <= stamp <= last:
+            continue
+        if stamp < previous:
+            raise ValueError("Нарушен порядок отметок SERVICE")
+        interruptions += seconds(previous,stamp) > 5
+        previous = stamp
+        samples[row[2]] += 1
+        if row[2] == "OK" and start <= int(row[5]) <= int(row[4]) <= end:
+            replies.add((row[3],row[4],row[5]))
+        if row[2] == "ERROR" and start <= int(row[4]) <= end:
+            errors.add((row[3],row[4]))
+    if not samples:
+        return "За этот интервал нет записей SERVICE."
+    interruptions += seconds(previous,last) > 5
+    return (f"Модем за время записи станции · разных успешных измерений SERVICE — {len(replies)}, "
+            f"публикаций с ошибкой — {len(errors)}. Свежие значения при чтении на ПК — "
+            f"{ratio(samples['OK'],sum(samples.values()))}. Перерывов в записи SERVICE дольше 5 с — {interruptions}.")
+
+
+def adjacent_frequencies(records, pauses):
+    """Closest drive block on each side, without skipping an incomplete block."""
+    drives = [(t,r) for t,r in records if r[1]=="Приводы"]
+    times = [t for t,_ in drives]
+
+    def label(index, edge):
+        if not 0 <= index < len(drives) or abs(seconds(times[index],edge)) > 10:
+            return "нет блока"
+        row = drives[index][1]
+        values = frequencies(row)
+        positive = [f"№{i+1} · {num(hz)} Гц" for i,hz in enumerate(values)
+                    if hz and row[8+i]=="1"]
+        if positive:
+            return ", ".join(positive)
+        if values == [0]*4 and row[8:12] == ["1"]*4:
+            return FOUR_ZERO
+        return "нет полных данных"
+
+    for a,b in pauses:
+        yield (a,b), (label(bisect_right(times,a)-1,a),label(bisect_left(times,b),b))
 
 
 def timeline(a,b,start,end):
@@ -253,19 +305,30 @@ def render(first, second):
         events = list(details(second,full))
     except (OSError,ValueError,UnicodeError,csv.Error):
         events = [(a,b,{"unknown"},None) for a,b in full["pauses"]]
+    try:
+        modem = service_summary(second,full["first"],full["last"])
+    except (OSError,ValueError,UnicodeError,csv.Error):
+        modem = "Сведения о работе SERVICE за всю запись недоступны."
+    edges = dict(adjacent_frequencies(current,full["pauses"]))
+    quiet = sum(pair == (FOUR_ZERO, FOUR_ZERO) for pair in edges.values())
     descriptions = {"updated":"Новый ответ", "timeout":"Нет ответа SERVICE", "error":"Ошибка SERVICE", "old":"Просрочка",
                     "missing":"Нет чтения SERVICE", "log":"Пробел записи на ПК", "unknown":"Нет сверки"}
     event_rows = []
     for a,b,found,counts in sorted(events,key=lambda e:e[1]-e[0],reverse=True):
         desc = " · ".join(label for k,label in descriptions.items() if k in found) or "Нет новой пробы внутри"
         opc = "—" if counts is None else " / ".join(str(counts[k]) for k in ("Tx","Rx","ERR","invalid"))
-        event_rows.append(f"<tr><th>{a:%d.%m %H:%M:%S} – {b:%H:%M:%S}</th><td>{num(seconds(a,b))}</td><td>{opc}</td><td>{desc}</td></tr>")
+        before, after = edges[a,b]
+        event_rows.append(f"<tr><th>{a:%d.%m %H:%M:%S} – {b:%H:%M:%S}<br><small>{before} → {after}</small></th>"
+                          f"<td>{num(seconds(a,b))}</td><td>{opc}</td><td>{desc}</td></tr>")
     longest = max((seconds(a,b) for a,b in full["pauses"]), default=0)
     stops = ratio(s["stop_samples"],len(full["drives"]))
     tail = ("После последнего блока и до 08:00 состояние неизвестно." if seconds(full["last"],END)>15 else "")
     responses = sum("updated" in event[2] for event in events)
     unknown = sum("unknown" in event[2] or "log" in event[2] for event in events)
-    body = (f'<p>Новый ответ модема внутри паузы — {responses} из {len(events)}. '
+    body = (f'<p>У всех четырёх ПЧ по 0 Гц с обеих сторон паузы — {quiet} из {len(events)}. '
+            'Под временем указаны ближайшие блоки до и после паузы в пределах 10 с. '
+            'Показаны только частоты с качеством 1.</p>'
+            f'<p>Новый ответ модема внутри паузы — {responses} из {len(events)}. '
             f'Пробел в записи на ПК или отсутствие сверки — {unknown} из {len(events)}.</p>'
             '<div class="scroll"><table class="events"><thead><tr><th>Границы паузы</th><th>Секунды</th>'
             '<th>Tx / Rx / ERR / брак</th><th>Модем и запись</th></tr></thead><tbody>'
@@ -302,6 +365,7 @@ th:first-child,.events td:last-child{{grid-column:1/-1}}thead th:first-child,.ev
 Учтены только показания с качеством 1 у всех ПЧ. Режим и RUN должны быть получены не более 10 с назад.</p>
 <p>Ненулевой режим — {ratio(s['mode_nonzero'],s['mode_read'])}. Ненулевая маска RUN — {ratio(s['run_nonzero'],s['run_read'])}.
 Блоков с частотой выше нуля — {s['P']}. По команде RUN нельзя установить вращение. Состояние внутри пауз неизвестно.</p>
+<p>{modem}</p>
 {comparison_section}
 <h2>Все паузы второй записи свыше 10 с</h2>
 <p>Самые длинные вверху. Tx и Rx — события отправки и приёма в MasterOPC, ERR — строки ошибок, брак — неверная длина или CRC. Тире означает отсутствие полного охвата журнала.</p>
