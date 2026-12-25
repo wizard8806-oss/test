@@ -184,5 +184,91 @@ class MorningLog(unittest.TestCase):
                 night.run(path, path, morning=True)
 
 
+def modem(epoch, sampled=None, state=0, *, signal=31):
+    fields = (0, -1, -1, -1) if state else (epoch if sampled is None else sampled, signal, 2, 11679)
+    data = ["ARADIO1", "SERVICE", "abcd"*8, 22, epoch, fields[0], state, *fields[1:]]
+    return ("\n".join(map(str, data))+"\n").encode("ascii")
+
+
+class SecondNight(unittest.TestCase):
+    def test_service_uses_publication_and_measurement_time(self):
+        ok = modem(1000, 995)
+        self.assertEqual(night.radio_sample(ok,1010), ("OK",22,1000,995,0,31,2,11679))
+        self.assertEqual(night.radio_sample(ok,1011)[0], "STALE_SAMPLE")
+        self.assertEqual(night.radio_sample(modem(1000,signal=99),1000)[5],99)
+        for state in range(1,6):
+            error = modem(1000,state=state)
+            self.assertEqual(night.radio_sample(error,1020),("ERROR",22,1000,"",state,"","",""))
+            self.assertEqual(night.radio_sample(error,1021)[0],"STALE_PUBLICATION")
+        self.assertEqual(night.radio_sample(ok,1021)[-3:], ("","",""))
+        self.assertEqual(night.radio_sample(None,1000)[0],"UNREADABLE")
+        for raw in (ok[:-1], ok+b"secret\n", ok.replace(b"SERVICE",b"USB"),
+                    modem(1003), modem(1000,1001), modem(1000,signal=33), b"", b"=x"):
+            self.assertEqual(night.radio_sample(raw,1000),("INVALID",)+("",)*7)
+
+    def test_mode_is_from_same_frame_and_does_not_imply_a_run(self):
+        start, end = night.SECOND_START, night.SECOND_END
+        station, hours = StringIO(), StringIO()
+        session = night.Capture(station, hours, start, end, mode=True)
+        self.assertEqual(session.append(
+            frames(2300,[0,0,28,1,0,0,0],start) +
+            frames(2302,[27,1,1,0,1],start+timedelta(seconds=6)) +
+            frames(2300,[12],start+timedelta(seconds=7)) +
+            frames(2300,[90],end), end),3)
+        rows = list(csv.reader(StringIO(station.getvalue()),delimiter=";"))
+        self.assertEqual([r[-1] for r in rows],["Режим ПЛК","0","","12"])
+        self.assertEqual([r[13] for r in rows[1:]],["0","1",""])
+
+    @patch("oshsky_night_log.datetime", wraps=datetime)
+    def test_midnight_rotation_no_backfill_and_no_false_radio_success(self,clock):
+        start = night.SECOND_START.replace(hour=23,minute=59,second=54)
+        clock.now.return_value, clock.min = start, datetime.min
+        base = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        log, radio, dest = base/"Server.log", base/"radio.txt", base/"night2"
+        past = frames(2300,[90],start-timedelta(seconds=3))
+        data = past+frames(2300,[0],start+timedelta(seconds=2))
+        def read(path):
+            elapsed = (clock.now.return_value-start).total_seconds()
+            if path==radio:
+                if elapsed==4:
+                    raise PermissionError()
+                return modem(int(clock.now.return_value.timestamp()), state=2 if elapsed==10 else 0)
+            self.assertEqual(path,log)
+            if elapsed==8:
+                raise OSError()
+            return past if not elapsed else data
+        def sleep(seconds):
+            self.assertEqual(seconds,2)
+            clock.now.return_value += timedelta(seconds=seconds)
+            if (clock.now.return_value-start).total_seconds()>=18:
+                (dest/"STOP").touch()
+        with patch.object(night,"shared_tail",side_effect=read),patch.object(night.time,"sleep",sleep):
+            night.run(log,dest,radio=radio)
+            with self.assertRaisesRegex(SystemExit, "уже существует"):
+                night.run(log,dest,radio=radio)
+        def saved(name):
+            text = (dest/name).read_text(encoding="utf-8-sig")
+            self.assertNotIn("abcd",text)
+            return list(csv.reader(text.splitlines(),delimiter=";"))[1:]
+        self.assertEqual([r[-1] for r in saved("Station.csv")],["0"])
+        self.assertEqual([r[1] for r in saved("Link.csv")],["Tx","Rx"])
+        service = saved("Service.csv")
+        self.assertEqual(len(service),9)
+        self.assertEqual([r[1] for r in service if r[1]],["READ","UNREADABLE","READ"])
+        self.assertEqual(service[2][2],"UNREADABLE")
+        self.assertEqual(service[4][2],"OK")
+        self.assertEqual(service[5][2],"ERROR")
+        self.assertTrue(service[-1][0].startswith("2026-12-26"))
+
+    @patch("oshsky_night_log.datetime", wraps=datetime)
+    def test_outside_second_window_no_reads(self,clock):
+        with patch.object(night,"shared_tail") as read:
+            for now in (night.SECOND_START-timedelta(seconds=1), night.SECOND_END):
+                clock.now.return_value = now
+                with self.assertRaisesRegex(SystemExit, "Вне интервала"):
+                    night.run(Path("unused"),Path("unused"),radio=Path("radio"))
+            read.assert_not_called()
+
+
 if __name__=="__main__":
     unittest.main()

@@ -18,6 +18,8 @@ from contextlib import nullcontext
 END = datetime(2026, 12, 25, 8)
 START = END - timedelta(hours=8)
 NOON = END + timedelta(hours=4)
+SECOND_START = datetime(2026, 12, 25, 19)
+SECOND_END = datetime(2026, 12, 26, 8)
 LIMIT = 512 * 1024
 LINE = re.compile(rb"^\[(.{23})\].*?codex::Device1:.*? (Tx|Rx): \[(\d+)\] (.*)")
 FORMAT = "%d-%m-%Y %H:%M:%S.%f"
@@ -123,11 +125,13 @@ def samples(words):
 
 
 class Capture:
-    def __init__(self, station, hours, start=START-timedelta(minutes=5), end=END):
+    def __init__(self, station, hours, start=START-timedelta(minutes=5), end=END, *, mode=False):
         self.start, self.end = start, end
+        self.mode = mode
         self.station = csv.writer(station, delimiter=";")
         self.hours = csv.writer(hours, delimiter=";")
-        self.station.writerow(FIELDS)
+        self.fields = FIELDS + (("Режим ПЛК",) if mode else ())
+        self.station.writerow(self.fields)
         self.hours.writerow(("Время ПК", "Насос", "Минуты RUN", "Целые часы", "Остаток минут"))
         self.latest = {}
 
@@ -136,7 +140,15 @@ class Capture:
         for stamp, words in replies(data):
             if not self.start <= stamp < self.end or stamp > now:
                 continue
-            for label, values in samples(words):
+            blocks = list(samples(words))
+            if self.mode and 2300 in words:
+                # No inference from RUN. R2300 may arrive in a different reply.
+                station = next((v for k, v in blocks if k == "Станция"), None)
+                if station is None:
+                    blocks.append(("Режим", {len(FIELDS): words[2300]}))
+                else:
+                    station[len(FIELDS)] = words[2300]
+            for label, values in blocks:
                 key = (label, values[0]) if label == "RUN" else label
                 if stamp <= self.latest.get(key, datetime.min):
                     continue
@@ -145,7 +157,7 @@ class Capture:
                 if label == "RUN":
                     self.hours.writerow((at, *values, *divmod(values[1], 60)))
                 else:
-                    row = [at, label] + [None] * (len(FIELDS)-2)
+                    row = [at, label] + [None] * (len(self.fields)-2)
                     for index, value in values.items():
                         row[index] = str(value).replace(".", ",") if isinstance(value, float) else value
                     self.station.writerow(row)
@@ -155,7 +167,8 @@ class Capture:
 
 class Link:
     """Keep only times, directions, lengths and frame checks from this node."""
-    def __init__(self, stream):
+    def __init__(self, stream, start=END, end=NOON):
+        self.start, self.end = start, end
         self.writer = csv.writer(stream, delimiter=";")
         self.writer.writerow(("Время ПК", "Событие", "Байт", "CRC"))
         self.latest = None
@@ -172,7 +185,7 @@ class Link:
                 stamp = datetime.strptime(line[1:24].decode("ascii"), FORMAT)
             except ValueError:
                 continue
-            if not END <= stamp < NOON or stamp > now:
+            if not self.start <= stamp < self.end or stamp > now:
                 continue
             length = check = ""
             match = LINE.match(line)
@@ -199,8 +212,40 @@ class Link:
             self.writer.writerow((stamp.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3], event, length, check))
 
 
-def run(log, folder, *, morning=False):
+def radio_sample(raw, epoch):
+    """Independent Radio03 publication. Never export run ID, paths or raw text."""
+    missing = ("INVALID",) + ("",)*7
+    if raw is None:
+        return ("UNREADABLE",) + missing[1:]
+    if len(raw) > 512 or not raw.endswith(b"\n"):
+        return missing
+    lines = raw.splitlines()
+    if (len(lines) != 10 or lines[:2] != [b"ARADIO1", b"SERVICE"]
+            or not re.fullmatch(rb"[0-9a-fA-F]{32}", lines[2])
+            or any(not re.fullmatch(rb"-?[0-9]{1,12}", s) for s in lines[3:])):
+        return missing
+    seq, published, sampled, state, signal, rat, mv = map(int, lines[3:])
+    if (seq < 1 or not 0 < published <= epoch+2 or not 0 <= state <= 5
+            or not 0 <= sampled <= published):
+        return missing
+    if state == 0 and (not sampled or not (0 <= signal <= 32 or signal == 99)
+                       or not 0 <= rat <= 255 or not 0 <= mv <= 4294967295):
+        return missing
+    if state and (sampled, signal, rat, mv) != (0, -1, -1, -1):
+        return missing
+    status = ("STALE_PUBLICATION" if epoch-published > 20 else "ERROR" if state
+              else "STALE_SAMPLE" if epoch-sampled > 15 else "OK")
+    values = (signal, rat, mv) if status == "OK" else ("", "", "")
+    return (status, seq, published, sampled or "", state, *values)
+
+
+def run(log, folder, *, morning=False, radio=None):
+    second = radio is not None
+    if second and morning:
+        raise ValueError("Выберите один интервал")
     start, end = (END, NOON) if morning else (START, END)
+    if second:
+        start, end = SECOND_START, SECOND_END
     now = datetime.now()
     if not start <= now < end:
         raise SystemExit("Вне интервала записи")
@@ -211,41 +256,74 @@ def run(log, folder, *, morning=False):
         raise SystemExit("Нет свежих пар чтения в журнале")
     if shutil.disk_usage(folder.parent).free < 256*1024*1024:
         raise SystemExit("Мало свободного места")
-    if folder.exists():
+    if folder.exists() or folder.is_symlink():
         raise SystemExit("Каталог результатов уже существует")
     folder.mkdir()
     with (folder/"Station.csv").open("x", encoding="utf-8-sig", newline="") as station, \
          (folder/"Hours.csv").open("x", encoding="utf-8-sig", newline="") as hours, \
          ((folder/"Link.csv").open("x", encoding="utf-8-sig", newline="")
-          if morning else nullcontext()) as trace:
-        report = Capture(station, hours, start if morning else start-timedelta(minutes=5), end)
-        link = Link(trace) if trace else None
+          if morning or second else nullcontext()) as trace, \
+         ((folder/"Service.csv").open("x", encoding="utf-8-sig", newline="")
+          if second else nullcontext()) as service:
+        # Ignore buffered lines from before the actual start of the second test.
+        if second:
+            start = now
+        report = Capture(station, hours, start if trace else start-timedelta(minutes=5),
+                         end, mode=second)
+        link = Link(trace, start, end) if trace else None
+        if service:
+            writer = csv.writer(service, delimiter=";")
+            writer.writerow(("Время ПК", "Чтение Server.log", "SERVICE", "Номер", "Публикация Unix",
+                             "Измерение Unix", "Код", "CSQ", "RAT", "Питание мВ"))
+        log_status = "READ"
         while datetime.now() < end and time.monotonic() < deadline:
             report.append(data, datetime.now())
             station.flush()
             hours.flush()
-            if link and trace.tell() < 24*1024*1024:
+            if link and trace.tell() < (64 if second else 24)*1024*1024:
                 link.append(data, datetime.now())
                 trace.flush()
             if ((folder/"STOP").exists() or max(station.tell(), hours.tell()) > 24*1024*1024
                     or shutil.disk_usage(folder).free < 256*1024*1024):
                 break
-            time.sleep(min(8, max(0, deadline-time.monotonic())))
-            if datetime.now() >= end or (folder/"STOP").exists():
-                break
+            # The SERVICE snapshot is replaced, whereas Server.log retains
+            # earlier frames. Read the tiny file four times per log pass.
+            for i in range(4 if service else 1):
+                if service:
+                    try:
+                        raw = shared_tail(radio)
+                    except OSError:
+                        raw = None
+                    observed = datetime.now()
+                    if not start <= observed < end:
+                        return
+                    writer.writerow((observed.isoformat(" ", timespec="milliseconds"),
+                                     log_status if i == 0 else "",
+                                     *radio_sample(raw, int(observed.timestamp()))))
+                    service.flush()
+                time.sleep(min(2 if service else 8, max(0, deadline-time.monotonic())))
+                if datetime.now() >= end or time.monotonic() >= deadline or (folder/"STOP").exists():
+                    return
             try:
                 data = shared_tail(log)
+                log_status = "READ" if data else "EMPTY"
             except OSError:
                 # No data is generated during log rotation or a gap.
                 data = b""
+                log_status = "UNREADABLE"
 
 
 if __name__ == "__main__":
     if os.name != "nt":
         raise SystemExit("Нужен Windows")
-    if sys.argv[1:] not in ([], ["--morning"]):
-        raise SystemExit("Допускается только --morning")
+    if sys.argv[1:] not in ([], ["--morning"], ["--second-night"]):
+        raise SystemExit("Допускается только --morning или --second-night")
     base = Path(os.environ["PROGRAMDATA"]) / "InSAT/MasterOPC Universal Modbus Server"
     morning = sys.argv[1:] == ["--morning"]
+    second = sys.argv[1:] == ["--second-night"]
     name = "Oshsky-Morning-25" if morning else "Oshsky-Night-25"
-    run(base/"SERVERLOGS/Server.log", Path(__file__).parent/name, morning=morning)
+    radio = None
+    if second:
+        name = "Oshsky-Night-26"
+        radio = Path(os.environ["PROGRAMDATA"])/"Automatika/Station50008/radio.txt"
+    run(base/"SERVERLOGS/Server.log", Path(__file__).parent/name, morning=morning, radio=radio)
