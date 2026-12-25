@@ -10,8 +10,9 @@ from pathlib import Path
 import sys
 
 from audit_oshsky_r1m import PDW, checked, indexed
+from oshsky_drive_sim import OUTAGES
 from prepare_oshsky_r1q import CANDIDATE
-from test_oshsky_drive_sim import cycle_delays
+from test_oshsky_drive_sim import cycle_delays, read as read_block
 from test_oshsky_r1q import PollCPU
 from validate_three_pump_pdw_candidate import Machine as Logic
 
@@ -74,11 +75,12 @@ class Bench(PollCPU):
         assert self.settle() == (0 if mode == "stop" else group)
         self.check_link(ALL)
 
-    def check_link(self, live):
+    def check_link(self, live, inputs=ALL):
         assert self.mask(610) == live
         assert self.mask(1559) == ALL ^ live
-        assert self.mask(408) == self.mask(1400) == live
-        assert self.bits["M", 412] == (not live)
+        available = live & inputs
+        assert self.mask(408) == self.mask(1400) == available
+        assert self.bits["M", 412] == (not available)  # AUTO_NO_PUMPS
         assert self.bits["M", 620] == self.bits["M", 102] == bool(live)
         source = (live & -live).bit_length()
         assert self.regs["R", 130] == source
@@ -221,6 +223,48 @@ def sweeps(base):
     print("Timed failure and recovery, leader 3, four individual outages and total loss PASS")
 
 
+def stop_trial(base):
+    """Run all five outages in a single STOP session. No serial I/O."""
+    # Check the last four seconds of each loss and the same window after
+    # replies resume. Leave room for an in-flight row and a complete sweep.
+    expected = {}
+    for start, end, unit in OUTAGES:
+        lost = (1 << (unit-1)) if unit else ALL
+        for offset in range(80, 120):
+            expected[start*10 + offset] = ALL ^ lost
+            expected[end*10 + offset] = ALL
+
+    for period in (27, 37, 49):
+        delays = cycle_delays(period)
+        for inputs in (0, ALL):
+            b = deepcopy(base)
+            b.seed("stop", 0, 1)
+            for i in DRIVES:
+                b.bits["X", i+1] = bool(inputs & (1 << i))
+            slot = remaining = 0
+            for t in range(1500):
+                if not remaining:
+                    rows = b.active()
+                    assert len(rows) == 10
+                    row = rows[slot]
+                    muted = any(a*10 <= t < z*10 and target in (0, row[0])
+                                for a, z, target in OUTAGES)
+                    remaining = delays[slot]
+                remaining -= 1
+                if remaining:
+                    quality = b.tick(t+8)
+                else:
+                    # A timeout is a failed completion, never a zero sample.
+                    words = None if muted else read_block(row[0], row[6]-1, row[2])
+                    quality = b.tick(t+8, slot, failed=muted, captured=rows, received=words)
+                    slot = (slot + 1) % len(rows)
+                assert b.settle() == b.mask(360) == b.mask(1200) == 0
+                if t in expected:
+                    b.check_link(expected[t], inputs)
+                    assert sum(bool(q) << i for i, q in enumerate(quality)) == expected[t]
+    print("STOP 150 s, five losses and recoveries, three periods, contacts open/closed PASS")
+
+
 def exercise(source, candidate):
     old, new = checked(source, PDW), checked(candidate, CANDIDATE)
     reference = indexed(new)[1]
@@ -235,6 +279,7 @@ def exercise(source, candidate):
             b.tick(i, i, received=(350+i-4,) if i >= 4 else None)
         if version == "r1q":
             sweeps(b)
+            stop_trial(b)
         count = transitions(b)
         assert count == 600
         boundaries(b)
