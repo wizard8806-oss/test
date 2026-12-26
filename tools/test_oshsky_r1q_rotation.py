@@ -347,6 +347,40 @@ def lost_target(program):
     print('Lost #3 at stop: alternate #1, old #2 without switch credit, or no target PASS')
 
 
+def repeated_loss(initial, scan, lost, first, expected):
+    """Two errors with a single good reply between them, then two good sweeps."""
+    cpu = deepcopy(initial)
+    pressure = lost + 4
+    for slot in (lost, pressure):
+        assert cpu.active()[slot][0] == lost + 1
+    assert cpu.active()[lost][2] == 7 and cpu.active()[pressure][2] == 1
+
+    # Inject completions at the FUN150 boundary. A pressure reply alone
+    # restores the link without refreshing frequency and current.
+    events = ((lost, True), (first, False), (pressure, True),
+              (pressure, False), (lost, False))
+    for tick, (slot, failed) in enumerate(events, 10):
+        quality = cpu.tick(tick, slot, failed=failed)
+        offline = 1 << lost if failed else 0
+        assert cpu.mask(610) == (15 ^ offline)
+        if tick == 11:
+            assert bool(quality[lost]) == (first == lost)
+        # Check the first pass as well as the next one. The alarm coils
+        # are evaluated by scan(), not by the synthetic bus completion.
+        for _ in range(2):
+            assert scan(cpu) == expected, (lost, first, tick, expected)
+            assert cpu.mask(1559) == offline
+            assert cpu.mask(1200) == expected and cpu.mask(360) == 0
+
+    for _ in range(2):
+        for slot in range(len(cpu.active())):
+            tick += 1
+            cpu.tick(tick, slot)
+            assert scan(cpu) == expected
+            assert cpu.mask(1200) == expected and cpu.mask(360) == 0
+            assert cpu.mask(610) == 15 and cpu.mask(1559) == 0
+
+
 def group_loss(raw, names):
     """Join queue capture to the saved RUN gates, with only the leader demanded."""
     nets = indexed(raw)[1]
@@ -368,6 +402,7 @@ def group_loss(raw, names):
         return cpu.mask(1, 'Y')
 
     counts = [0, 0, 0]  # lost leader, idle member, outside membership
+    repeats = 0
     for lead in range(4):
         ready = deepcopy(base)
         demand = 1 << lead
@@ -407,6 +442,9 @@ def group_loss(raw, names):
                 assert m.mask(610) == 15
                 assert scan(m) == expected and scan(m) == expected
                 counts[0 if lost == lead else 1 if member else 2] += 1
+                for first in (lost, lost + 4):
+                    repeated_loss(initial, scan, lost, first, expected)
+                    repeats += 1
 
             if mask == 7 and lead == 1:
                 # Also check a scheduled handover while Y2 alone was on.
@@ -420,8 +458,9 @@ def group_loss(raw, names):
                 assert initial.regs['R', 488] == 2 and initial.regs['R', 2152] == 3
                 assert not initial.bits['M', 740] and not initial.bits['M', 1000]
     assert counts == [32, 48, 48]
+    assert repeats == 256
     print(len(order), 'rungs: loss of leader / idle member / nonmember', counts,
-          'and scheduled Y2 drop PASS')
+          'and scheduled Y2 drop PASS,', repeats, 'double losses and recoveries PASS')
 
 
 def exercise(source, candidate):
