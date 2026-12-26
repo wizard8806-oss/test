@@ -231,12 +231,18 @@ def draft_ids(svr):
     return result
 
 
-def variables(raw):
+def variables(raw, *, view_only=False):
     """Add bench bindings, independent history and four local entry buffers."""
     src = Layout(raw).run().records
+    keys = tuple(
+        k
+        for k in ITEMS
+        if not view_only
+        or (k not in VERSION_TAGS and not k.startswith(("Remote", "Sp")) and k != "PressureSP_Command")
+    )
     items = [
         only(src, "address", "codex.Device1." + ("PlcSchemaVersion" if k in VERSION_TAGS else k))
-        for k in ITEMS
+        for k in keys
     ]
     trends = [only(src, "name", k) for k in SOURCES]
     require(len({v["id"] for v in src}) == len(src), "Повтор идентификатора переменной")
@@ -268,7 +274,7 @@ def variables(raw):
     )
     uid = max(struct.unpack_from("<I", raw, v["body"])[0] for v in src)
     added = bytearray()
-    for i, (key, v) in enumerate(zip((*ITEMS, *SOURCES), items + trends, strict=True)):
+    for i, (key, v) in enumerate(zip((*keys, *SOURCES), items + trends, strict=True)):
         name = "Bench" + key
         require(name.casefold() not in used, "Имя уже используется " + name)
         tail = raw[v["address_position"] : v["end"]]
@@ -284,7 +290,7 @@ def variables(raw):
     after = Layout(result).run().records
     require(after[: len(src)] == src and len(after) == len(src) + size, "Изменены исходные переменные")
     require(
-        [r["address"] for r in after[len(src) : len(src) + len(items)]] == [PREFIX + k for k in ITEMS],
+        [r["address"] for r in after[len(src) : len(src) + len(items)]] == [PREFIX + k for k in keys],
         "Ошибка привязки стенда",
     )
     return result
@@ -764,7 +770,37 @@ begin
 end;"""
 
 
-def diagnostics(text):
+def observer():
+    """Keep the same page for inspection, with no dispatch code or writable OPC controls."""
+    disable = "\n".join(f"  {key}.Enabled:=False;" for key in (*controls(), *ENTRY))
+    targets = "\n".join(
+        f"""  Display:='—';
+  if Live and BenchRead('Pump{i}ManualFrequencyViewRaw',Raw) and
+     (Raw>=100) and (Raw<=500) then Display:=FormatFloat('0.0',Raw/10.0);
+  if not {field}.Outer then
+    if {field}.AsStr<>Display then {field}.Value:=Display;"""
+        for i, field in enumerate(DRAFT, 1)
+    )
+    return f"""procedure BenchConnected;
+begin
+{disable}
+  BenchHint.Text:='Просмотр стенда. Для управления требуется проверенная конфигурация MasterOPC.';
+  BenchSpNote.Text:='Изменение уставки отключено.';
+  BenchRemoteStatus.Text:='Управление стендом отключено.';
+  BenchNote.Text:='Проверьте, что показания относятся к стенду.';
+end;
+
+procedure BenchTickUi;
+var Live: Boolean; Raw: Int64; Display: string;
+begin
+  BenchConnected;
+  BenchPaint;
+  Live:=BenchFresh;
+{targets}
+end;"""
+
+
+def diagnostics(text, *, view_only=False):
     require("BenchTickUi" not in text, "Стенд уже добавлен")
     for key in (
         "SpControlActor",
@@ -791,13 +827,25 @@ def diagnostics(text):
         "  ProcessTitle.Text:='" + SITE + "';",
         text,
     )
-    declarations, code = control_code()
-    text = replace_once(text, r"^interface[ \t]*$", "interface\n" + PUBLIC)
+    if view_only:
+        public = "\n".join(
+            line
+            for line in PUBLIC.splitlines()
+            if line.startswith(
+                ("procedure BenchTickUi;", "procedure BenchConnected;", "procedure BenchHistoryOpen(")
+            )
+        )
+        declarations, code = BENCH_GLOBALS, observer()
+        timer = TIMER[TIMER.index("procedure BenchHistoryOpen(") :]
+    else:
+        public, timer = PUBLIC, TIMER
+        declarations, code = control_code()
+    text = replace_once(text, r"^interface[ \t]*$", "interface\n" + public)
     text = replace_once(text, r"^implementation[ \t]*$", "implementation\n" + declarations)
-    return replace_once(text, r"^end\.\s*\Z", bench_code() + "\n" + code + "\n" + TIMER + "\nend.")
+    return replace_once(text, r"^end\.\s*\Z", bench_code() + "\n" + code + "\n" + timer + "\nend.")
 
 
-def scripts(raw):
+def scripts(raw, *, view_only=False):
     """Retain all native event IDs and headers. The bench owns its click events."""
     rows = parse_scripts(raw)
     updated = list(rows)
@@ -811,7 +859,7 @@ def scripts(raw):
         updated[i] = (*row[:3], transform("\n".join(row[3])).split("\n"))
 
     change("OperatorConsole", console)
-    change("StationDiagnostics", diagnostics)
+    change("StationDiagnostics", lambda s: diagnostics(s, view_only=view_only))
     change(
         "StationDiagnosticsTimer",
         lambda s: replace_once(s, r"\bOshRemoteObserve;", "OshRemoteObserve;\n  BenchTickUi;"),
@@ -831,6 +879,9 @@ def scripts(raw):
         "BenchOverview": "UiGoPage('PageControlBench',GetClientName);",
         "BenchHistory": "BenchHistoryOpen(GetClientName);",
     }
+    if view_only:
+        for key in (*controls(), *ENTRY):
+            actions[key] = "BenchConnected;"
     events = {}
     for key, statement in actions.items():
         require(key + "_Event" not in names, "Повтор события " + key)
@@ -856,7 +907,7 @@ def scripts(raw):
 INPUTS = ("Scripts/Scripts.ssc", "Pages.spg", "Windows.swn", "Variables.svr", "Trends.str")
 
 
-def stage(project, profile, output):
+def stage(project, profile, output, *, view_only=False):
     """Return a file-only delta in a new directory outside live project trees."""
     require(__debug__, "Нельзя отключать проверки формата")
     dest = output.resolve()
@@ -872,41 +923,49 @@ def stage(project, profile, output):
         ),
         "Нужна новая папка вне проектов",
     )
-    for p in (project, project / "Scripts", profile, *(project / f for f in INPUTS)):
+    require(view_only == (profile is None), "Для управления нужен сохранённый профиль MasterOPC")
+    files = [project, project / "Scripts", *(project / f for f in INPUTS)]
+    if profile is not None:
+        files.append(profile)
+    for p in files:
         require(
             not p.is_symlink()
             and not (getattr(p.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT),
             "Обнаружена ссылка",
         )
     original = {f: (src / f).read_bytes() for f in INPUTS}
-    data = profile.read_bytes()
-    profile_copy = manual_profile(data)
-    script, events = scripts(original[INPUTS[0]])
+    data = None if view_only else profile.read_bytes()
+    profile_copy = None if view_only else manual_profile(data)
+    script, events = scripts(original[INPUTS[0]], view_only=view_only)
     win = display_names(original[INPUTS[2]])
-    variables_after = variables(original[INPUTS[3]])
+    variables_after = variables(original[INPUTS[3]], view_only=view_only)
     page = pages(original[INPUTS[1]], events, draft_ids(variables_after))
     trend = trends(original[INPUTS[4]], variables_after)
     updated = dict(zip(INPUTS, (script, page, win, variables_after, trend), strict=True))
     require(
-        profile.read_bytes() == data and all((src / f).read_bytes() == b for f, b in original.items()),
+        (view_only or profile.read_bytes() == data)
+        and all((src / f).read_bytes() == b for f, b in original.items()),
         "Исходные файлы изменились",
     )
-    updated["MasterOPC/" + PROFILE] = profile_copy
+    if profile_copy is not None:
+        updated["MasterOPC/" + PROFILE] = profile_copy
     dest.mkdir(mode=0o700)
-    (dest / "MasterOPC").mkdir(mode=0o700)
+    if profile_copy is not None:
+        (dest / "MasterOPC").mkdir(mode=0o700)
     (dest / "Scripts").mkdir(mode=0o700)
     for name, body in updated.items():
         with (dest / name).open("xb") as stream:
             stream.write(body)
         require((dest / name).read_bytes() == body, "Повреждение записи " + name)
     require(
-        profile.read_bytes() == data and all((src / f).read_bytes() == b for f, b in original.items()),
+        (view_only or profile.read_bytes() == data)
+        and all((src / f).read_bytes() == b for f, b in original.items()),
         "Исходные файлы изменились после сборки. Не использовать результат.",
     )
     return len(events)
 
 
-def choose_files():
+def choose_files(view_only=False):
     import tkinter as tk
     from tkinter import filedialog, messagebox
 
@@ -919,20 +978,28 @@ def choose_files():
         )
         if not source:
             return
-        profile = filedialog.askopenfilename(
-            title="Выберите сохранённую конфигурацию MasterOPC с обоими узлами",
-            filetypes=[("MasterOPC", "*.mbp")],
-        )
-        if not profile:
-            return
-        parent = filedialog.askdirectory(title="Где создать папку Kut-Stand-26 вне Projects?", mustexist=True)
+        profile = None
+        label = "Kut-Stand-View-26" if view_only else "Kut-Stand-26"
+        if not view_only:
+            profile = filedialog.askopenfilename(
+                title="Выберите сохранённую конфигурацию MasterOPC с обоими узлами",
+                filetypes=[("MasterOPC", "*.mbp")],
+            )
+            if not profile:
+                return
+        parent = filedialog.askdirectory(title=f"Где создать папку {label} вне Projects?", mustexist=True)
         if not parent:
             return
-        dest = Path(parent) / "Kut-Stand-26"
-        stage(Path(source).parent, Path(profile), dest)
+        dest = Path(parent) / label
+        stage(Path(source).parent, Path(profile) if profile else None, dest, view_only=view_only)
+        title = (
+            "Пять файлов СКАДА. Стенд только для просмотра."
+            if view_only
+            else "Пять файлов СКАДА и отдельный профиль MasterOPC."
+        )
         messagebox.showinfo(
             "Подготовка завершена",
-            f"Пять файлов СКАДА и отдельный профиль MasterOPC для стендовых проверок\n{dest}\nНужна компиляция в Simple-Editor. Запуска не было.",
+            f"{title}\n{dest}\nНужна компиляция в Simple-Editor. Запуска не было.",
         )
     except Exception as exc:
         messagebox.showerror(
@@ -945,12 +1012,16 @@ def choose_files():
 if __name__ == "__main__":
     import sys
 
-    if len(sys.argv) == 1:
-        choose_files()
+    if len(sys.argv) == 1 or sys.argv[1:] == ["--view-only"]:
+        choose_files(len(sys.argv) > 1)
         sys.exit(0)
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("project", type=Path)
-    cli.add_argument("saved_mbp", type=Path)
+    cli.add_argument("--view-only", action="store_true", help="Только просмотр стенда, без профиля MasterOPC")
+    cli.add_argument("saved_mbp", type=Path, nargs="?")
     cli.add_argument("new_folder", type=Path)
     args = cli.parse_args()
-    print("OFFLINE. Обработчиков стенда", stage(args.project, args.saved_mbp, args.new_folder))
+    print(
+        "OFFLINE. Обработчиков стенда",
+        stage(args.project, args.saved_mbp, args.new_folder, view_only=args.view_only),
+    )

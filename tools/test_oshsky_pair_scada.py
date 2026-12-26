@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -252,8 +253,8 @@ end."""
         0,
         [
             text("ProcessTitle", "Станция  ·  насосная группа", 54, 84, 1190, 58),
-            text("R3Wait", "Таймер", 54, 232, 980, 42),
-            text("R3Summary", "Аварии", 1050, 232, 800, 42),
+            text("R3Wait", "Таймер", 54, 240, 990, 39),
+            text("R3Summary", "Аварии", 1074, 241, 790, 34),
         ],
     )
     page += builder.page(
@@ -342,6 +343,52 @@ class FullStage(unittest.TestCase):
                 pair.stage(src, opc, dest)
             with self.assertRaises(ValueError):
                 pair.pages(pages, {}, {})
+
+    def test_office_no_profile(self):
+        original = example_files()
+        with tempfile.TemporaryDirectory() as root:
+            src = Path(root) / "Projects" / "FullBuild"
+            dest = Path(root) / "Display"
+            (src / "Scripts").mkdir(parents=True)
+            for key, body in original.items():
+                (src / key).write_bytes(body)
+            with self.assertRaisesRegex(ValueError, "сохранённый профиль"):
+                pair.stage(src, None, dest)
+            self.assertFalse(dest.exists())
+            result = subprocess.run(
+                [sys.executable, "-B", pair.__file__, "--view-only", src, dest],
+                capture_output=True,
+                timeout=25,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual({k: (src / k).read_bytes() for k in original}, original)
+            self.assertEqual(
+                {p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()}, set(original)
+            )
+            raw = (dest / "Variables.svr").read_bytes()
+            tags = [v["address"] for v in Layout(raw).run().records if v["address"].startswith(pair.PREFIX)]
+            self.assertEqual(len(tags), 25)
+            self.assertFalse(
+                any(re.search("Remote|_Command|ManualCodeVersion|ManualOutputsVersion", tag) for tag in tags)
+            )
+            rows = pair.parse_scripts((dest / "Scripts/Scripts.ssc").read_bytes())
+            self.assertEqual(len(rows[6:]), 21)
+            self.assertEqual([r[3][1].strip() for r in rows[6:-2]], ["BenchConnected;"] * 19)
+            diag = "\n".join(rows[0][-1])
+            self.assertNotIn("BenchEditFrequency", diag)
+            self.assertNotIn("BenchRemoteWrite", diag)
+            self.assertNotIn("BenchAdjust", diag)
+            self.assertEqual(
+                set(re.findall(r"\b(\w+)\.Value\s*:=", diag)),
+                set(pair.DRAFT) | {"Bench" + t for t in pair.SOURCES},
+            )
+            for key in (*pair.controls(), *pair.ENTRY):
+                self.assertIn(key + ".Enabled:=False;", diag)
+            self.assertIn("BenchHistoryOpen", diag)
+            self.assertEqual(
+                Trends((dest / "Trends.str").read_bytes()).run().groups[MAIN],
+                Trends(original["Trends.str"]).run().groups[MAIN],
+            )
 
     def test_extended_overview(self):
         from build_native_operator_console_01 import native_navigation_grid_pages, repair_visual_page_style
