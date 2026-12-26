@@ -30,6 +30,10 @@ def panel(raw, i):
     assert labels[22] == f"R{2380+i}"
     for k, label in enumerate(CAPTIONS):
         assert labels[145+15*k:160+15*k:3] == [label] * 5
+    assert record(raw, 7, f"NE{9018+28*i}")[-1][48] == f"R{2180+i}"
+    assert record(raw, 7, f"ND{9022+28*i}")[-1][48] == f"R{2420+i}"
+    mask = record(raw, 7, f"MD{9024+28*i}")[-1]
+    assert mask[22] == f"R{2394+i}" and (mask[96], mask[111]) == ("—", "")
 
 
 def snapshot(codes, i, **changes):
@@ -93,14 +97,92 @@ def check_confirmation(source, i):
     return boot, store
 
 
-def rungs(source, i):
+def rung_names(i):
     # Read the final mode and status after propagating the selected contacts.
     names = ["30.01", "30.02", "30.03", "30.07", "65.M046",
              f"65.M{47+7*i:03}", f"65.M{48+7*i:03}", f"65.CSR{84+2*i:03}",
              f"65.M{167+5*i}", f"65.CSRG{1875+i}", f"65.M{168+5*i}", "95.048"]
     names.extend(f"95.{j:03}" for j in range(51, 59))
     names.extend(f"95.M{j+12*i:03}" for j in range(6, 16))
-    return select(source, names)
+    return names
+
+
+def rungs(source, i):
+    return select(source, rung_names(i))
+
+
+def check_two_pumps(source, new, raw):
+    """Compare both captions in one partial scan, with known boundary inputs."""
+    title = record(raw, 7, "Text9006")[-1]
+    assert title[39].startswith("Переключатель шкафа: РУЧНОЙ.")
+    assert "R2300" not in title[2] and "LB2000" not in title[2]
+    assert "LB2000 ON" in record(raw, 1, "Text40040")[-1][2]
+    # Native navigation targets are zero-based. The review path only uses
+    # screen buttons, separate from drive selection and reset.
+    for page, button, label, target in ((7, "SB9134", "Аварии", 9),
+                                        (9, "SB63010", "История ПЧ", 25)):
+        fields = record(raw, page, button)[-1]
+        assert fields[154] == label and int(fields[48]) == target - 1
+    role = record(raw, 1, "MD40056")[-1]
+    assert (role[22], role[227], role[272]) == ("R2320", "Подготовка роли", "Ожидание режима")
+    needed = set(rung_names(0) + rung_names(1))
+    needed.update(("65.M049", "65.CSR013", "65.53", "65.M123", "65.M124", "65.M126",
+                   "70.01–70.04", "95.AI21", "95.M016", "95.M017", "95.M028", "95.M029",
+                   "95.W030", "95.W031", "65.CNF051"))
+    needed.update(f"95.{n}" for n in range(116, 125))
+    order = [short(k) for k in source if short(k) in needed]
+    assert set(order) == needed
+    codes = select(source, order)
+    assert codes == select(new, order)
+
+    def scan(m, **inputs):
+        m.set(**inputs)
+        for code in codes:
+            m.execute(code)
+        # Station mode, messages 1/2, Start 1, role 1, reply visibility 1, inhibit 1.
+        return tuple(int(m.value(k)) for k in (
+            "R2300", "R2380", "R2381", "M1530", "R2320", "R2394", "R3796"))
+
+    def prepared():
+        m = CPU()
+        m.set(X9=1, M331=1, M210=1, M221=1, R2329=27110, R2498=27110, R2499=27110,
+              X1=1, M404=1, M610=1, M710=1, D260=8, R2180=350, R2403=1, R2404=350,
+              D282=350, X2=0, R2181=350, R2421=32768)
+        # Inject a completed transfer. R2420 is the displayed reply. R2190
+        # is a separate, internal comparison value, invisible in the clip.
+        assert scan(m, M1638=1) == (21, 6, 2, 1, 5, 1, 0)
+        assert m.value("R2420") == m.value("R2190") == 350
+        assert m.value("R2395") == m.value("M1531") == 0 and m.value("R2552") == 1
+        m.set(M1638=0)
+        return m
+
+    blocked = (21, 0, 2, 0, 5, 1, 1)
+    for inputs, expected in (
+        ({"D3601": 1}, blocked),
+        ({"M311": 1}, (21, 0, 2, 0, 5, 1, 0)),
+        ({"M384": 1}, (21, 0, 2, 0, 5, 1, 0)),
+        ({"M696": 1, "D251": 1}, (21, 0, 2, 0, 8, 1, 0)),
+        ({"M331": 0}, (20, 0, 0, 0, 5, 0, 0)),
+        ({"M221": 0}, (21, 0, 0, 0, 5, 0, 0)),
+        ({"R2190": 32768}, (21, 5, 2, 0, 5, 1, 0)),
+        ({"M1620": 0}, (21, 5, 2, 0, 5, 0, 0)),
+        ({"X1": 0}, (21, 2, 2, 0, 1, 0, 0)),
+        ({"M610": 0}, (21, 3, 2, 0, 2, 0, 0)),
+    ):
+        actual = scan(prepared(), **inputs)
+        assert actual == expected, (inputs, actual, expected)
+
+    m = prepared()
+    assert scan(m, X9=0)[:4] == (0, 0, 0, 0)
+    assert m.value("R2552") == 0
+
+    # A fresh nonzero fault latches near the end of the selected sequence.
+    # Later zero readings alone leave the inhibit and the default caption.
+    m = prepared()
+    scan(m, M1744=1, R2801=1)
+    assert m.value("D3601") == 1
+    for _ in range(3):
+        assert scan(m, R2801=0) == blocked
 
 
 def verify(old, candidate, hmi):
@@ -108,6 +190,7 @@ def verify(old, candidate, hmi):
     new = indexed(checked(candidate, CANDIDATE))[1]
     raw = checked(hmi, SKM)
     assert check_arm(source) == check_arm(new)
+    check_two_pumps(source, new, raw)
     total = 0
     for i in range(4):
         panel(raw, i)
@@ -137,7 +220,7 @@ def verify(old, candidate, hmi):
             assert actual == expected, (i+1, args, actual, expected)
             total += 1
     print(f"r1l: 8 Start bindings, 4 status fields. r1m/r1q same selected rungs, "
-          f"4 confirmations, 6 selector states and {total} cases.")
+          f"4 confirmations, 6 selector states, {total} cases and paired pump captions.")
 
 
 if __name__ == "__main__":
