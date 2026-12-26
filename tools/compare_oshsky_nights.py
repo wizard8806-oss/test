@@ -62,6 +62,15 @@ def frequencies(row):
     return values
 
 
+def confirmed_frequencies(row):
+    """Match the r1m/r1q STOP (1) and RUN (2) publication rungs."""
+    return [
+        hz if (q == "1" and hz == 0) or
+              (q == "2" and hz is not None and 0 < hz <= 599) else None
+        for hz, q in zip(frequencies(row), row[8:12])
+    ]
+
+
 def classify(values):
     if any(v is not None and v > 0 for v in values):
         return "P"
@@ -228,12 +237,11 @@ def adjacent_frequencies(records, pauses):
         if not 0 <= index < len(drives) or abs(seconds(times[index],edge)) > 10:
             return "нет блока"
         row = drives[index][1]
-        values = frequencies(row)
-        positive = [f"№{i+1} · {num(hz)} Гц" for i,hz in enumerate(values)
-                    if hz and row[8+i]=="1"]
+        values = confirmed_frequencies(row)
+        positive = [f"№{i+1} · {num(hz)} Гц" for i,hz in enumerate(values) if hz]
         if positive:
             return ", ".join(positive)
-        if values == [0]*4 and row[8:12] == ["1"]*4:
+        if values == [0]*4:
             return FOUR_ZERO
         return "нет полных данных"
 
@@ -327,7 +335,7 @@ def render(first, second):
     unknown = sum("unknown" in event[2] or "log" in event[2] for event in events)
     body = (f'<p>У всех четырёх ПЧ по 0 Гц с обеих сторон паузы — {quiet} из {len(events)}. '
             'Под временем указаны ближайшие блоки до и после паузы в пределах 10 с. '
-            'Показаны только частоты с качеством 1.</p>'
+            'Код 1 подтверждает ноль, код 2 — положительную частоту до 599 Гц.</p>'
             f'<p>Новый ответ модема внутри паузы — {responses} из {len(events)}. '
             f'Пробел в записи на ПК или отсутствие сверки — {unknown} из {len(events)}.</p>'
             '<div class="scroll"><table class="events"><thead><tr><th>Границы паузы</th><th>Секунды</th>'

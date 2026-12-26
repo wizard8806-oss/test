@@ -40,7 +40,7 @@ def example(base):
         folder.mkdir()
     past = []
     for i in range(0,181,6):
-        t,row = point(i, "26,7" if i in (30,108) else "0,0")
+        t,row = point(i, "26,7", quality="2") if i in (30,108) else point(i)
         if i in (36,42,114,120,126):
             continue
         row[0] = (t-report.DAY).isoformat(" ",timespec="milliseconds")
@@ -119,13 +119,20 @@ class Compare(unittest.TestCase):
         self.assertEqual(found(),{"error","log","updated"})
 
     def test_two_sides_do_not_extend_state_through_pause(self):
-        data = [point(0),point(1,quality="2"),point(30,"26,7"),point(60)]
+        data = [point(0),point(1,quality="2"),point(30,"26,7",quality="2"),point(60)]
         gaps = [(T+timedelta(seconds=x),T+timedelta(seconds=y))
                 for x,y in ((3,20),(30,46),(30,50))]
         edges = dict(report.adjacent_frequencies(data,gaps))
         self.assertEqual(edges[gaps[0]],("нет полных данных","№2 · 26,7 Гц"))
         self.assertEqual(edges[gaps[1]],("№2 · 26,7 Гц","нет блока"))
         self.assertEqual(edges[gaps[2]],("№2 · 26,7 Гц","4 × 0 Гц"))
+
+    def test_quality_must_match_frequency_at_both_edges(self):
+        for q,hz,expected in (("0","0",None),("1","0",0),("1","27,6",None),
+                              ("2","0",None),("2","27,6",27.6),("2","599",599),
+                              ("2","599,1",None),("2","",None)):
+            row = point(0,hz,quality=q)[1]
+            self.assertEqual(report.confirmed_frequencies(row),[0,expected,0,0])
         self.assertIn("4 × 0 Гц → 4 × 0 Гц",report.render(self.old,self.new))
 
     def test_first_read_after_gap_has_publication_strictly_inside(self):
