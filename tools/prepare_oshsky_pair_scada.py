@@ -486,7 +486,7 @@ def display_names(raw):
     for name, body, at, end, event in text_objects(raw):
         old = raw[at + 4 : end].decode("utf-16le")
         new = old
-        if name in {"ProcessTitle", "UiRow0Name"}:
+        if name in {"ProcessTitle", "R4Heading", "UiRow0Name"}:
             new = SITE
         elif name == "UiOverviewCount0":
             new = "Станций в обзоре   2     ·     Сводка по рабочей станции     ·     Стенд отдельно"
@@ -536,6 +536,40 @@ def backdrop(key, rect):
     return key.endswith("Background") and rect[2] >= 1800 and rect[3] >= 850
 
 
+def station_backdrops(raw, records):
+    """Identify only the measured, inert layers under the visible R4 title."""
+
+    def passive(name, rect, expected):
+        if records.get(name) != rect:
+            return False
+        _, at, end, event = text_bounds(raw, name)
+        # The 64-bit variable binding is 30 bytes before the caption in both ACL layouts.
+        return (
+            event == -1
+            and struct.unpack_from("<q", raw, at - 30)[0] == -1
+            and raw[at + 4 : end].decode("utf-16le").strip() == expected
+        )
+
+    if not passive("R4Surface", (0, 64, 1920, 1016), ""):
+        return set()
+    layers = {"R4Surface"}
+    if records.get("R4Heading") == (54, 83, 770, 48):
+        front = text_bounds(raw, "R4Heading")[0]
+        for name, rect, caption in (
+            ("UiMainHeading", (280, 72, 1600, 60), ""),
+            ("ProcessTitle", (280, 78, 1190, 58), SITE),
+        ):
+            if passive(name, rect, caption):
+                body = text_bounds(raw, name)[0]
+                if (
+                    raw[body + 29] == 0
+                    or struct.unpack_from("<I", raw, body + 54)[0]
+                    < struct.unpack_from("<I", raw, front + 54)[0]
+                ):
+                    layers.add(name)
+    return layers
+
+
 def overview_row(records):
     """Fit below the existing table, including its footer and help text."""
     x, y, _, h = records["UiRow0Name"]
@@ -553,7 +587,7 @@ def overview_row(records):
     return x, top, 1866 - x, height
 
 
-def add_label(raw, page, anchor, record, click=-1):
+def add_label(raw, page, anchor, record, click=-1, *, underlay=()):
     """Append a Text with a fresh z-index. Original events and ACLs are preserved."""
     offset, pos, records = page_texts(raw, page)
     name = record[6 : 6 + struct.unpack_from("<I", record, 2)[0]].decode("ascii")
@@ -562,7 +596,7 @@ def add_label(raw, page, anchor, record, click=-1):
     require(event == click, "Проверить обработчик " + name)
     x, y, w, h = struct.unpack_from("<4f", record, body + 8)
     for key, (left, top, width, height) in records.items():
-        if backdrop(key, records[key]):
+        if key in underlay or backdrop(key, records[key]):
             continue
         require(
             x + w <= left or x >= left + width or y + h <= top or y >= top + height,
@@ -583,18 +617,20 @@ def station_mode(raw, builder):
     _, _, records = page_texts(raw, "PageProcess")
     width = 446
     gap = 12
-    for key in ("ProcessTitle", "R3Wait"):
+    layers = station_backdrops(raw, records)
+    # In FullBuild the legacy ProcessTitle is under the actual R4Heading.
+    anchors = ("R4Heading",) if "R4Heading" in records else ("ProcessTitle", "R3Wait")
+    for key in anchors:
         at, _, _, event = text_bounds(raw, key)
         x, y, w, h = records[key]
         if event != -1 or x < 0 or x + w > 1920 or h < 32 or y < 64 or y > 390:
             continue
-        if key == "ProcessTitle":
-            # Preserve room for the link status, even if it used to cover
-            # an unused part of the long heading.
-            if w < 320 + gap + width:
+        if key != "R3Wait":
+            title_width = min(320, w - gap - width)
+            if title_width < 300:
                 continue
-            rect = (x + 320 + gap, y, width, h)
-            keep = (x, y, 320, h)
+            rect = (x + title_width + gap, y, width, h)
+            keep = (x, y, title_width, h)
         else:
             if w < width + gap + 460:
                 continue
@@ -604,15 +640,15 @@ def station_mode(raw, builder):
         if any(
             not (left + wide <= a or left >= a + c or top + tall <= b or top >= b + d)
             for name, (a, b, c, d) in records.items()
-            if name != key and not backdrop(name, records[name])
+            if name != key and name not in layers and not backdrop(name, records[name])
         ):
             continue
         template = builder.text("CabinetSelector", "Режим работы: Нет данных", rect, 0.82, bg=BG, fg=ACCENT)
         new = bytearray(raw)
         struct.pack_into("<4f", new, at + 8, *keep)
-        limit = 1.28 if key == "ProcessTitle" else 0.76
+        limit = 0.76 if key == "R3Wait" else 1.28
         struct.pack_into("<f", new, at + 32, min(limit, struct.unpack_from("<f", raw, at + 32)[0]))
-        return add_label(bytes(new), "PageProcess", key, template)
+        return add_label(bytes(new), "PageProcess", key, template, underlay=layers)
     raise ValueError("Свободное поле для режима шкафа не найдено")
 
 
@@ -899,7 +935,7 @@ def scripts(raw, *, view_only=False):
     require(parse_scripts(result) == updated, "Нарушен состав скриптов")
     for _, name, _, body in updated:
         for line in body:
-            if re.search(r"\bProcessTitle\.Text\s*:=", line, re.I):
+            if re.search(r"\b(?:ProcessTitle|R4Heading)\.Text\s*:=", line, re.I):
                 require(SITE in line, "Изменяемый заголовок в " + name)
     return result, events
 

@@ -55,6 +55,24 @@ class Verification(unittest.TestCase):
             with self.assertRaises(ValueError):
                 manual_profile(new)
 
+    def test_multiple_nodes_in_starting_profile(self):
+        # MasterOPC repeats the JSON "node" member for each of the six channels.
+        def add_channels(nodes):
+            other = [dict(NameInTree=f"Station{i}", device=nodes[0]["device"]) for i in range(4)]
+            nodes[:] = [*other[:2], nodes[0], other[2], nodes[1], other[3]]
+
+        initial = profile(add_channels)
+        updated = manual_profile(initial)
+        old = read_nodes(initial)
+        new = read_nodes(updated)
+        self.assertEqual(len(new), 6)
+        self.assertEqual(
+            [n for n in old if n["NameInTree"] != "Стенд"], [n for n in new if n["NameInTree"] != "Стенд"]
+        )
+        self.assertEqual(len(old[4]["device"]["tag"]), 117)
+        self.assertEqual(len(new[4]["device"]["tag"]), 119)
+        self.assertEqual(validate(updated, manual=True), 119)
+
     def test_isolation(self):
         for change in [
             lambda n: n.pop(),

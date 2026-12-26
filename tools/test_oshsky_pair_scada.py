@@ -445,6 +445,89 @@ class FullStage(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Свободное поле"):
             pair.station_mode(bytes(short), b)
 
+    def test_fullbuild_background_and_obstacles(self):
+        pg = example_files()["Pages.spg"]
+        b = pair.Builder(json.loads((pair.ROOT / "ui/native-console/catalog.json").read_text("utf8")))
+        off, end, bounds = pair.page_texts(pg, "PageProcess")
+
+        def with_objects(*more):
+            return (
+                pg[:off] + pair.U32(len(bounds) + len(more)) + pg[off + 4 : end] + b"".join(more) + pg[end:]
+            )
+
+        canvas = (0, 64, 1920, 1016)
+        surface = b.text("R4Surface", "", canvas)
+        status = b.text("R4LinkText", "Связь", (850, 84, 1015, 58))
+        old = with_objects(surface, status)
+        result = pair.station_mode(old, b)
+        before = pair.page_texts(old, "PageProcess")[2]
+        after = pair.page_texts(result, "PageProcess")[2]
+        for k in ("R4Surface", "R4LinkText", "R3Wait", "R3Summary"):
+            self.assertEqual(before[k], after[k])
+        x, y, w, h = after["CabinetSelector"]
+        self.assertLessEqual(x + w, after["R4LinkText"][0])
+        self.assertGreaterEqual(x, sum(after["ProcessTitle"][::2]))
+        for obstacle in (
+            b.text("R4Surface", "Состояние", canvas),
+            b.text("R4Surface", "", canvas, event=27),
+            b.text("R4Surface", "", (0, 64, 1500, 660)),
+            b.text("OtherSurface", "", canvas),
+        ):
+            with self.assertRaisesRegex(ValueError, "Свободное поле"):
+                pair.station_mode(with_objects(status, obstacle), b)
+
+    def test_measured_process_layer(self):
+        # Actual saved FullBuild rectangles. R3Wait has an event. ProcessTitle is
+        # on the old page under R4Surface and does not occupy the visible heading.
+        files = example_files()
+        pg = files["Pages.spg"]
+        b = pair.Builder(json.loads((pair.ROOT / "ui/native-console/catalog.json").read_text("utf8")))
+        page = [
+            b.text("UiMainBackground", "", (0, 64, 1920, 1016)),
+            b.text("UiMainSidebar", "", (0, 64, 248, 972)),
+            b.text("UiMainHeading", "", (280, 72, 1600, 60)),
+            b.text("ProcessTitle", "Станция · насосная группа", (280, 78, 1190, 58)),
+            b.text("UiMainPanel0", "", (280, 252, 520, 172)),
+            b.text("UiMainPanel1", "", (820, 252, 520, 172)),
+            b.text("ProcessDetail", "Данные", (280, 190, 1600, 52)),
+            b.text("ProcessPressureLabel", "Давление", (300, 266, 480, 32)),
+            b.text("ProcessSetpointLabel", "Уставка", (840, 266, 480, 32)),
+            b.text("R4Surface", "", (0, 64, 1920, 1016)),
+            b.text("R4Heading", "Станция · насосная группа", (54, 83, 770, 48)),
+            b.text("R4LinkText", "Связь", (850, 92, 1015, 34)),
+            b.text("R3Wait", "", (54, 240, 990, 39), event=83),
+            b.text("R3Summary", "Аварии", (1074, 241, 790, 34)),
+        ]
+        end = pair.page_texts(pg, "PageProcess")[1]
+
+        def measured(rows):
+            return pg[:12] + b.page("PageProcess", "Станция", 0, rows) + pg[end:]
+
+        original = measured(page)
+        before = pair.page_texts(original, "PageProcess")[2]
+        _, events = pair.scripts(files["Scripts/Scripts.ssc"])
+        drafts = pair.draft_ids(pair.variables(files["Variables.svr"]))
+        result = pair.pages(original, events, drafts)
+        after = pair.page_texts(result, "PageProcess")[2]
+        self.assertEqual(pair.text_bounds(result, "R3Wait")[3], 83)
+        for key, rect in before.items():
+            if key != "R4Heading":
+                self.assertEqual(after[key], rect)
+        _, a, z, ev = pair.text_bounds(result, "R4Heading")
+        self.assertEqual(result[a + 4 : z].decode("utf-16le"), pair.SITE)
+        self.assertEqual(ev, -1)
+        x, y, w, h = after["CabinetSelector"]
+        self.assertEqual((y, h), (83, 48))
+        self.assertLessEqual(x + w, 824)
+        self.assertGreaterEqual(x, after["R4Heading"][0] + after["R4Heading"][2] + 12)
+        for changed in (
+            page + [b.text("R4Alert", "Авария", (504, 84, 228, 46))],
+            page[:2] + [b.text("UiMainHeading", "Работает", (280, 72, 1600, 60))] + page[3:],
+            page[:3] + [b.text("ProcessTitle", "Станция", (280, 78, 1190, 58), event=9)] + page[4:],
+        ):
+            with self.assertRaisesRegex(ValueError, "Свободное поле"):
+                pair.station_mode(pair.display_names(measured(changed)), b)
+
     def test_refuse_modified_guard(self):
         operator = "\n".join(pair.parse_scripts(example_files()[pair.INPUTS[0]])[1][3])
         with self.assertRaises(ValueError):
