@@ -23,6 +23,7 @@ var @@CONTROLS@@:TLabel;
     Clock:Double; Sel,Ack,Sp:TM_Variable;
     i:Integer;
 @@GLOBALS@@
+@@ROUTE@@
 procedure TM_Variable.Store(Val:Variant);
 begin Stored:=Val; if VarIsStr(Val) then AsStr:=VarToStr(Val); Inc(Writes); end;
 function SpControlSeconds:Double; begin Result:=Clock; end;
@@ -57,11 +58,40 @@ end;
 function StationModeName(Mode:Int64):string;
 begin Result:=CabinetModeName(True,Mode); end;
 @@BENCH@@
+procedure CheckUnpoweredBench;
+var Age, State, Second: Integer;
+begin
+  { No bench variables. The station counter moves, freezes and then resumes. }
+  BenchConnected;
+  RouteFreshReset;
+  for Second:=0 to 35 do begin
+    Clock:=Clock+1;
+    if (Second>=10) and (Second<=25) then
+      RouteFreshStep(True,10,Clock,State,Age)
+    else
+      RouteFreshStep(True,Second,Clock,State,Age);
+    BenchTickUi;
+    if (Second=0) and (State<>5) then Halt(93);
+    if (Second=25) and ((State<>4) or (Age<>15)) then Halt(94);
+    if (Second>0) and (Second<>25) and (State<>1) then Halt(95);
+    if (BenchStatus.Text<>'Нет данных') or (BenchPV.Text<>'—') or (BenchSP.Text<>'—') or
+       (BenchMode.Text<>'Режим работы: Нет данных') or (BenchRun1.Text<>'Нет данных') or
+       (BenchHz1.Text<>'—') or (BenchHz2.Text<>'—') or (BenchHz3.Text<>'—') or
+       (BenchHz4.Text<>'—') or (Pos('Нет данных',BenchOverview.Text)=0) then Halt(96);
+    if BenchTrendPressurePVBar.Archiving or BenchTrendPressureSPBar.Archiving or
+       BenchTrendVfd1FreqHz.Archiving or BenchTrendVfd2FreqHz.Archiving or
+       BenchTrendVfd3FreqHz.Archiving or BenchTrendVfd4FreqHz.Archiving then Halt(97);
+    if BenchHzEntry1.Enabled or BenchHzEntry2.Enabled or BenchHzEntry3.Enabled or
+       BenchHzEntry4.Enabled or BenchSpApply.Enabled or BenchRemoteConfirmButton.Enabled then Halt(98);
+  end;
+  RouteFreshReset;
+end;
 procedure Tick(Value:Int64);
 begin Clock:=Clock+2; Put('PlcAliveCounter',Value); BenchPaint; end;
 begin
   Data:=TStringList.Create;
   @@INIT@@
+  CheckUnpoweredBench;
   Clock:=100;
   BenchPaint;
   if (BenchMode.Text<>'Режим работы: Нет данных') or BenchTrendPressurePVBar.Archiving then Halt(1);

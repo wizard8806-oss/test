@@ -105,7 +105,12 @@ class Pair(unittest.TestCase):
 
     def test_pascal_two_sources(self):
         declarations, logic = pair.control_code()
-        code = pair.bench_code() + "\n" + logic
+        timer = pair.TIMER.split("procedure BenchHistoryOpen", 1)[0]
+        code = pair.bench_code() + "\n" + logic + "\n" + timer
+        station = (pair.ROOT / "artifacts/station-freshness-03/scripts/StationDiagnostics.txt").read_text(
+            "utf8"
+        )
+        route = station[station.index("RouteStaleSeconds =") : station.index("function ProcessWord(")]
         controls = sorted(set(re.findall(r"\b(Bench\w+)\.(?:Text|Enabled)", code)))
         trends = ["Bench" + n for n in pair.SOURCES]
         self.assertEqual(set(re.findall(r"\b(Bench\w+)\.Value:=", code)), set(trends))
@@ -151,6 +156,7 @@ class Pair(unittest.TestCase):
                 for i, (name, action) in enumerate(pair.inputs().items(), 1)
             ),
             GLOBALS=declarations,
+            ROUTE="const " + route,
             MODE=pair.MODE,
             BENCH=code,
             INIT="\n".join(t + ":=TM_Variable.Create;" for t in trends + list(pair.DRAFT))
