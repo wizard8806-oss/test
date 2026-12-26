@@ -12,7 +12,7 @@ from build_native_operator_console_01 import Builder, ROOT, string, U32, I64, BG
 from build_native_operator_console_01 import FONT_REGULAR18
 from build_oshsky_remote_scada import BUTTONS
 from build_oshsky_selective_scada import with_reset_operator_access
-from prepare_oshsky_pair_opc import BENCH as BUS, validate
+from prepare_oshsky_pair_opc import BENCH as BUS, MANUAL, VERSION_TAGS, PROFILE, manual_profile
 from patch_oshsky_scada_radio_reader import pack, parse_scripts
 from prepare_oshsky_station_display import MEMBERSHIP
 from prepare_oshsky_trends import Layout, Trends, SOURCES, encoded, require, resolve
@@ -51,6 +51,8 @@ ITEMS = (
     *(f"Vfd{i}FreqRaw" for i in range(1, 5)),
     *(f"Vfd{i}FreqState" for i in range(1, 5)),
     *(f"Pump{i}RunMinutes" for i in range(1, 5)),
+    *MANUAL,
+    *VERSION_TAGS,
 )
 SCRIPT = ROOT / "assets/scada/oshsky-ux-r4/BenchObservation.pas"
 BENCH_GLOBALS = """var
@@ -95,6 +97,13 @@ def controls():
     return clicks
 
 
+def inputs():
+    return {
+        name: f"BenchEditFrequency({i},BenchHzDraft{i}.AsStr,GetClientName,GetUserName,GetUserID);"
+        for i, name in enumerate(ENTRY, 1)
+    }
+
+
 def control_code():
     """Namespace a copy of the reviewed ticket protocol. Never rewrite tag literals."""
     remote = SCRIPT.with_name("OshskyRemoteControl.pas").read_text("utf8")
@@ -119,6 +128,9 @@ def control_code():
     remote = remote.replace(
         "if not BenchRemoteCodeValid(Action) then Exit;",
         """if not BenchRemoteCodeValid(Action) then Exit;
+  if (Action>=11) and (Action<=14) then
+    if BenchHzPending[Action-10] then
+    begin BenchRemoteTell(Client,'Дождитесь чтения задания ПЧ'); Exit; end;
   if (BenchSpOwner<>'') and ((Action=1) or ((Action>=11) and (Action<=14))) then
     begin BenchRemoteTell(Client,'Отмените черновик уставки стенда'); Exit; end;""",
     )
@@ -137,7 +149,19 @@ def control_code():
         and "if not BenchFresh then Exit" in code,
         "Проверить изоляцию команд стенда",
     )
-    return BENCH_GLOBALS + declarations[4:] + sp_globals[4:], code
+    globals_hz, hz = (
+        SCRIPT.with_name("BenchFrequency.pas").read_text("utf8").split("function BenchParseHz(", 1)
+    )
+    require(
+        "codex" not in hz.casefold()
+        and "ProcessItemPrefix" not in hz
+        and hz.count("V.Value:=") == 1
+        and "Name:='" + PREFIX + "'+Tag;" in hz,
+        "Проверить изоляцию частоты",
+    )
+    return BENCH_GLOBALS + declarations[4:] + sp_globals[4:] + globals_hz[
+        4:
+    ], code + "\nfunction BenchParseHz(" + hz
 
 
 def only(records, key, value):
@@ -146,10 +170,71 @@ def only(records, key, value):
     return hits[0]
 
 
+ENTRY = tuple(f"BenchHzEntry{i}" for i in range(1, 5))
+DRAFT = tuple(f"BenchHzDraft{i}" for i in range(1, 5))
+OPERATOR = struct.pack("<BIqB", 3, 1, 0, 0)
+
+
+def local_input():
+    """Local UTF-16 string, no OPC address, no archive, no conversion or event."""
+    empty = string("", True)
+    return (
+        empty
+        + struct.pack("<bIBIBfII", -1, 12, 0, 0, 0, 0, 0, 0xFFFFFFFF)
+        + empty
+        + struct.pack("<BIBf", 0, 0xFFFFFFFF, 0, 0)
+        + empty
+        + struct.pack("<BBddBBq", 0, 0, 0, 0, 0, 0, -1)
+        + empty
+        + struct.pack("<Iddddqqqq", 0, 100, 90, 10, 0, -1, -1, -1, -1)
+        + empty
+        + struct.pack("<bBdd", 0, 0, 0, 100)
+    )
+
+
+def field_record(seed, variable, done):
+    """2.6.15 TM_Field. Only OnDoneInput has an event. Text editing is local."""
+    header = 6 + struct.unpack_from("<I", seed, 2)[0]
+    common = bytearray(seed[header : header + 141])
+    common[29:31] = b"\x01\x01"
+    struct.pack_into("<q", common, 111, variable)
+    common[62:67] = OPERATOR
+    require(common[76:116] == b"\xff" * 40, "Неожиданный обработчик ввода")
+    # Calibrated on fldDoubleLog and fldRecordNumber. Confirmation is off.
+    tail = struct.pack("<BBBIBBBIBIBBBBB", 0, 0, 0, PANEL, 255, 0, 0, TEXT, 0, PANEL, 0, 0, 0, 1, 2)
+    return b"\x05\x00" + seed[2:header] + common + string("—", True) + tail + I64(done)
+
+
+def field_info(data, name):
+    key = b"\x05\x00" + string(name)
+    require(data.count(key) == 1, "Проверить поле " + name)
+    body = data.index(key) + len(key)
+    require(
+        data[body + 62 : body + 76] == OPERATOR and data[body + 76 : body + 116] == b"\xff" * 40,
+        "Проверить доступ поля " + name,
+    )
+    trailer = body + 150 + len(string("—", True))
+    require(data[trailer + 20 : trailer + 24] == bytes([0, 0, 1, 2]), "Проверить ввод по Enter")
+    return struct.unpack_from("<q", data, body + 120)[0], struct.unpack_from("<q", data, trailer + 24)[0]
+
+
+def draft_ids(svr):
+    records = Layout(svr).run().records
+    result = {}
+    for key, field in zip(DRAFT, ENTRY, strict=True):
+        v = only(records, "name", key)
+        require(v["type"] == 12 and not v["external"] and not v["address"], "Ввод должен быть локальным")
+        result[field] = v["id"]
+    return result
+
+
 def variables(raw):
-    """Append only display inputs and the six local history values, with fresh IDs."""
+    """Add bench bindings, independent history and four local entry buffers."""
     src = Layout(raw).run().records
-    items = [only(src, "address", "codex.Device1." + k) for k in ITEMS]
+    items = [
+        only(src, "address", "codex.Device1." + ("PlcSchemaVersion" if k in VERSION_TAGS else k))
+        for k in ITEMS
+    ]
     trends = [only(src, "name", k) for k in SOURCES]
     require(len({v["id"] for v in src}) == len(src), "Повтор идентификатора переменной")
     for v in items:
@@ -160,7 +245,11 @@ def variables(raw):
     for v in trends:
         require(not v["external"] and not v["offset"] and not v["scaling"], "Нужен локальный тренд")
     (ident,) = struct.unpack_from("<q", raw)
-    require(ident > max(r["id"] for r in src), "Повтор номера переменной")
+    size = len(items) + len(trends) + len(DRAFT)
+    require(
+        ident >= 0 and not {v["id"] for v in src}.intersection(range(ident, ident + size)),
+        "Повтор номера переменной",
+    )
     used = {v["name"].casefold() for v in src}
     require(
         not any(v["address"].casefold().startswith(PREFIX.casefold()) for v in src),
@@ -185,7 +274,9 @@ def variables(raw):
             require(tail.startswith(previous), "Смещение адреса изменилось")
             tail = string(PREFIX + key, True) + tail[len(previous) :]
         added.extend(string(name) + I64(ident + i) + U32(uid + 4 * (i + 1)) + tail)
-    size = len(items) + len(trends)
+    for i, name in enumerate(DRAFT, len(items) + len(trends)):
+        require(name.casefold() not in used, "Повтор имени поля " + name)
+        added.extend(string(name) + I64(ident + i) + U32(uid + 4 * (i + 1)) + local_input())
     result = I64(ident + size) + raw[8 : first - 4] + U32(count + size) + raw[first:end] + added + raw[end:]
     after = Layout(result).run().records
     require(after[: len(src)] == src and len(after) == len(src) + size, "Изменены исходные переменные")
@@ -234,7 +325,7 @@ def trends(raw, svr):
     return result
 
 
-def bench_page(builder, ident, events):
+def bench_page(builder, ident, events, drafts):
     rows = []
 
     def label(key, caption, x, y, width, height, scale=1.0, bg=PANEL, fg=TEXT):
@@ -242,7 +333,12 @@ def bench_page(builder, ident, events):
         rec = builder.text(name, caption, (x, y, width, height), scale, bg, fg, events.get(name, -1))
         # Use the same standard font as the saved 1920x1080 project.
         body = 6 + len(name)
-        rows.append(rec[: body + 31] + bytes([FONT_REGULAR18]) + rec[body + 32 :])
+        rec = rec[: body + 31] + bytes([FONT_REGULAR18]) + rec[body + 32 :]
+        if name in ENTRY:
+            b = bytearray(rec)
+            struct.pack_into("<q", b, body + 75, -1)
+            rec = field_record(bytes(b), drafts[name], events[name])
+        rows.append(rec)
 
     button = 0x203745
     label("Base", "", 0, 64, 1920, 1016, bg=BG)
@@ -284,16 +380,18 @@ def bench_page(builder, ident, events):
     )
     for i in range(1, 5):
         x = 54 + 456 * (i - 1)
-        label("Pump" + str(i), "Насос " + str(i), x, 344, 440, 55, 1.2)
-        label("Run" + str(i), "Нет данных", x, 399, 440, 54, 0.95, PANEL, MUTED)
-        for key, title, pos in [("Hz", "Частота, Гц", 0), ("Hours", "Наработка, ч", 220)]:
-            label(key + "Label" + str(i), title, x + pos, 453, 220, 44, 0.90, PANEL, MUTED)
-            label(key + str(i), "—", x + pos, 497, 220, 80, 1.4)
+        label("Pump" + str(i), "Насос " + str(i), x, 332, 440, 47, 1.2)
+        label("Run" + str(i), "Нет данных", x, 379, 440, 42, 0.95, PANEL, MUTED)
+        for key, title, pos in [("Hz", "Факт, Гц", 0), ("Hours", "Наработка, ч", 220)]:
+            label(key + "Label" + str(i), title, x + pos, 421, 220, 39, 0.90, PANEL, MUTED)
+            label(key + str(i), "—", x + pos, 460, 220, 56, 1.4)
+        label("HzTarget" + str(i), "Задание, Гц", x, 520, 216, 59, 0.93, PANEL, MUTED)
+        label("HzEntry" + str(i), "—", x + 220, 520, 220, 59, 1.12, button, ACCENT)
         label("RemoteStart" + str(i), "Пуск ПЧ " + str(i), x, 591, 214, 62, 0.98, button, 0x81D5A4)
         label("RemoteStop" + str(i), "Стоп ПЧ " + str(i), x + 226, 591, 214, 62, 0.98, button, 0xFFAC9B)
     label(
         "Hint",
-        "Отдельный ПЧ выбирают в ручном режиме. В автоматическом режиме команда относится ко всему стенду.",
+        "В ручном режиме нажмите на задание ПЧ, введите от 10 до 50 Гц и нажмите Enter.",
         54,
         675,
         1812,
@@ -462,7 +560,7 @@ def station_mode(raw, builder):
     return add_label(bytes(new), "PageProcess", "R3Wait", template)
 
 
-def pages(raw, events):
+def pages(raw, events, drafts):
     ident, count = struct.unpack_from("<qI", raw)
     require(
         1 <= count < 100 and count <= ident <= 1000 and string("PageControlBench") not in raw,
@@ -494,14 +592,17 @@ def pages(raw, events):
         event=click,
     )
     raw = add_label(raw, "PageUiOverview", "UiRow0Name", row, click)
-    bench = bench_page(builder, ident, events)
+    bench = bench_page(builder, ident, events, drafts)
     require(
         all(string(r["name"]) not in original and U32(r["uid"]) not in original for r in builder.objects),
         "Имя или идентификатор уже занят",
     )
     result = I64(ident + 1) + U32(count + 1) + raw[12:] + bench
     for name, num in events.items():
-        require(text_bounds(result, name)[3] == num, "Проверить связь события " + name)
+        if name in ENTRY:
+            require(field_info(result, name) == (drafts[name], num), "Проверить ввод " + name)
+        else:
+            require(text_bounds(result, name)[3] == num, "Проверить связь события " + name)
     return result
 
 
@@ -592,6 +693,7 @@ def mode_captions(text, procedure):
 
 PUBLIC = """procedure BenchTickUi;
 procedure BenchConnected;
+procedure BenchEditFrequency(Pump: Integer; const Input, Client, UserLabel: string; UserID: Int64);
 procedure BenchOshRemotePrepare(Action: Integer; const Client, UserLabel: string; UserID: Int64);
 procedure BenchOshRemoteConfirm(const Client, UserLabel: string; UserID: Int64);
 procedure BenchAdjust(Delta: Integer; const Client, UserLabel: string; UserID: Int64);
@@ -601,6 +703,7 @@ begin
   BenchPaint;
   BenchOshRemoteObserve;
   BenchSpObserve;
+  BenchFrequencyObserve;
 end;
 
 procedure BenchHistoryOpen(const Client: string);
@@ -676,6 +779,7 @@ def scripts(raw):
     event_header = names["RemoteAutoStart_Event"][2]
     actions = {
         **controls(),
+        **inputs(),
         "BenchOverview": "UiGoPage('PageControlBench',GetClientName);",
         "BenchHistory": "BenchHistoryOpen(GetClientName);",
     }
@@ -728,18 +832,20 @@ def stage(project, profile, output):
         )
     original = {f: (src / f).read_bytes() for f in INPUTS}
     data = profile.read_bytes()
-    validate(data)
+    profile_copy = manual_profile(data)
     script, events = scripts(original[INPUTS[0]])
-    page = pages(original[INPUTS[1]], events)
     win = display_names(original[INPUTS[2]])
     variables_after = variables(original[INPUTS[3]])
+    page = pages(original[INPUTS[1]], events, draft_ids(variables_after))
     trend = trends(original[INPUTS[4]], variables_after)
     updated = dict(zip(INPUTS, (script, page, win, variables_after, trend), strict=True))
     require(
         profile.read_bytes() == data and all((src / f).read_bytes() == b for f, b in original.items()),
         "Исходные файлы изменились",
     )
+    updated["MasterOPC/" + PROFILE] = profile_copy
     dest.mkdir(mode=0o700)
+    (dest / "MasterOPC").mkdir(mode=0o700)
     (dest / "Scripts").mkdir(mode=0o700)
     for name, body in updated.items():
         with (dest / name).open("xb") as stream:
@@ -778,7 +884,7 @@ def choose_files():
         stage(Path(source).parent, Path(profile), dest)
         messagebox.showinfo(
             "Подготовка завершена",
-            f"Пять файлов для отдельной копии\n{dest}\nНужна компиляция в Simple-Editor. Запуска не было.",
+            f"Пять файлов СКАДА и отдельный профиль MasterOPC для стендовых проверок\n{dest}\nНужна компиляция в Simple-Editor. Запуска не было.",
         )
     except Exception as exc:
         messagebox.showerror(

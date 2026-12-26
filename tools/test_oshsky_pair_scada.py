@@ -19,6 +19,8 @@ def native_vars():
     rest = raw[ref["address_position"] + len(pair.string(ref["address"], True)) : ref["end"]]
     body = []
     for i, name in enumerate(pair.ITEMS):
+        if name in pair.VERSION_TAGS:
+            continue
         body.append(
             pair.string("Old" + name)
             + struct.pack("<qI", i + 40, i * 4 + 10020)
@@ -73,10 +75,15 @@ class Pair(unittest.TestCase):
 
     def test_layout(self):
         b = pair.Builder(json.loads((pair.ROOT / "ui/native-console/catalog.json").read_text("utf8")))
-        events = {name: i for i, name in enumerate(pair.controls(), 1)}
-        data = pair.bench_page(b, 12, events)
-        self.assertEqual(len(pair.page_texts(data, "PageControlBench")[2]), 55)
+        events = {name: i for i, name in enumerate(pair.controls() | pair.inputs(), 1)}
+        drafts = {name: i for i, name in enumerate(pair.ENTRY, 100)}
+        data = pair.bench_page(b, 12, events, drafts)
+        self.assertEqual(len(b.objects), 63)
+        self.assertEqual(len(list(pair.text_objects(data))), 59)
         for name, event in events.items():
+            if name in pair.ENTRY:
+                self.assertEqual(pair.field_info(data, name), (drafts[name], event))
+                continue
             body, _, _, click = pair.text_bounds(data, name)
             self.assertEqual(click, event)
             self.assertEqual(data[body + 62 : body + 76], struct.pack("<BIqB", 3, 1, 0, 0))
@@ -102,14 +109,53 @@ class Pair(unittest.TestCase):
         trends = ["Bench" + n for n in pair.SOURCES]
         self.assertEqual(set(re.findall(r"\b(Bench\w+)\.Value:=", code)), set(trends))
         program = (Path(__file__).parent / "fixtures/oshsky-bench-observation.pas.in").read_text("utf8")
+        events = pair.controls()
+        cases = []
+        for n in range(1, 5):
+            for label, action in [("Start", 10 + n), ("Stop", 20 + n)]:
+                step = len(cases) + 1
+                cases.append(f"""
+  Put('RemotePhase',0); Put('RemoteAliveCounter',{30 + step}); Tick({30 + step}); BenchOshRemoteObserve;
+  {events["BenchRemote" + label + str(n)]}
+  if (Sel.Writes<>{step}) or (Sel.Value<>{action}) then Halt(30);
+  Put('RemotePhase',1); Put('RemoteAction',{action}); Put('RemoteTicket',{100 + step});
+  BenchOshRemoteObserve;
+  if not BenchRemoteConfirmButton.Enabled then Halt(31);
+  {events["BenchRemoteConfirmButton"]}
+  if (Ack.Writes<>{step}) or (Ack.Value<>{100 + step}) then Halt(32);
+  if BenchRemoteConfirmButton.Enabled then Halt(33);
+""")
         for name, part in dict(
+            CLICK_TESTS="\n".join(cases),
             CONTROLS=",".join(controls),
-            TRENDS=",".join(trends),
+            TRENDS=",".join(trends + list(pair.DRAFT)),
+            FIELDS=",".join(pair.ENTRY),
+            HZ_TESTS="\n".join(
+                f"""
+  F:=GetVariableByAddress('Стенд.Device1.'+BenchHzKey({i}));
+  if not {name}.Enabled or (F.Writes<>0) then Halt(54);
+  BenchHzDraft{i}.Value:='3{i},5';
+  {action}
+  {action}
+  if (F.Writes<>1) or (F.Value<>{305 + i * 10}) then Halt(55);
+  BenchFrequencyObserve;
+  if {name}.Enabled or not BenchHzPending[{i}] then Halt(56);
+  Put(BenchHzKey({i}),{305 + i * 10}); BenchFrequencyObserve;
+  if not BenchHzPending[{i}] then Halt(63);
+  Tick({105 + i}); BenchFrequencyObserve;
+  if not {name}.Enabled or BenchHzPending[{i}] or (F.Writes<>1) then Halt(57);
+  {action}
+  if F.Writes<>1 then Halt(58);
+"""
+                for i, (name, action) in enumerate(pair.inputs().items(), 1)
+            ),
             GLOBALS=declarations,
             MODE=pair.MODE,
             BENCH=code,
-            INIT="\n".join(t + ":=TM_Variable.Create;" for t in trends),
-            CLEAN="\n".join(t + ".Free;" for t in trends),
+            INIT="\n".join(t + ":=TM_Variable.Create;" for t in trends + list(pair.DRAFT))
+            + "\n"
+            + "\n".join(t + ":=TM_Field.Create;" for t in pair.ENTRY),
+            CLEAN="\n".join(t + ".Free;" for t in trends + list(pair.DRAFT) + list(pair.ENTRY)),
         ).items():
             program = program.replace("@@" + name + "@@", part)
         with tempfile.TemporaryDirectory() as path:
@@ -250,15 +296,19 @@ class FullStage(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pair.stage(src, opc, dest)
             self.assertFalse(dest.exists())
-            opc.write_bytes(profile())
+            saved = profile()
+            opc.write_bytes(saved)
             with self.assertRaises(ValueError):
                 pair.stage(src, opc, src.parent / "Other")
-            self.assertEqual(pair.stage(src, opc, dest), 17)
+            self.assertEqual(pair.stage(src, opc, dest), 21)
             self.assertEqual({k: (src / k).read_bytes() for k in original}, original)
             self.assertEqual(
-                {p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()}, set(original)
+                {p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()},
+                set(original) | {"MasterOPC/" + pair.PROFILE},
             )
             self.assertFalse((dest / "Scripts/Compiled/program.exs").exists())
+            self.assertEqual(opc.read_bytes(), saved)
+            drafts = pair.draft_ids((dest / "Variables.svr").read_bytes())
             pages = (dest / "Pages.spg").read_bytes()
             names = {
                 name: pages[pos + 4 : end].decode("utf-16le")
@@ -281,12 +331,17 @@ class FullStage(unittest.TestCase):
             self.assertIn(pair.SITE, console)
             self.assertIn("Не выбран", "\n".join(curr[0][3]))
             for ident, name, _, body in curr[6:]:
-                self.assertEqual(pair.text_bounds(pages, name.removesuffix("_Event"))[3], ident)
+                key = name.removesuffix("_Event")
+                if key in drafts:
+                    self.assertEqual(pair.field_info(pages, key), (drafts[key], ident))
+                    self.assertEqual(body[1].strip(), pair.inputs()[key])
+                else:
+                    self.assertEqual(pair.text_bounds(pages, key)[3], ident)
                 self.assertNotIn("codex", "\n".join(body))
             with self.assertRaises(ValueError):
                 pair.stage(src, opc, dest)
             with self.assertRaises(ValueError):
-                pair.pages(pages, {})
+                pair.pages(pages, {}, {})
 
     def test_refuse_modified_guard(self):
         operator = "\n".join(pair.parse_scripts(example_files()[pair.INPUTS[0]])[1][3])

@@ -1,8 +1,10 @@
 import json
 import unittest
+from io import BytesIO
+from zipfile import ZipFile
 
 from build_oshsky_bench_opc import encode, plan
-from prepare_oshsky_pair_opc import validate
+from prepare_oshsky_pair_opc import MANUAL, VERSION_TAGS, descriptor, manual_profile, read_nodes, validate
 from review_masteropc_process_tags_01 import preserve_members
 from test_oshsky_bench_opc import archive, synthetic
 
@@ -26,6 +28,33 @@ class Verification(unittest.TestCase):
         for encoding in ("cp1251", "utf-8-sig"):
             self.assertEqual(validate(profile(codec=encoding)), 117)
 
+    def test_private_profile(self):
+        for encoding in ("cp1251", "utf-8", "utf-8-sig"):
+            initial = profile(codec=encoding)
+            new = manual_profile(initial)
+            self.assertEqual(validate(new, manual=True), 119)
+            self.assertEqual(validate(initial), 117)
+            self.assertEqual(descriptor(new)[2], encoding)
+            with ZipFile(BytesIO(initial)) as left, ZipFile(BytesIO(new)) as right:
+                self.assertEqual(left.read("file1"), right.read("file1"))
+            production, bench = read_nodes(initial)
+            saved, updated = read_nodes(new)
+            self.assertEqual(production, saved)
+            self.assertEqual(
+                descriptor(initial)[1].split('"Стенд"')[0], descriptor(new)[1].split('"Стенд"')[0]
+            )
+            for a, b in zip(bench["device"]["tag"], updated["device"]["tag"][:117], strict=True):
+                if a["NameInTree"] in MANUAL:
+                    self.assertEqual(a["Access"], "ReadOnly")
+                    self.assertEqual(b, dict(a, Access="ReadWrite", ReadAfterWrite="True"))
+                else:
+                    self.assertEqual(a, b)
+            extra = updated["device"]["tag"][117:]
+            self.assertEqual({t["NameInTree"]: int(t["Address"]) for t in extra}, VERSION_TAGS)
+            self.assertEqual({t["Access"] for t in extra}, {"ReadOnly"})
+            with self.assertRaises(ValueError):
+                manual_profile(new)
+
     def test_isolation(self):
         for change in [
             lambda n: n.pop(),
@@ -40,6 +69,9 @@ class Verification(unittest.TestCase):
 
     def test_map(self):
         for key, change in [
+            ("Pump3ManualFrequencyViewRaw", dict(Address="2180")),
+            ("Pump1ManualFrequencyViewRaw", dict(Access="ReadWrite")),
+            ("Pump2ManualFrequencyViewRaw", dict(IsWriteRegister="True")),
             ("Pump4RunMinutes", dict(UBSDevice="True")),
             ("RemotePrepare", dict(Access="ReadOnly")),
             ("RemoteConfirm", dict(Address="3640")),
