@@ -1,8 +1,10 @@
 """Match a saved Kut-Stand copy to two 117-tag nodes without changing OPC or PLC logic."""
 
 import argparse
+import os
 from pathlib import Path
 import struct
+import sys
 
 from prepare_oshsky_pair_opc import BENCH, VERSION_TAGS, read_nodes, validate
 from prepare_oshsky_trends import Layout, Trends, require
@@ -103,7 +105,47 @@ def stage(project, profile, output):
     return write_copy(project, output, files, "Variables.svr", match_profile)
 
 
+def prompt():
+    """Read dropped filenames in Python, never as command-shell syntax."""
+    base = Path(os.environ.get("LOCALAPPDATA", ""))
+    require(base.is_absolute() and base.is_dir(), "Не найдена папка локальных данных приложений")
+    dest = base / "Kut-Stand-159"
+    require(
+        not dest.exists(),
+        f"Папка уже существует. Проверьте её содержимое. Файлы сохранены без изменений. {dest}",
+    )
+    print("Перетащите файл в окно и нажмите Enter. Пустая строка отменяет сборку.")
+    project = input("Project.spr из сохранённого Kut-Stand > ").strip().strip('"')
+    if not project:
+        return
+    marker = Path(project)
+    require(
+        marker.is_absolute() and marker.name.casefold() == "project.spr" and marker.is_file(),
+        "Укажите полный путь к Project.spr",
+    )
+    config = input("Сохранённый профиль MasterOPC с двумя узлами по 117 тегов > ").strip().strip('"')
+    if not config:
+        return
+    profile = Path(config)
+    require(
+        profile.is_absolute() and profile.suffix.casefold() == ".mbp" and profile.is_file(),
+        "Укажите полный путь к файлу MBP",
+    )
+    size = stage(marker.parent, profile, dest)
+    print(dest / "Variables.svr")
+    print(f"Проверено 117 + 42 адреса, {size} байт. Изменение частоты заблокировано.")
+    print("Сохранён только отдельный файл. Проверяйте в неактивной копии проекта.")
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--prompt"]:
+        try:
+            prompt()
+        except (EOFError, KeyboardInterrupt):
+            sys.exit("Сборка прервана. Частичный результат не использовать.")
+        except Exception as exc:
+            sys.exit(f"Проверка не пройдена. {exc}\nЧастичный результат не использовать.")
+        sys.exit(0)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
     parser.add_argument("profile", type=Path)
