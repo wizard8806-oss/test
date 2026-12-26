@@ -505,6 +505,21 @@ class Relay:
     def hash(self, jid, kind):
         return digest(self.box.read(jid + "." + kind))
 
+    def desk_clock_warning(self, hours):
+        # The PC created its report before Cloud reviewed it. Their difference
+        # bounds the clock offset from below, assuming neither clock was reset.
+        reviewed = (name[:-7] for name in self.box.files
+                    if name.endswith(".review") and DESK.fullmatch(name[:-7]))
+        previous = max(reviewed, key=lambda name: int(name[5:]), default=None)
+        if previous is None:
+            return
+        report = self.get(previous, "report")
+        review = self.get(previous, "review")
+        if report["at"] - review["at"] > hours * 3600:
+            print(f"Проверьте срок задания. По меткам {previous} офисные часы опережали "
+                  f"Cloud больше чем на {hours} ч. Приёмник может пропустить задание. "
+                  "Указанный срок сохранён.", flush=True)
+
     def submit(self, jid, source, spec, hours=72):
         check(not self.worker and re.fullmatch(ID, jid), "Проверьте номер задания")
         spec = desk_report_hint(jid, spec)
@@ -523,6 +538,8 @@ class Relay:
         now = int(time.time())
         fields = dict(source=source, issued=now, expires=now + hours * 3600, **spec)
         validate_job(dict(id=jid, **fields))
+        if DESK.fullmatch(jid):
+            self.desk_clock_warning(hours)
         self.send(jid, "job", **fields)
         self.get(jid, "job")
 
@@ -646,6 +663,8 @@ class Relay:
         return len(set(tags)) == 1
 
     def status(self):
+        pending = {}
+        office_at = 0
         for filename in sorted(self.box.files):
             if filename.endswith(".job"):
                 jid = filename[:-4]
@@ -655,6 +674,11 @@ class Relay:
                     state = "expired"
                 if "ack" in chain:
                     state = "manual" if chain["job"]["mode"] == "manual" else "received"
+                if DESK.fullmatch(jid):
+                    if state == "waiting":
+                        pending[jid] = chain["job"]["expires"]
+                    elif "ack" in chain:
+                        office_at = max(office_at, chain.get("report", chain["ack"])["at"])
                 if "verification" in chain:
                     state = "report / " + chain["verification"]["result"]
                     report = chain["report"]
@@ -667,6 +691,9 @@ class Relay:
                 if "review" in chain:
                     state += " / reviewed"
                 print(jid, state, flush=True)
+        for jid, deadline in pending.items():
+            if deadline < office_at:
+                print(jid, "без подтверждения. По последней метке ПК срок уже прошёл.", flush=True)
         result = self.probe_result()
         if result is not None:
             print("Обе проверки вернулись из одного чата." if result else

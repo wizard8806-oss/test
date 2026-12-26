@@ -431,6 +431,38 @@ class Delivery(ExchangeFixture):
         self.cloud.box.sync()
         self.assertNotIn("desk-0003.job", self.cloud.box.files)
 
+    def test_desk_clock_skew_warns_without_extending_deadlines(self):
+        now = int(time.time())
+        office = now + 3 * 3600 + 300
+        spec = dict(SPEC, mode="manual")
+        with patch.object(r.time, "time", return_value=now):
+            self.cloud.submit("desk-0003", SOURCE, spec, hours=8)
+        with patch.object(r.time, "time", return_value=office):
+            self.step()
+            self.reply("desk-0003")
+            self.step()
+        self.cloud.poll()
+        with patch.object(r.time, "time", return_value=now):
+            self.cloud.respond("desk-0003", "Проверено")
+            with patch("sys.stdout", new_callable=io.StringIO) as log:
+                self.cloud.submit("desk-0004", SOURCE, spec, hours=3)
+            self.assertIn("Приёмник может пропустить", log.getvalue())
+            job = self.cloud.get("desk-0004", "job")
+            self.assertEqual(job["expires"] - job["issued"], 3 * 3600)
+            with patch("sys.stdout", new_callable=io.StringIO) as log:
+                self.cloud.submit("desk-0005", SOURCE, spec, hours=8)
+            self.assertNotIn("Приёмник может пропустить", log.getvalue())
+        with patch.object(r.time, "time", return_value=office):
+            self.step()
+        self.cloud.poll()
+        self.assertNotIn("desk-0004.ack", self.cloud.box.files)
+        self.assertIn("desk-0005.ack", self.cloud.box.files)
+        self.assertEqual(len(self.runs), 2)
+        with patch("sys.stdout", new_callable=io.StringIO) as log:
+            self.cloud.status()
+        self.assertIn("desk-0004 без подтверждения", log.getvalue())
+        self.assertNotIn("desk-0005 без подтверждения", log.getvalue())
+
     def test_cloud_status_distinguishes_withheld_text_from_missing_delivery(self):
         self.cloud.submit("desk-0003", SOURCE, dict(SPEC, mode="manual"))
         self.step()
