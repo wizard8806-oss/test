@@ -195,6 +195,36 @@ def losses(raw):
         assert cpu.tick(57, drive)[drive] and cpu.get(r(3616+drive)) == 1
 
 
+def single_responder(raw):
+    """Only drive 1 replies. Times are synthetic slot durations in 100 ms ticks."""
+    for wait, max_sample, max_reply in ((4, 38, 23), (6, 54, 33), (10, 86, 53)):
+        cpu = PollCPU(raw)
+        replies, samples = [], []
+        stale = link_lost = False
+        t = 0
+        for sweep in range(12):
+            rows = cpu.active()
+            assert len(rows) == 10 and rows[0][:3] == (1, 1, 7)
+            for slot, row in enumerate(rows):
+                failed = row[0] != 1
+                ticks = wait if failed else 3
+                for step in range(1, ticks+1):
+                    t += 1
+                    done = step == ticks
+                    q = cpu.tick(t, slot if done else None, failed=done and failed, captured=rows)
+                    if sweep >= 3:
+                        assert not any(q[1:])
+                        stale |= not q[0]
+                        link_lost |= not cpu.bits["M", 610]
+                if not failed:
+                    replies.append(t)
+                    if slot == 0:
+                        samples.append(t)
+        assert max(b-a for a, b in zip(samples, samples[1:])) == max_sample
+        assert max(b-a for a, b in zip(replies, replies[1:])) == max_reply
+        assert (stale, link_lost) == (max_sample > 50, max_reply > 50)
+
+
 def exercise(old, candidate):
     source = checked(old, PDW)
     expected, _ = remove_reviewed_networks(source, long_cycle_overrides())
@@ -205,6 +235,9 @@ def exercise(old, candidate):
     cases = replay_recorders(network_inventory(saved)[2], slots)
     print("Drive 4 slots", slots, "recorder cases", len(cases))
     losses(saved)
+    for raw in (source, saved):
+        single_responder(raw)
+    print("PASS drive 1 only, three synthetic waits for each revision")
     for latch in (False, True):
         for label, code in (("r1m", source), ("r1q", saved)):
             history = replay(code, latch_at_start=latch)

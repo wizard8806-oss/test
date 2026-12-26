@@ -10,6 +10,7 @@ import sys
 from audit_oshsky_r1m import PDW, SKM, checked, indexed, short
 from build_oshsky_selective_hmi import record
 from prepare_oshsky_r1q import CANDIDATE
+from validate_oshsky_sound_rearm import SoundCPU
 from validate_oshsky_stop4_capture import CPU
 
 
@@ -111,8 +112,8 @@ def rungs(source, i):
     return select(source, rung_names(i))
 
 
-def check_two_pumps(source, new, raw):
-    """Compare both captions in one partial scan, with known boundary inputs."""
+def check_manual_group(source, new, raw):
+    """Compare all four captions and the drive alarms in one partial scan."""
     title = record(raw, 7, "Text9006")[-1]
     assert title[39].startswith("Переключатель шкафа: РУЧНОЙ.")
     assert "R2300" not in title[2] and "LB2000" not in title[2]
@@ -125,10 +126,14 @@ def check_two_pumps(source, new, raw):
         assert fields[154] == label and int(fields[48]) == target - 1
     role = record(raw, 1, "MD40056")[-1]
     assert (role[22], role[227], role[272]) == ("R2320", "Подготовка роли", "Ожидание режима")
-    needed = set(rung_names(0) + rung_names(1))
-    needed.update(("65.M049", "65.CSR013", "65.53", "65.M123", "65.M124", "65.M126",
-                   "70.01–70.04", "95.AI21", "95.M016", "95.M017", "95.M028", "95.M029",
-                   "95.W030", "95.W031", "65.CNF051"))
+    needed = {name for i in range(4) for name in rung_names(i)}
+    needed.update(("20.01", "20.03", "65.CSR013", "65.53", "65.62",
+                   "65.M123", "65.M124", "65.M126", "70.01–70.04", "95.AI21",
+                   "95.W003", "95.W030", "95.W031", "65.CNF051"))
+    for i in range(4):
+        needed.update((f"65.M{49+7*i:03}", f"95.M{16+12*i:03}", f"95.M{17+12*i:03}"))
+    # Only the NOT_READY and NO_LINK bits of the low alarm word.
+    needed.update(f"95.{kind}{n:03}" for kind in ("A", "W") for n in range(10, 18))
     needed.update(f"95.{n}" for n in range(116, 125))
     order = [short(k) for k in source if short(k) in needed]
     assert set(order) == needed
@@ -144,17 +149,35 @@ def check_two_pumps(source, new, raw):
             "R2300", "R2380", "R2381", "M1530", "R2320", "R2394", "R3796"))
 
     def prepared():
-        m = CPU()
-        m.set(X9=1, M331=1, M210=1, M221=1, R2329=27110, R2498=27110, R2499=27110,
+        m = SoundCPU()
+        m.set(X9=1, M331=1, X5=1, X6=1, X7=1, R101=20, R2329=27110, R2498=27110, R2499=27110,
               X1=1, M404=1, M610=1, M710=1, D260=8, R2180=350, R2403=1, R2404=350,
-              D282=350, X2=0, R2181=350, R2421=32768)
+              D282=350, R2181=350, R2182=350, R2183=350)
+        # Only drive 1 is powered. Model absent READY and lost links at the
+        # input boundary, without simulating bus delays or cabinet wiring.
+        for i in range(1, 4):
+            m.set(**{f"X{1+i}": 0, f"M{610+i}": 0, f"R{2420+i}": 32768})
         # Inject a completed transfer. R2420 is the displayed reply. R2190
         # is a separate, internal comparison value, invisible in the clip.
         assert scan(m, M1638=1) == (21, 6, 2, 1, 5, 1, 0)
         assert m.value("R2420") == m.value("R2190") == 350
-        assert m.value("R2395") == m.value("M1531") == 0 and m.value("R2552") == 1
+        assert m.value("R2552") == 1 and m.value("R2550") == (14 << 5) | (14 << 9)
+        for i in range(1, 4):
+            assert m.value(f"R{2380+i}") == 2
+            assert m.value(f"R{2394+i}") == m.value(f"M{1530+i}") == 0
         m.set(M1638=0)
         return m
+
+    # Vary the three other READY and link signals independently while
+    # holding drive 1 prepared. No alarm from a neighbour alone inhibits it.
+    for ready in range(8):
+        for linked in range(8):
+            m = prepared()
+            for i in range(3):
+                m.set(**{f"X{2+i}": (ready >> i) & 1, f"M{611+i}": (linked >> i) & 1})
+            scan(m)
+            assert m.value("R2550") == ((7 ^ ready) << 6) | ((7 ^ linked) << 10)
+            assert m.value("M1530") and m.value("R2380") == 6
 
     blocked = (21, 0, 2, 0, 5, 1, 1)
     for inputs, expected in (
@@ -163,7 +186,7 @@ def check_two_pumps(source, new, raw):
         ({"M384": 1}, (21, 0, 2, 0, 5, 1, 0)),
         ({"M696": 1, "D251": 1}, (21, 0, 2, 0, 8, 1, 0)),
         ({"M331": 0}, (20, 0, 0, 0, 5, 0, 0)),
-        ({"M221": 0}, (21, 0, 0, 0, 5, 0, 0)),
+        ({"R101": 1200}, (21, 0, 0, 0, 5, 0, 0)),
         ({"R2190": 32768}, (21, 5, 2, 0, 5, 1, 0)),
         ({"M1620": 0}, (21, 5, 2, 0, 5, 0, 0)),
         ({"X1": 0}, (21, 2, 2, 0, 1, 0, 0)),
@@ -190,7 +213,7 @@ def verify(old, candidate, hmi):
     new = indexed(checked(candidate, CANDIDATE))[1]
     raw = checked(hmi, SKM)
     assert check_arm(source) == check_arm(new)
-    check_two_pumps(source, new, raw)
+    check_manual_group(source, new, raw)
     total = 0
     for i in range(4):
         panel(raw, i)
@@ -220,7 +243,7 @@ def verify(old, candidate, hmi):
             assert actual == expected, (i+1, args, actual, expected)
             total += 1
     print(f"r1l: 8 Start bindings, 4 status fields. r1m/r1q same selected rungs, "
-          f"4 confirmations, 6 selector states, {total} cases and paired pump captions.")
+          f"4 confirmations, 6 selector states, {total} cases and 64 neighbour READY/link combinations.")
 
 
 if __name__ == "__main__":
