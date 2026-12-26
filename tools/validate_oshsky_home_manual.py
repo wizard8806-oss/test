@@ -22,7 +22,7 @@ def group(m, bank, first):
     return tuple(int(m.value(f"{bank}{first+i}")) for i in range(4))
 
 
-def photo_cases(old, new):
+def manual_io_rungs():
     # Include the saved request rejection, RUN and final output gates. No
     # remote request, fieldbus function, timer or real drive is simulated.
     extra = {f"70.{n}" for n in (*range(10, 14), *range(21, 25))}
@@ -32,7 +32,11 @@ def photo_cases(old, new):
         extra.update((f"90.{2+i:02}", f"65.CSRG{1879+i}"))
         extra.update(f"65.M{169+5*i+j}" for j in (0, 1))
         extra.update(f"65.CNF{51+7*i+j:03}" for j in (0, 1))
-    bodies = networks(old, new, extra)
+    return extra
+
+
+def photo_cases(old, new):
+    bodies = networks(old, new, manual_io_rungs())
     auto = [f"50.0{4+i}" for i in range(4)]
     assert select(old, auto) == select(new, auto)
     enabled = [rung(code) for code in select(old, auto)]

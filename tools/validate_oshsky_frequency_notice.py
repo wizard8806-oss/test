@@ -14,7 +14,7 @@ from build_oshsky_sound_transfer import address
 from prepare_oshsky_frequency_notice import (DETAILS, FIELDS, HOME, LABELS, PANEL, TAG, TEXT,
                                              build_panel, build_plc)
 from prepare_oshsky_r1q import CANDIDATE
-from validate_oshsky_home_manual import group, photo_cases
+from validate_oshsky_home_manual import group, manual_io_rungs, photo_cases
 from validate_oshsky_manual_reasons import frame, networks, prepared, run_macro, scan, scenarios
 
 
@@ -35,6 +35,40 @@ def widgets(source, panel):
                 assert record(source, page, name)[1] == record(panel, page, name)[1]
 
 
+def manual_transitions(capture):
+    # Simulated completions, not real drive responses. An existing RUN and
+    # a request to start at a newly entered speed have different lifetimes.
+    for i in range(4):
+        start = f"M{380+i}"
+        target, prior = f"R{2180+i}", f"R{2190+i}"
+        for running in (False, True):
+            for detail_index, (reason, _) in enumerate(DETAILS[:6]):
+                m = prepared(R101=50, M964=1, R2110=300, R2403=i+1, R2404=350, D282=350,
+                             R2509=27401, **{target: 450, prior: 450})
+
+                def step(output=False, message=None, **data):
+                    m.set(R2508=m.value("R2508")+1, **data)
+                    capture(m, {} if message is None else {i: message})
+                    assert group(m, "Y", 1) == tuple(int(output and j == i) for j in range(4))
+                    assert group(m, "M", 360) == group(m, "Y", 1)
+
+                step()
+                if running:
+                    step(True, **{start: 1})
+                    step(True, **{start: 0, f"R{2500+i}": 450, f"R{2510+i}": 2})
+                step(running, 8 if running else None, **{target: 350})
+                step(running, 8 if running else None, **{start: int(not running)})
+                assert m.value(prior) == 450 and not m.value(f"M{1530+i}")
+                assert not m.value(start)
+                step(False, detail_index, M1639=1, M801=1, M804=1, D287=reason)
+                step(False, detail_index, M1639=0, M804=0)
+                assert m.value(prior) == 450 and m.value(f"R{2380+i}") == 8
+                # A new successful completion is an input, not an assumed retry.
+                step(M1638=1)
+                step(M1638=0)
+                assert m.value(prior) == 350 and m.value(f"M{1530+i}")
+
+
 def verify(base, hmi, directory):
     raw = checked(base, CANDIDATE)
     old_hmi = checked(hmi, PANEL)
@@ -53,13 +87,14 @@ def verify(base, hmi, directory):
     frames = scenarios(networks(old, new))[0] + photo_cases(old, new)[0]
     expected = [{} for _ in frames]
     extension = [[1, 2, 3, 4, 0] for _ in frames]
+    notice_names = {f"95.SMW{n:03}" for n in range(1, 14)}
     common = set()
     for i in range(4):
         common.add(f"65.M{53+7*i:03}")
         common.update(f"65.M{104+j+3*i}" for j in range(3))
         common.update(f"65.M{123+j+10*i}" for j in range(10))
     source_logic = networks(old, new, common)
-    with_notices = networks(new, new, common | {f"95.SMW{n:03}" for n in range(1, 14)})
+    with_notices = networks(new, new, common | notice_names)
 
     def capture(m, changes, **sample):
         src = scan(deepcopy(m), source_logic)
@@ -106,6 +141,14 @@ def verify(base, hmi, directory):
     capture(m, {0: 2, 2: 7})
     capture(m, {}, advance=0, seconds=4)
     capture(m, {}, version=31)
+
+    # For the sequences include the request, latch, stop and output networks
+    # used in the home-screen replay, plus the stored request clear.
+    common.update(manual_io_rungs())
+    common.update(f"70.{n}" for n in (*range(14, 21), 32))
+    source_logic = networks(old, new, common)
+    with_notices = networks(new, new, common | notice_names)
+    manual_transitions(capture)
 
     normal = run_macro(old_hmi, frames, home=True)
     output = run_macro(skm, [a+b for a, b in zip(frames, extension)], home=True, notice=True)
