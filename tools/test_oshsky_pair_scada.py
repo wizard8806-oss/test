@@ -343,6 +343,61 @@ class FullStage(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pair.pages(pages, {}, {})
 
+    def test_extended_overview(self):
+        from build_native_operator_console_01 import native_navigation_grid_pages, repair_visual_page_style
+        from native_overview_panel import overview_pages
+        from native_station_card import station_card_pages
+
+        seed = (pair.ROOT / "artifacts/operator-console-native-01/Pages.spg").read_bytes()
+        native = station_card_pages(
+            overview_pages(native_navigation_grid_pages(repair_visual_page_style(seed, True)))
+        )
+        key = pair.string("PageUiOverview")
+        _, end, geometry = pair.page_texts(native, "PageUiOverview")
+        original = example_files()
+        pg = original["Pages.spg"]
+        pg = (
+            pg[: pg.index(key)]
+            + native[native.index(key) : end]
+            + pg[pair.page_texts(pg, "PageUiOverview")[1] :]
+        )
+        _, events = pair.scripts(original["Scripts/Scripts.ssc"])
+        drafts = pair.draft_ids(pair.variables(original["Variables.svr"]))
+        result = pair.pages(pg, events, drafts)
+        new = pair.page_texts(result, "PageUiOverview")[2]
+        x, y, w, h = new.pop("BenchOverview")
+        self.assertEqual(new, geometry)
+        self.assertGreaterEqual(y, new["UiOverviewHelp"][1] + new["UiOverviewHelp"][3])
+        self.assertLessEqual(y + h, 1030)
+        self.assertEqual(pair.text_bounds(result, "BenchOverview")[3], events["BenchOverview"])
+        with self.assertRaisesRegex(ValueError, "Нет свободной строки"):
+            pair.overview_row(dict(geometry, Extra=(280, 820, 1600, 260)))
+
+    def test_title_band_and_timer(self):
+        pg = example_files()["Pages.spg"]
+        b = pair.Builder(json.loads((pair.ROOT / "ui/native-console/catalog.json").read_text("utf8")))
+        old = pair.page_texts(pg, "PageProcess")[2]
+        status = b.text("R4LinkText", "Нет данных", (850, 84, 980, 58))
+        # A previously overlapping title becomes narrower to free room for the mode.
+        off, end, bounds = pair.page_texts(pg, "PageProcess")
+        pg = pg[:off] + pair.U32(len(bounds) + 1) + pg[off + 4 : end] + status + pg[end:]
+        result = pair.station_mode(pg, b)
+        new = pair.page_texts(result, "PageProcess")[2]
+        self.assertEqual(old["R3Wait"], new["R3Wait"])
+        x, y, w, h = new["CabinetSelector"]
+        self.assertLessEqual(x + w, new["R4LinkText"][0])
+        self.assertGreaterEqual(x, new["ProcessTitle"][0] + new["ProcessTitle"][2])
+        short = bytearray(pg)
+        struct.pack_into("<f", short, pair.text_bounds(pg, "ProcessTitle")[0] + 16, 650)
+        second = pair.page_texts(pair.station_mode(bytes(short), b), "PageProcess")[2]
+        self.assertEqual(second["R3Summary"], old["R3Summary"])
+        self.assertGreaterEqual(
+            second["R3Wait"][0], second["CabinetSelector"][0] + second["CabinetSelector"][2]
+        )
+        struct.pack_into("<f", short, pair.text_bounds(pg, "R3Wait")[0] + 16, 500)
+        with self.assertRaisesRegex(ValueError, "Свободное поле"):
+            pair.station_mode(bytes(short), b)
+
     def test_refuse_modified_guard(self):
         operator = "\n".join(pair.parse_scripts(example_files()[pair.INPUTS[0]])[1][3])
         with self.assertRaises(ValueError):

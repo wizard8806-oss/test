@@ -3,6 +3,7 @@
 import argparse
 from dataclasses import replace
 import json
+import math
 from pathlib import Path
 import re
 import struct
@@ -159,9 +160,8 @@ def control_code():
         and "Name:='" + PREFIX + "'+Tag;" in hz,
         "Проверить изоляцию частоты",
     )
-    return BENCH_GLOBALS + declarations[4:] + sp_globals[4:] + globals_hz[
-        4:
-    ], code + "\nfunction BenchParseHz(" + hz
+    declarations = BENCH_GLOBALS + declarations[4:] + sp_globals[4:] + globals_hz[4:]
+    return declarations, code + "\nfunction BenchParseHz(" + hz
 
 
 def only(records, key, value):
@@ -178,16 +178,19 @@ OPERATOR = struct.pack("<BIqB", 3, 1, 0, 0)
 def local_input():
     """Local UTF-16 string, no OPC address, no archive, no conversion or event."""
     empty = string("", True)
+    # Internal strings in the 2.6.15 sample retain four default server labels.
+    # The address is empty, Outer is false and the server ID is -1.
+    labels = ("Noname server", "Noname caption", "Noname computer", "Noname ClsID")
     return (
         empty
         + struct.pack("<bIBIBfII", -1, 12, 0, 0, 0, 0, 0, 0xFFFFFFFF)
         + empty
         + struct.pack("<BIBf", 0, 0xFFFFFFFF, 0, 0)
         + empty
-        + struct.pack("<BBddBBq", 0, 0, 0, 0, 0, 0, -1)
-        + empty
+        + struct.pack("<BBddBBq", 0, 0, 0, 0, 0, 1, -1)
+        + b"".join(string(s, True) for s in labels)
         + struct.pack("<Iddddqqqq", 0, 100, 90, 10, 0, -1, -1, -1, -1)
-        + empty
+        + string("0.##", True)
         + struct.pack("<bBdd", 0, 0, 0, 100)
     )
 
@@ -480,7 +483,15 @@ def display_names(raw):
         if name in {"ProcessTitle", "UiRow0Name"}:
             new = SITE
         elif name == "UiOverviewCount0":
-            new = "Станций в обзоре   2"
+            new = "Станций в обзоре   2     ·     Сводка по рабочей станции     ·     Стенд отдельно"
+        elif name == "UiOverviewMetric0Label":
+            new = "РАБОЧИХ СТАНЦИЙ"
+        elif name == "UiOverviewMetric0Note":
+            new = "Без контрольного стенда"
+        elif name == "UiOverviewRowMeta" and old.startswith("Стенд"):
+            new = "Рабочая станция"
+        elif name == "UiOverviewFooter" and old.startswith("Показана 1 станция"):
+            new = "Контрольный стенд показан отдельно."
         elif name == "WndR4Heading":
             new = "Режим работы: Нет данных"
         elif name == "OdMode":
@@ -508,9 +519,32 @@ def page_texts(raw, page):
         require(0 < length <= 128 and raw[pos : pos + 2] == b"\x04\x00", "Неизвестный объект " + page)
         key = raw[pos + 6 : pos + 6 + length].decode("ascii")
         body, _, end, _ = text_bounds(raw, key)
-        records[key] = struct.unpack_from("<4f", raw, body + 8)
+        rect = struct.unpack_from("<4f", raw, body + 8)
+        require(all(math.isfinite(a) for a in rect) and min(rect[2:]) >= 0, "Проверить размеры " + key)
+        records[key] = rect
         pos = end + 9
     return offset, pos, records
+
+
+def backdrop(key, rect):
+    return key.endswith("Background") and rect[2] >= 1800 and rect[3] >= 850
+
+
+def overview_row(records):
+    """Fit below the existing table, including its footer and help text."""
+    x, y, _, h = records["UiRow0Name"]
+    top = y + h + 18
+    require(0 < x <= 410 and y >= 64 and h >= 28, "Проверить обзор")
+    height = max(h, 54)
+    for key, rect in sorted(records.items(), key=lambda item: item[1][1]):
+        left, start, width, tall = rect
+        if backdrop(key, rect) or left + width <= x or left >= 1866 or start + tall <= top:
+            continue
+        if start >= top + height:
+            break
+        top = start + tall + 12
+    require(top + height <= 1030, "Нет свободной строки обзора для стенда")
+    return x, top, 1866 - x, height
 
 
 def add_label(raw, page, anchor, record, click=-1):
@@ -522,7 +556,7 @@ def add_label(raw, page, anchor, record, click=-1):
     require(event == click, "Проверить обработчик " + name)
     x, y, w, h = struct.unpack_from("<4f", record, body + 8)
     for key, (left, top, width, height) in records.items():
-        if width >= 1800 and height >= 850:  # full-page backdrop
+        if backdrop(key, records[key]):
             continue
         require(
             x + w <= left or x >= left + width or y + h <= top or y >= top + height,
@@ -539,25 +573,41 @@ def add_label(raw, page, anchor, record, click=-1):
 
 
 def station_mode(raw, builder):
-    at, _, _, event = text_bounds(raw, "R3Wait")
-    x, y, width, height = struct.unpack_from("<4f", raw, at + 8)
-    require(
-        event == -1
-        and 780 <= width <= 1300
-        and height >= 32
-        and 120 <= y <= 390
-        and x >= 0
-        and x + width <= 1920,
-        "Проверить полосу таймера",
-    )
-    left = 446
-    template = builder.text(
-        "CabinetSelector", "Режим работы: Нет данных", (x, y, left, height), 0.82, bg=BG, fg=ACCENT
-    )
-    new = bytearray(raw)
-    struct.pack_into("<4f", new, at + 8, x + left + 12, y, width - left - 12, height)
-    struct.pack_into("<f", new, at + 32, min(0.76, struct.unpack_from("<f", raw, at + 32)[0]))
-    return add_label(bytes(new), "PageProcess", "R3Wait", template)
+    """Keep the full timer when the short station name leaves room beside it."""
+    _, _, records = page_texts(raw, "PageProcess")
+    width = 446
+    gap = 12
+    for key in ("ProcessTitle", "R3Wait"):
+        at, _, _, event = text_bounds(raw, key)
+        x, y, w, h = records[key]
+        if event != -1 or x < 0 or x + w > 1920 or h < 32 or y < 64 or y > 390:
+            continue
+        if key == "ProcessTitle":
+            # Preserve room for the link status, even if it used to cover
+            # an unused part of the long heading.
+            if w < 320 + gap + width:
+                continue
+            rect = (x + 320 + gap, y, width, h)
+            keep = (x, y, 320, h)
+        else:
+            if w < width + gap + 460:
+                continue
+            rect = (x, y, width, h)
+            keep = (x + width + gap, y, w - width - gap, h)
+        left, top, wide, tall = rect
+        if any(
+            not (left + wide <= a or left >= a + c or top + tall <= b or top >= b + d)
+            for name, (a, b, c, d) in records.items()
+            if name != key and not backdrop(name, records[name])
+        ):
+            continue
+        template = builder.text("CabinetSelector", "Режим работы: Нет данных", rect, 0.82, bg=BG, fg=ACCENT)
+        new = bytearray(raw)
+        struct.pack_into("<4f", new, at + 8, *keep)
+        limit = 1.28 if key == "ProcessTitle" else 0.76
+        struct.pack_into("<f", new, at + 32, min(limit, struct.unpack_from("<f", raw, at + 32)[0]))
+        return add_label(bytes(new), "PageProcess", key, template)
+    raise ValueError("Свободное поле для режима шкафа не найдено")
 
 
 def pages(raw, events, drafts):
@@ -579,13 +629,11 @@ def pages(raw, events, drafts):
             (scale,) = struct.unpack_from("<f", raw, body + 32)
             raw = raw[: body + 32] + struct.pack("<f", min(scale, width / 218)) + raw[body + 36 :]
     _, _, overview = page_texts(raw, "PageUiOverview")
-    x, y, _, h = overview["UiRow0Name"]
-    require(0 < x <= 410 and 64 <= y and y + h * 2 + 18 <= 1030, "Проверить обзор")
     click = events["BenchOverview"]
     row = builder.text(
         "BenchOverview",
         BENCH + "     Нет данных     →  Стенд",
-        (x, y + h + 18, 1866 - x, h),
+        overview_row(overview),
         0.94,
         bg=PANEL,
         fg=ACCENT,
