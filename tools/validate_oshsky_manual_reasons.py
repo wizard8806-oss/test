@@ -124,16 +124,18 @@ int main(void) {
 """
 
 
+MANUAL_HEADER = HEADER + """
+static unsigned short OshManChannel[1], OshManStop[2], OshManState[4], OshManRole[4], OshManAck[4];
+"""
+
+
 def run_macro(raw, frames):
     first, second = macro_mirrors(raw)
     assert first == second
     macro = first[4:].decode("utf-16-be").replace("\r", "")
-    header = HEADER + """
-static unsigned short OshManChannel[1], OshManStop[2], OshManState[4], OshManRole[4], OshManAck[4];
-"""
     with TemporaryDirectory() as folder:
         root = Path(folder)
-        (root / "MacroInit.h").write_text(header, encoding="utf-8")
+        (root / "MacroInit.h").write_text(MANUAL_HEADER, encoding="utf-8")
         (root / "main.c").write_text(macro + DRIVER, encoding="utf-8")
         exe = root / "panel"
         subprocess.run(["gcc", "-std=c11", "-O1", "-fsanitize=undefined,bounds",

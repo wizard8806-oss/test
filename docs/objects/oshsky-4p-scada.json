@@ -3,6 +3,26 @@
   "name": "Ошский",
   "nameAssignedOn": "2026-11-25",
   "nameSource": "user",
+  "engineeringBaseline": {
+    "selectedBy": "owner",
+    "selectedOn": "2026-12-26",
+    "scope": "PLC and HMI source projects for all subsequent Oshsky work",
+    "deployment": "planned by owner, installation not confirmed",
+    "plc": {
+      "model": "FBs-32MC",
+      "name": "Oshsky_r1q_OFFLINE.pdw",
+      "bytes": 209316,
+      "sha256": "55251deb2f02e13c7b15b722f49a4ce76b68ca30c7a0d6a0634c31f16b9085e3"
+    },
+    "hmi": {
+      "model": "SK-102CE",
+      "name": "Oshsky_Manual_Reasons_OFFLINE.skm",
+      "bytes": 5706944,
+      "sha256": "00c68cb4b2de22b8ee1c8886fdb199570fd899ced999bd3e7c409359b1a5fc76",
+      "usbExport": "owner handles SKTool export, resulting binary unverified"
+    },
+    "report": "docs/reports/oshsky-field-pair-20261226.md"
+  },
   "pumps": 4,
   "panel": {
     "model": "SK-102CE",

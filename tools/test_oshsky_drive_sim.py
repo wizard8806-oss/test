@@ -1,12 +1,14 @@
 """Check the isolated responder, then optionally replay the actual PDW schedules.
 
 python -B tools/test_oshsky_drive_sim.py [r1m.pdw r1q.pdw r1l.skm]
+python -B tools/test_oshsky_drive_sim.py --field r1q.pdw Manual_Reasons.skm
 No connected equipment, serial driver or network is required.
 """
 import csv
 from contextlib import redirect_stderr
 import io
 from itertools import groupby
+import json
 from pathlib import Path
 import struct
 import subprocess
@@ -250,7 +252,7 @@ def check_display_expiry(program, raw):
             assert lengths == {10}
             gaps, hidden, _ = panel(program, rows)
             assert gaps == expected and hidden == [sum(expected)]*4, (period, moving, gaps, hidden)
-    print("PASS r1q/r1l six periods at rest and with drive 2 moving, including 49, 50 and 51 ticks")
+    print("PASS r1q six periods at rest and with drive 2 moving, including 49, 50 and 51 ticks")
 
 
 def check_standstill_display(program, raw):
@@ -274,7 +276,7 @@ def check_standstill_display(program, raw):
                         assert mask == expected, (fault, step, phase, t, mask)
                     elif fault in ("drive-3", "heartbeat"):
                         assert mask in (15, expected), (fault, step, phase, t, mask)
-    print("PASS r1q/r1l standstill, individual loss, heartbeat, failures, silence and recovery")
+    print("PASS r1q standstill, individual loss, heartbeat, failures, silence and recovery")
 
 
 def check_poll_enable(raw):
@@ -365,21 +367,35 @@ def check_movement(program, raw, name):
         print("PASS drive 2 at 35 Hz: missing drive 3, frozen R2508 and recovery")
 
 
-def compare(base, candidate, skm):
-    from audit_oshsky_r1m import PDW, SKM, checked
+def field_pair(pdw, skm):
+    """Check both private files before compiling the macro or replaying any rows."""
+    from audit_oshsky_r1m import checked
     from prepare_oshsky_r1q import CANDIDATE
-    from validate_oshsky_r1q_panel import DRIVER, HEADER, macro_mirrors, panel
 
-    first, second = macro_mirrors(checked(skm, SKM))
+    record = Path(__file__).resolve().parents[1] / "docs/objects/oshsky-4p-scada.json"
+    pair = json.loads(record.read_text(encoding="utf-8"))["engineeringBaseline"]
+    if pair["plc"]["sha256"] != CANDIDATE:
+        raise ValueError("The selected PLC requires a new schedule test")
+    plc = checked(pdw, pair["plc"]["sha256"])
+    hmi = checked(skm, pair["hmi"]["sha256"])
+    if (len(plc), len(hmi)) != (pair["plc"]["bytes"], pair["hmi"]["bytes"]):
+        raise ValueError("Unexpected size for the selected pair")
+    print("Matched by size and SHA-256:", pair["plc"]["name"], pair["hmi"]["name"])
+    return plc, hmi
+
+
+def replay_projects(projects, hmi, header):
+    from validate_oshsky_r1q_panel import DRIVER, macro_mirrors, panel
+
+    first, second = macro_mirrors(hmi)
     assert first == second
     with TemporaryDirectory() as tmp:
         path = Path(tmp)
-        (path / "MacroInit.h").write_text(HEADER, encoding="utf-8")
+        (path / "MacroInit.h").write_text(header, encoding="utf-8")
         macro = first[4:].decode("utf-16-be").replace("\r", "")
         (path / "panel.c").write_text(macro + DRIVER, encoding="utf-8")
         subprocess.run(["gcc", "-std=c11", "-O1", "panel.c", "-o", "panel"], cwd=path, check=True)
-        for name, file, digest in (("r1m", base, PDW), ("r1q", candidate, CANDIDATE)):
-            raw = checked(file, digest)
+        for name, raw in projects:
             check_poll_enable(raw)
             check_movement(path / "panel", raw, name)
             rows, lengths = replay(raw)
@@ -394,8 +410,24 @@ def compare(base, candidate, skm):
                 assert lengths == {10, 18} and gaps == [16]*6 and all(missing)
 
 
+def compare(base, candidate, skm):
+    from audit_oshsky_r1m import PDW, SKM, checked
+    from prepare_oshsky_r1q import CANDIDATE
+    from validate_oshsky_r1q_panel import HEADER
+
+    replay_projects([("r1m", checked(base, PDW)), ("r1q", checked(candidate, CANDIDATE))],
+                    checked(skm, SKM), HEADER)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) == 4:
+    if sys.argv[1:2] == ["--field"]:
+        if len(sys.argv) != 4 or not __debug__:
+            raise SystemExit("Use Python without -O and supply --field PLC.pdw HMI.skm")
+        from validate_oshsky_manual_reasons import MANUAL_HEADER
+
+        plc, hmi = field_pair(Path(sys.argv[2]), Path(sys.argv[3]))
+        replay_projects([("r1q", plc)], hmi, MANUAL_HEADER)
+    elif len(sys.argv) == 4:
         compare(*map(Path, sys.argv[1:]))
     else:
         unittest.main()
