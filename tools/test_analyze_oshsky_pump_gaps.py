@@ -23,6 +23,59 @@ def packet(delta, size):
 
 
 class PumpGaps(unittest.TestCase):
+    def test_transition_uses_only_prior_samples_with_separate_times(self):
+        def station(t, pv, run, leader):
+            stamp, row = point(t, mode=12, run=run)
+            row[2], row[12], row[14] = pv, str(leader), "1"
+            return stamp, row
+
+        sp = point(0)
+        sp[1][1], sp[1][3] = "Уставка", "3,0"
+        records = [
+            sp, station(1, "1,8", 2, 2), point(2), point(4),
+            station(8, "2,0", 3, 1), point(10, "39,8", quality="2"),
+            station(11, "2,8", 0, 0), point(12, "30,0", quality="2"),
+        ]
+        (edge,) = analyze(records, [], [])["zero_to_positive"]
+        a, b = edge["last_zero"], edge["first_positive"]
+        self.assertEqual((a["time"][-6:], b["hz"], edge["seconds"]), ("04.000", 39.8, 6))
+        self.assertEqual(a["station"], dict(time="2026-12-26 00:30:01.000", pv=1.8, leader=2, run_mask=2))
+        self.assertEqual(b["station"], dict(time="2026-12-26 00:30:08.000", pv=2.0, leader=1, run_mask=3))
+        self.assertEqual(b["setpoint"], dict(time="2026-12-26 00:30:00.000", bar=3.0))
+        self.assertEqual(edge["unknown_between"], 0)
+        self.assertFalse(analyze(records, [], [], 1)["zero_to_positive"])
+
+    def test_unknown_and_stale_samples_do_not_confirm_a_wake_or_pressure(self):
+        on = point(18, "31,0", quality="2")
+        bad = point(4, "0,0", quality="0")
+        self.assertFalse(analyze([bad, on], [], [])["zero_to_positive"])
+        sp = point(0)
+        sp[1][1], sp[1][3] = "Уставка", "2,5"
+        p = point(16, mode=12, run=2)
+        p[1][2], p[1][14] = "2,8", "0"
+        records = [sp, point(1), bad, p, on, point(19), point(31, "21", quality="2")]
+        first, second = analyze(records, [], [])["zero_to_positive"]
+        self.assertEqual((first["seconds"], first["unknown_between"]), (17, 1))
+        self.assertIsNone(first["first_positive"]["station"]["pv"])
+        self.assertIsNone(first["first_positive"]["setpoint"])
+        self.assertIsNone(second["first_positive"]["station"])
+
+    def test_new_invalid_block_cancels_earlier_context(self):
+        def setting(t, value):
+            stamp, row = point(t)
+            row[1], row[3] = "Уставка", value
+            return stamp, row
+
+        invalid = point(2, mode=12, run=16)
+        invalid[1][2], invalid[1][12], invalid[1][14] = "16,1", "5", "1"
+        for value in ("", "0", "3,01", "12", "NaN"):
+            records = [setting(0, "3"), point(1), invalid, setting(3, value), point(4, "28", quality="2")]
+            (edge,) = analyze(records, [], [])["zero_to_positive"]
+            b = edge["first_positive"]
+            self.assertIsNone(b["setpoint"]["bar"])
+            for key in ("pv", "leader", "run_mask"):
+                self.assertIsNone(b["station"][key])
+
     def test_longest_step_between_request_and_error_without_single_byte(self):
         # Relative to the first 33-byte block. Other logged reads omitted here.
         def tx(delta):
