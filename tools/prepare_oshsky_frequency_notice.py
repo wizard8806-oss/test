@@ -74,8 +74,8 @@ def build_plc(raw):
     return out
 
 
-def batch_changes(raw):
-    # Extend the existing read by five words, keeping the first four intact.
+def batch_changes(raw, words=9):
+    # Extend the existing read, keeping the first four words intact.
     alias = "OshManState"
     kind = "Batch 16-Bit Unsigned Int"
     def native(size):
@@ -87,11 +87,11 @@ def batch_changes(raw):
     marker = f"{alias}#{kind}#8#R#R#2380#"
     if raw.count(old) != 1 or s.count(marker) != 1:
         raise ValueError("Unexpected batch layout")
-    return [(raw.index(old), old, native(18)),
-            (start, packed, qs(s.replace(marker, marker.replace("#8#", "#18#"))))]
+    return [(raw.index(old), old, native(2*words)),
+            (start, packed, qs(s.replace(marker, marker.replace("#8#", f"#{2*words}#"))))]
 
 
-def build_panel(raw):
+def build_panel(raw, *, tag=TAG, words=9, helper=HELPER, warnings=TEXT):
     if hashlib.sha256(raw).hexdigest() != PANEL:
         raise ValueError("Expected saved Manual Status project")
     if any(w.encode("utf-16-be") in raw for w in FIELDS):
@@ -103,25 +103,25 @@ def build_panel(raw):
     if len(batches) != 14:
         raise ValueError("Unexpected number of read groups")
     for size, start in batches:
-        if int(start) < 2389 and int(start) + int(size)//2 > 2384:
+        if int(start) < 2380+words and int(start) + int(size)//2 > 2384:
             raise ValueError("Overlapping read group")
     old, mirror = macro_mirrors(raw)
     code = old[4:].decode("utf-16-be")
     call, entry = "    OshHomeManual(p);", "void Macro_main(IN *p)"
     if old != mirror or raw.count(old) != 2 or code.count(entry) != 1 or code.count(call) != 1:
         raise ValueError("Unexpected macro")
-    src = (f"#define NOTICE_TAG {TAG}u\n#define NOTICE_HOME {len(HOME)}u\n"
-           f"#define NOTICE_MANUAL {len(LABELS)}u\n" + HELPER.read_text(encoding="utf-8"))
+    src = (f"#define NOTICE_TAG {tag}u\n#define NOTICE_HOME {len(HOME)}u\n"
+           f"#define NOTICE_MANUAL {len(LABELS)}u\n" + helper.read_text(encoding="utf-8"))
     code = code.replace(entry, src.replace("\n", "\r\n") + "\r\n" + entry)
     macro = qs(code.replace(call, call+"\r\n    OshFrequencyNotice(p);"))
     edits = [(m.start(), old, macro) for m in re.finditer(re.escape(old), raw)]
-    edits += batch_changes(raw)
+    edits += batch_changes(raw, words)
     for page, start, step, word, labels in ((1, 40056, 33, 54604, HOME), (7, 9012, 28, 54600, LABELS)):
         for i in range(4):
             name = f"MD{start+step*i}"
             if record(raw, page, name)[-1][22] != f"LW{word+i}":
                 raise ValueError("Unexpected status line")
-            edits.append(local_status_edit(raw, page, name, word+i, labels, labels+TEXT))
+            edits.append(local_status_edit(raw, page, name, word+i, labels, labels+warnings))
     out = replace_records(raw, edits)
     if (macro_mirrors(out) != [macro, macro] or transfers(raw) != transfers(out)
             or read_project_header(raw) != read_project_header(out)

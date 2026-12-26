@@ -47,7 +47,7 @@ def check_objects(raw, out):
         assert out.count(native) == out.count(packed.encode("utf-16-be")) == 1
 
 
-def networks(original, candidate, extra=()):
+def permission_names():
     names = {"20.01", "20.03", "65.62", "70.01–70.04", "95.W003", "95.W030", "95.W031",
              "95.M004", "95.M005", "65.CNF051"}
     names.update(f"95.SD{n:04}" for n in range(25, 29))
@@ -57,7 +57,11 @@ def networks(original, candidate, extra=()):
         names.update((f"65.CSR{13+5*i:03}", f"65.M{49+7*i:03}", f"65.{53+i}",
                       f"95.AI{21+i}", f"95.M{16+12*i:03}", f"95.M{17+12*i:03}"))
         names.update(f"95.{j+11*i:03}" for j in range(116, 125))
-    names.update(extra)
+    return names
+
+
+def networks(original, candidate, extra=()):
+    names = permission_names().union(extra)
     order = [short(k) for k in original if short(k) in names]
     assert set(order) == names
     bodies = select(original, order)
@@ -109,6 +113,9 @@ int main(void) {
 #ifdef MANUAL_NOTICE
         , OshManState+4, OshManState+5, OshManState+6, OshManState+7, OshManState+8
 #endif
+#ifdef MANUAL_READBACK
+        , OshManState+9, OshManState+10, OshManState+11, OshManState+12, OshManState+13
+#endif
     };
     Co[0]=27110; Fa[0]=27428; Fa[1]=65530;
     for (i=0;i<4;i++) Fa[14+i]=1;
@@ -137,14 +144,17 @@ static unsigned short OshManChannel[1], OshManStop[2], OshManState[4], OshManRol
 NOTICE_HEADER = "#define MANUAL_NOTICE 1\n" + MANUAL_HEADER.replace("OshManState[4]", "OshManState[9]")
 
 
-def run_macro(raw, frames, *, home=False, notice=False):
+def run_macro(raw, frames, *, home=False, notice=False, readback=False):
+    header = NOTICE_HEADER if notice else MANUAL_HEADER
+    if readback:
+        header = "#define MANUAL_READBACK 1\n" + NOTICE_HEADER.replace("OshManState[9]", "OshManState[14]")
     count = 8 if home else 4
     first, second = macro_mirrors(raw)
     assert first == second
     macro = first[4:].decode("utf-16-be").replace("\r", "")
     with TemporaryDirectory() as folder:
         root = Path(folder)
-        (root / "MacroInit.h").write_text(NOTICE_HEADER if notice else MANUAL_HEADER, encoding="utf-8")
+        (root / "MacroInit.h").write_text(header, encoding="utf-8")
         (root / "main.c").write_text(macro + DRIVER, encoding="utf-8")
         exe = root / "panel"
         subprocess.run(["gcc", "-std=c11", "-O1", f"-DDISPLAY_WORDS={count}", "-fsanitize=undefined,bounds",
