@@ -205,6 +205,15 @@ begin
   Clock:=Clock+32; BenchSpObserve;
   BenchAdjust(1,'client','actor',4);
   if (Sp.Writes<>2) or BenchSpApply.Enabled then Halt(39);
+  for i:=100 to 500 do
+  begin
+    if not BenchParseHz(IntToStr(i div 10)+','+IntToStr(i mod 10),Raw) or (Raw<>i) then Halt(64);
+    if not BenchParseHz(IntToStr(i div 10)+'.'+IntToStr(i mod 10),Raw) or (Raw<>i) then Halt(65);
+    if i mod 10=0 then
+      if not BenchParseHz(IntToStr(i div 10),Raw) or (Raw<>i) then Halt(66);
+  end;
+  if BenchParseHz('3a',Raw) or BenchParseHz('32, ',Raw) or BenchParseHz('32.a',Raw)
+    or BenchParseHz('3 2',Raw) or BenchParseHz('.,',Raw) then Halt(67);
   if not BenchParseHz('10',Raw) or (Raw<>100) then Halt(40);
   if not BenchParseHz('50,0',Raw) or (Raw<>500) then Halt(41);
   if not BenchParseHz(' 35.5 ',Raw) or (Raw<>355) then Halt(42);

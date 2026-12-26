@@ -21,7 +21,7 @@ begin
       if (S[I]<'0') or (S[I]>'9') then Exit;
       Digits:=Digits+1;
       if (not Point) and (Digits>2) then Exit;
-      Raw:=Raw*10+Ord(S[I])-Ord('0');
+      Raw:=Raw*10+StrToInt(Copy(S,I,1));
     end;
   end;
   if not Point then Raw:=Raw*10;

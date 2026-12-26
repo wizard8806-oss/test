@@ -344,6 +344,18 @@ class FullStage(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pair.pages(pages, {}, {})
 
+    def test_simple_editor_frequency_digit(self):
+        # The 2.6.15 compiler rejected Ord(S[I])-Ord('0') even though FPC accepts it.
+        raw, _ = pair.scripts(example_files()[pair.INPUTS[0]])
+        (diagnostics,) = [r[3] for r in pair.parse_scripts(raw) if r[1] == "StationDiagnostics"]
+        text = "\n".join(diagnostics)
+        parse = text[text.index("function BenchParseHz(") : text.index("function BenchFrequencyGate")]
+        self.assertNotRegex(parse, r"(?i)\bOrd\s*\(")
+        guard = "if (S[I]<'0') or (S[I]>'9') then Exit;"
+        digit = "Raw:=Raw*10+StrToInt(Copy(S,I,1));"
+        self.assertEqual(parse.count(digit), 1)
+        self.assertLess(parse.index(guard), parse.index(digit))
+
     def test_office_no_profile(self):
         original = example_files()
         with tempfile.TemporaryDirectory() as root:
