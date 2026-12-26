@@ -76,29 +76,38 @@ def alias_edits(raw):
             (at, packed, qs(text.replace(marker, entries + marker)))]
 
 
-def status_edit(raw, i):
-    at, obj, a, z, v = record(raw, 7, f"MD{9012+28*i}")
-    # Preserve native geometry, palette, typeface and all five language slots.
-    if len(v) != 279 or obj[:a].count(qs(CAPTIONS[0])) != 1 or v[10] != v[23]:
-        raise ValueError("Unexpected nine-state display")
+def local_status_edit(raw, page, name, number, original, labels):
+    """Redirect one native multi-state line to a read-only local display word."""
+    at, obj, a, z, v = record(raw, page, name)
+    count = len(original)
+    text_start = 81 + 7*count
+    if (len(v) != text_start + 15*count or v[24] != str(count)
+            or v[text_start+1::3] != [s for s in original for _ in range(5)]
+            or obj[:a].count(qs(original[0])) != 1 or v[10] != v[23]):
+        raise ValueError(f"Unexpected native state display {name}")
     fields = v[:80]
-    number = 54600+i
     fields[10] = fields[23] = f"LW{number}#0#1#100#{number}#LW#1#"
-    fields[22], fields[24] = f"LW{number}", str(len(LABELS))
-    for k in range(len(LABELS)):
-        j = 80 + 4*min(k, 8)
+    fields[22], fields[24] = f"LW{number}", str(len(labels))
+    # Reuse original palette, state flags and all five typeface slots.
+    split = 80 + 4*count
+    for k in range(len(labels)):
+        j = 80 + 4*min(k, count-1)
         fields.extend(v[j:j+4])
-    fields.append(v[116])
-    for k in range(len(LABELS)):
-        j = 117 + 3*min(k, 8)
+    fields.append(v[split])
+    for k in range(len(labels)):
+        j = split + 1 + 3*min(k, count-1)
         fields.extend(v[j:j+3])
-    for k, label in enumerate(LABELS):
-        j = 144 + 15*min(k, 8)
+    for k, label in enumerate(labels):
+        j = text_start + 15*min(k, count-1)
         group = v[j:j+15]
         group[1::3] = [label] * 5
         fields.extend(group)
-    header = obj[:a].replace(qs(CAPTIONS[0]), qs(LABELS[0]))
+    header = obj[:a].replace(qs(original[0]), qs(labels[0]))
     return at, obj, header + word(len(fields)) + b"".join(map(qs, fields)) + obj[z:]
+
+
+def status_edit(raw, i):
+    return local_status_edit(raw, 7, f"MD{9012+28*i}", 54600+i, CAPTIONS, LABELS)
 
 
 def build(raw):

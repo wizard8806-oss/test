@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Ручной пуск · автономная модель</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142c41;background:#eff3f5;font:16px/1.45 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:clamp(16px,4vw,48px)}
+header{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;align-items:center}
+header strong{letter-spacing:.07em;font-size:13px;color:#075b56}header span,small,footer{font-size:14px;color:#516475}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.15;margin:24px 0 8px}p{margin:0 0 14px}form,article{border:1px solid #cbd7df;border-radius:12px;background:white;padding:20px}
+form{margin:24px 0 16px}label,h2{font-size:16px;font-weight:650;margin:0}select,button{font:inherit;cursor:pointer;border:1px solid #b7c8d1;border-radius:7px;padding:11px 14px;background:white;color:inherit}
+select{display:block;width:100%;margin:8px 0 18px;text-overflow:ellipsis}button{font-weight:650}
+button:disabled{opacity:.53;cursor:default}button:focus-visible,select:focus-visible{outline:3px solid #358bcc;outline-offset:3px}
+#start{background:#00675d;color:white;border-color:#00675d}#stop{color:#972b22;border-color:#c48c88}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#later{margin-left:auto}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}article div{font-size:24px;font-weight:650;line-height:1.25;margin:18px 0 9px}
+article p{color:#455e6e;margin:0}article[data-state="yes"] div{color:#00695b}article[data-state="warn"] div{color:#994209}
+aside{background:#142f45;color:white;margin:16px 0 22px;border-radius:12px;padding:18px 20px}aside h2{color:#93dfd4;margin-bottom:6px}aside p{margin:0}
+@media(max-width:620px){.compare{grid-template-columns:1fr}#later{margin:0;width:100%}button{flex:auto}form,article{padding:15px}article div{font-size:21px;margin:9px 0}}
+</style>
+<main>
+<header><strong>КУТ «ОШСКИЙ» &nbsp; / &nbsp; МОДЕЛЬ</strong><span>Без связи со станцией</span></header>
+<h1>Ручной пуск при 0 Гц</h1>
+<p>Сравните реакцию на одно нажатие. В начале каждого примера насос стоит. Все значения условные.</p>
+<form onsubmit="return false">
+<label for="case">Состояние перед пуском</label>
+<select id="case">
+<option value="pending">35 Гц · подтверждения нет</option>
+<option value="old">35 Гц · в приводе осталось 45 Гц</option>
+<option value="ok">35 Гц · задание принято</option>
+<option value="zero">0 Гц · нулевое задание</option>
+<option value="held">Сохранён запрет ПЧ, текущий код 0</option>
+<option value="guard">Разомкнута общая защита</option>
+</select>
+<div class="actions">
+<button type="button" id="start">Пуск в модели</button>
+<button type="button" id="stop">Стоп</button>
+<button type="button" id="later" disabled>Поздний ответ ПЧ</button>
+</div>
+</form>
+<section aria-live="polite">
+<div class="compare">
+<article id="base"><h2>Сохранённый проект</h2><div></div><p></p></article>
+<article id="proposal"><h2>Только предупреждение</h2><div></div><p></p></article>
+</div>
+<aside><h2>Что происходит</h2><p id="story"></p></aside>
+</section>
+<footer>Упрощённая иллюстрация одного привода. Для двух вариантов приняты одинаковые условия готовности. Сценарии со старым заданием и поздним ответом показывают возможные последствия. Они не подтверждают поведение конкретного ПЧ. Кнопки меняют только текст этого файла.</footer>
+</main>
+<script>
+const pick=id=>document.getElementById(id);
+const scenario=pick('case'), start=pick('start'), stop=pick('stop'), later=pick('later');
+function card(id,headline,description,state='idle'){
+  const panel=pick(id);
+  panel.querySelector('div').textContent=headline;
+  panel.querySelector('p').textContent=description;
+  panel.dataset.state=state;
+}
+function both(...row){card('base',...row);card('proposal',...row)}
+function explain(text){pick('story').textContent=text}
+function clearExample(stopped){
+  start.disabled=false;
+  later.disabled=true;
+  both('RUN снят','Фактическая частота 0 Гц.');
+  explain(stopped?'Стоп снял команду в обеих моделях. Отложенного пуска нет.':'Выберите пример и нажмите «Пуск в модели». Смена примера сбрасывает обе модели.');
+}
+scenario.onchange=()=>clearExample(false);
+stop.onclick=()=>clearExample(true);
+start.onclick=()=>{
+  start.disabled=true;
+  switch(scenario.value){
+    case 'guard':
+    case 'held':
+      both('Пуск запрещён', scenario.value==='held'?'Сохраняется индивидуальный запрет ПЧ.':'Отсутствует общий допуск.','warn');
+      explain('Проверка частоты на этот запрет не влияет.');
+      break;
+    case 'ok':
+      both('RUN выдан','Задание 35 Гц принято. В момент выдачи команды ещё 0 Гц.','yes');
+      explain('Пуск с места доступен в обеих моделях. Выдача RUN ещё не подтверждает вращение.');
+      break;
+    case 'pending':
+      card('base','RUN снят','Подтверждения нет. Нажатие не сохраняется.');
+      card('proposal','RUN выдан','Факт 0 Гц. Привод пока не принял задание.','warn');
+      explain('Предположим, что в приводе 0 Гц. Нажмите «Поздний ответ ПЧ», чтобы увидеть возможное поведение при принятии задания позже.');
+      later.disabled=false;
+      break;
+    case 'old':
+      card('base','RUN снят','Задание и ответ привода различаются.');
+      card('proposal','RUN выдан','Возможен разгон до прежних 45 Гц.','warn');
+      explain('Запрос оператора равен 35 Гц. В этом примере привод сохранил предыдущее значение. Фактическое задание на объекте неизвестно.');
+      break;
+    case 'zero':
+      card('base','RUN снят','Задание 0 Гц вне диапазона проекта.');
+      card('proposal','RUN выдан','Предупреждение о нулевом задании.','warn');
+      explain('Даже при нулевой скорости команда остаётся активной. Возможность движения зависит от дальнейшего задания и настроек привода.');
+      break;
+  }
+};
+later.onclick=()=>{
+  later.disabled=true;
+  card('base','RUN снят','Ответ получен после нажатия. Повторного пуска нет.');
+  card('proposal','RUN остаётся активным','Возможен разгон до 35 Гц без второго нажатия.','warn');
+  explain('Для примера выбрано позднее принятие задания. Подтверждение пришло, когда первоначальная команда ещё действовала.');
+};
+clearExample(false);
+</script>
+</html>

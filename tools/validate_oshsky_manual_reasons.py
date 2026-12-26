@@ -47,7 +47,7 @@ def check_objects(raw, out):
         assert out.count(native) == out.count(packed.encode("utf-16-be")) == 1
 
 
-def networks(original, candidate):
+def networks(original, candidate, extra=()):
     names = {"20.01", "20.03", "65.62", "70.01–70.04", "95.W003", "95.W030", "95.W031",
              "95.M004", "95.M005", "65.CNF051"}
     names.update(f"95.SD{n:04}" for n in range(25, 29))
@@ -57,6 +57,7 @@ def networks(original, candidate):
         names.update((f"65.CSR{13+5*i:03}", f"65.M{49+7*i:03}", f"65.{53+i}",
                       f"95.AI{21+i}", f"95.M{16+12*i:03}", f"95.M{17+12*i:03}"))
         names.update(f"95.{j+11*i:03}" for j in range(116, 125))
+    names.update(extra)
     order = [short(k) for k in original if short(k) in names]
     assert set(order) == names
     bodies = select(original, order)
@@ -84,9 +85,9 @@ def scan(m, bodies):
 
 
 # Format is deliberately independent of the builder's alias descriptors.
-INPUTS = (2550, 2552, 2300, 3780, 3781, 3783, 2350, 3214, 3215,
+INPUTS = (2550, 2551, 2552, 2300, 3780, 3781, 3783, 2350, 3214, 3215,
           *range(2380, 2384), *range(2320, 2324), *range(2394, 2398),
-          *range(3796, 3800), *range(3612, 3620))
+          *range(3796, 3800), *range(3612, 3620), *range(2500, 2514))
 
 
 def frame(m, link=1, version=32, advance=1, seconds=0):
@@ -97,13 +98,14 @@ DRIVER = r"""
 int main(void) {
     unsigned int link, version, tick, sec, i;
     unsigned short *cells[] = {
-        &Aw[0], &Aw[2], CascadeMode, OshResetStatus, OshResetStatus+1, OshResetStatus+3,
+        &Aw[0], &Aw[1], &Aw[2], CascadeMode, OshResetStatus, OshResetStatus+1, OshResetStatus+3,
         OshManChannel, OshManStop, OshManStop+1,
         OshManState, OshManState+1, OshManState+2, OshManState+3,
         OshManRole, OshManRole+1, OshManRole+2, OshManRole+3,
         OshManAck, OshManAck+1, OshManAck+2, OshManAck+3,
         OshResetStatus+16, OshResetStatus+17, OshResetStatus+18, OshResetStatus+19,
-        Fa+2, Fa+3, Fa+4, Fa+5, Fa+6, Fa+7, Fa+8, Fa+9
+        Fa+2, Fa+3, Fa+4, Fa+5, Fa+6, Fa+7, Fa+8, Fa+9,
+        Te, Te+1, Te+2, Te+3, Te+4, Te+5, Te+6, Te+7, Te+8, Te+9, Te+10, Te+11, Te+12, Te+13
     };
     Co[0]=27110; Fa[0]=27428; Fa[1]=65530;
     for (i=0;i<4;i++) Fa[14+i]=1;
@@ -112,10 +114,10 @@ int main(void) {
         LocalBit[60107]=link; Aw[4]=version; Fa[1]+=tick;
         LocalWord[60000]=(sec/10)*16+sec%10;
         Macro_main(NULL);
-        for(i=0;i<4;i++) printf("%hu ",LocalWord[54600+i]);
+        for(i=0;i<DISPLAY_WORDS;i++) printf("%hu ",LocalWord[54600+i]);
         /* Compare every other local word, bit and the service output. */
         for(i=0;i<65536;i++) {
-            if ((i<54600 || i>=54604) && LocalWord[i]) printf("W%u=%hu ",i,LocalWord[i]);
+            if ((i<54600 || i>=54600+DISPLAY_WORDS) && LocalWord[i]) printf("W%u=%hu ",i,LocalWord[i]);
             if (LocalBit[i]) printf("B%u=%hu ",i,LocalBit[i]);
         }
         printf("A%hu\n",Ack);
@@ -129,7 +131,8 @@ static unsigned short OshManChannel[1], OshManStop[2], OshManState[4], OshManRol
 """
 
 
-def run_macro(raw, frames):
+def run_macro(raw, frames, *, home=False):
+    count = 8 if home else 4
     first, second = macro_mirrors(raw)
     assert first == second
     macro = first[4:].decode("utf-16-be").replace("\r", "")
@@ -138,12 +141,12 @@ def run_macro(raw, frames):
         (root / "MacroInit.h").write_text(MANUAL_HEADER, encoding="utf-8")
         (root / "main.c").write_text(macro + DRIVER, encoding="utf-8")
         exe = root / "panel"
-        subprocess.run(["gcc", "-std=c11", "-O1", "-fsanitize=undefined,bounds",
+        subprocess.run(["gcc", "-std=c11", "-O1", f"-DDISPLAY_WORDS={count}", "-fsanitize=undefined,bounds",
                         "-fno-sanitize-recover=all", "main.c", "-o", exe], cwd=root, check=True)
         data = "\n".join(" ".join(map(str, row)) for row in frames)
         lines = subprocess.check_output([exe], text=True, input=data+"\n", timeout=30).splitlines()
         assert len(lines) == len(frames)
-        return [(list(map(int, row[:4])), row[4]) for row in (line.split(maxsplit=4) for line in lines)]
+        return [(list(map(int, row[:count])), row[count]) for row in (line.split(maxsplit=count) for line in lines)]
 
 
 def scenarios(bodies):
