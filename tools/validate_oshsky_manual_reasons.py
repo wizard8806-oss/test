@@ -106,6 +106,9 @@ int main(void) {
         OshResetStatus+16, OshResetStatus+17, OshResetStatus+18, OshResetStatus+19,
         Fa+2, Fa+3, Fa+4, Fa+5, Fa+6, Fa+7, Fa+8, Fa+9,
         Te, Te+1, Te+2, Te+3, Te+4, Te+5, Te+6, Te+7, Te+8, Te+9, Te+10, Te+11, Te+12, Te+13
+#ifdef MANUAL_NOTICE
+        , OshManState+4, OshManState+5, OshManState+6, OshManState+7, OshManState+8
+#endif
     };
     Co[0]=27110; Fa[0]=27428; Fa[1]=65530;
     for (i=0;i<4;i++) Fa[14+i]=1;
@@ -131,14 +134,17 @@ static unsigned short OshManChannel[1], OshManStop[2], OshManState[4], OshManRol
 """
 
 
-def run_macro(raw, frames, *, home=False):
+NOTICE_HEADER = "#define MANUAL_NOTICE 1\n" + MANUAL_HEADER.replace("OshManState[4]", "OshManState[9]")
+
+
+def run_macro(raw, frames, *, home=False, notice=False):
     count = 8 if home else 4
     first, second = macro_mirrors(raw)
     assert first == second
     macro = first[4:].decode("utf-16-be").replace("\r", "")
     with TemporaryDirectory() as folder:
         root = Path(folder)
-        (root / "MacroInit.h").write_text(MANUAL_HEADER, encoding="utf-8")
+        (root / "MacroInit.h").write_text(NOTICE_HEADER if notice else MANUAL_HEADER, encoding="utf-8")
         (root / "main.c").write_text(macro + DRIVER, encoding="utf-8")
         exe = root / "panel"
         subprocess.run(["gcc", "-std=c11", "-O1", f"-DDISPLAY_WORDS={count}", "-fsanitize=undefined,bounds",
