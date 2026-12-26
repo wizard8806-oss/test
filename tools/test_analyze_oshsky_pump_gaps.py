@@ -16,11 +16,41 @@ def tick(delta, value):
 
 
 def packet(delta, size):
-    kind = "Rx" if size else "ERR"
-    return T + timedelta(seconds=delta), ["", kind, str(size), "INVALID" if size == 1 else "OK"]
+    stamp = T + timedelta(seconds=delta)
+    if not size:
+        return stamp, ["", "ERR", "", ""]
+    return stamp, ["", "Rx", str(size), "INVALID" if size == 1 else "OK"]
 
 
 class PumpGaps(unittest.TestCase):
+    def test_longest_step_between_request_and_error_without_single_byte(self):
+        # Relative to the first 33-byte block. Other logged reads omitted here.
+        def tx(delta):
+            return T + timedelta(seconds=delta), ["", "Tx", "8", "OK"]
+
+        events = [
+            packet(0, 33), packet(8.179, 23), tx(8.186), packet(23.386, 0),
+            tx(23.450), packet(24.047, 13), packet(28.775, 33),
+        ]
+        (gap,) = analyze([point(0), point(28.775)], events, [])["drives"]["gaps"]
+        timeline = gap["link_timing"]
+        wait = timeline["longest_step"]
+        self.assertEqual((wait["start"]["event"], wait["end"]["event"]), ("Tx", "ERR"))
+        self.assertEqual(wait["seconds"], 15.2)
+        self.assertEqual([e["size"] for e in timeline["first_error"]], [8, None, 8])
+        self.assertNotIn("first_single_byte", timeline)
+        self.assertEqual((gap["rx"], gap["single_bytes"], gap["errors"]), (2, 0, 1))
+
+    def test_link_context_respects_edges_and_same_millisecond_order(self):
+        events = [packet(-1, 1), packet(0, 33), packet(0.047, 1), packet(0.047, 0),
+                  packet(22, 33), packet(23, 1)]
+        (gap,) = analyze([point(0), point(22)], events, [])["drives"]["gaps"]
+        timeline = gap["link_timing"]
+        self.assertEqual([e["event"] for e in timeline["first_error"]], ["Rx", "ERR", "Rx"])
+        self.assertEqual([e["size"] for e in timeline["first_single_byte"]], [33, 1, None])
+        self.assertEqual(timeline["longest_step"]["seconds"], 21.953)
+        self.assertEqual((gap["rx"], gap["single_bytes"]), (1, 1))
+
     def test_wait_with_run_then_output_then_missing(self):
         records = [
             point(0, mode=12, run=2),
@@ -36,6 +66,7 @@ class PumpGaps(unittest.TestCase):
         a, b = report["drives"]["gaps"]
         self.assertEqual((a["seconds"], a["hz_before"], a["hz_after"]), (29.093, 27.6, None))
         self.assertFalse(a["link_spans_edges"])
+        self.assertEqual(a["link_timing"], {})
         self.assertEqual((b["hz_before"], b["hz_after"]), (None, 0))
         self.assertEqual(report["drives"]["groups"]["zero"], {"intervals": 1})
         self.assertIsNone(analyze(records, [], [], 1)["first_positive"])

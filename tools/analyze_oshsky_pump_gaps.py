@@ -26,6 +26,31 @@ def clock(t):
     return t.isoformat(" ", timespec="milliseconds")
 
 
+def link_timing(events, a, b):
+    """Describe adjacent MasterOPC log entries, without inferring frame pairs."""
+    def entry(event):
+        stamp, row = event
+        return dict(time=clock(stamp), event=row[1], size=int(row[2]) if row[2] else None, crc=row[3] or None)
+
+    def around(index):
+        # The boundary Rx can provide context but is not an interior event.
+        return [entry(e) for e in events[max(0, index - 1):index + 2]]
+
+    summary = {}
+    if len(events) > 1:
+        start, end = max(pairwise(events), key=lambda pair: pair[1][0] - pair[0][0])
+        summary["longest_step"] = dict(
+            seconds=seconds(start[0], end[0]), start=entry(start), end=entry(end)
+        )
+    for i, (t, row) in enumerate(events):
+        if a < t < b:
+            if row[1] == "ERR" and "first_error" not in summary:
+                summary["first_error"] = around(i)
+            if row[1:3] == ["Rx", "1"] and "first_single_byte" not in summary:
+                summary["first_single_byte"] = around(i)
+    return summary
+
+
 def analyze(station, links, service, pump=2):
     if pump not in range(1, 5):
         raise ValueError("Нужен номер насоса от 1 до 4")
@@ -61,6 +86,7 @@ def analyze(station, links, service, pump=2):
             end=clock(b),
             seconds=seconds(a, b),
             link_spans_edges=covered,
+            link_timing=link_timing(links[bisect_left(link_times, a) : bisect_right(link_times, b)], a, b),
             pv_before=recent(pressures, pressure_times, a),
             tx=counts["Tx"],
             rx=counts["Rx"],
