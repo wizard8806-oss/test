@@ -1,0 +1,171 @@
+program CheckPair;
+{$mode delphi}{$H+}{$codepage utf8}
+uses {$ifdef unix}cwstring,{$endif}SysUtils,Classes;
+const ProcessOPCServer='opc'; ProcessOPCHost='host'; mkMessage=1;
+type TM_Variable=class
+  Address,OPCServerName,ComputerName:string;
+  OriginalAsInt:Int64;
+  Outer,IsGoodQuality,Archiving:Boolean;
+  DecimalMultiplier,Stored:Double;
+  DecimalOffset,Writes:Integer;
+  procedure Store(Val:Double);
+  property Value:Double read Stored write Store;
+end;
+TLabel=record Text:string; Enabled:Boolean; end;
+var @@CONTROLS@@:TLabel;
+    @@TRENDS@@:TM_Variable;
+    Data:TStringList;
+    Clock:Double; Sel,Ack,Sp:TM_Variable;
+    i:Integer;
+@@GLOBALS@@
+procedure TM_Variable.Store(Val:Double);
+begin Stored:=Val; Inc(Writes); end;
+function SpControlSeconds:Double; begin Result:=Clock; end;
+function SpControlActor(const Client:string; UID:Int64; var Why:string):Boolean;
+begin Result:=(Client<>'') and (UID>=0); Why:='operator'; end;
+function SpPressureValid(Raw:Int64):Boolean;
+begin Result:=(Raw>=10) and (Raw<=1190) and (Raw mod 10=0); end;
+procedure ShowMessageClient(const Client,Caption,MessageText:string); begin end;
+procedure AddMessage(Stamp:Double; Kind:Integer; const Msg:string; Ack,Sound:Boolean); begin end;
+function Now:Double; begin Result:=Clock/86400.0; end;
+function GetVariableByAddress(const S:string):TM_Variable;
+var j:Integer;
+begin
+  if Pos('Стенд.Device1.',S)<>1 then Halt(70);
+  j:=Data.IndexOf(S);
+  if j<0 then Result:=nil else Result:=TM_Variable(Data.Objects[j]);
+end;
+procedure Put(const S:string; V:Int64);
+var A:TM_Variable;
+begin
+  A:=GetVariableByAddress('Стенд.Device1.'+S);
+  if A=nil then begin
+    A:=TM_Variable.Create;
+    A.Address:='Стенд.Device1.'+S;
+    Data.AddObject(A.Address,A);
+    A.OPCServerName:='opc'; A.ComputerName:='host';
+    A.DecimalMultiplier:=1; A.Outer:=True; A.IsGoodQuality:=True;
+  end;
+  A.OriginalAsInt:=V;
+end;
+@@MODE@@
+function StationModeName(Mode:Int64):string;
+begin Result:=CabinetModeName(True,Mode); end;
+@@BENCH@@
+procedure Tick(Value:Int64);
+begin Clock:=Clock+2; Put('PlcAliveCounter',Value); BenchPaint; end;
+begin
+  Data:=TStringList.Create;
+  @@INIT@@
+  Clock:=100;
+  BenchPaint;
+  if (BenchMode.Text<>'Режим работы: Нет данных') or BenchTrendPressurePVBar.Archiving then Halt(1);
+  Put('MapVersion',32); Put('PlcSchemaVersion',27110); Put('StationMode',0);
+  Put('PressurePV_x100',185); Put('PressureSP_x100',250);
+  Put('PressureSourceOK',1); Put('PressureSource',2); Put('PumpRunOutputMask',2);
+  Put('Vfd2FreqRaw',350); Put('Vfd2FreqState',2); Put('Pump2RunMinutes',14442);
+  Put('Vfd4FreqRaw',0); Put('Vfd4FreqState',1);
+  Tick(65534); Tick(65535);
+  if BenchTrendPressurePVBar.Archiving then Halt(2);
+  Tick(0);
+  if (BenchMode.Text<>'Режим работы: Не выбран') or
+    (BenchRun2.Text<>'Есть команда RUN') or (BenchHours2.Text<>'240.7') or
+    (BenchHz2.Text<>'35.0') or (BenchHz1.Text<>'—') or (BenchHz4.Text<>'0.0') or
+    (not BenchTrendPressurePVBar.Archiving) or (not BenchTrendVfd2FreqHz.Archiving) then Halt(3);
+  Put('StationMode',22); Put('Vfd2FreqState',0); Tick(2);
+  if (BenchMode.Text<>'Режим работы: Ручной') or BenchTrendVfd2FreqHz.Archiving then Halt(4);
+  Put('StationMode',11); Put('PressureSourceOK',0); Tick(5);
+  if (BenchMode.Text<>'Режим работы: Автоматический') or BenchTrendPressurePVBar.Archiving then Halt(5);
+  for i:=1 to 9 do Tick(5);
+  if (BenchMode.Text<>'Режим работы: Нет данных') or BenchTrendPressureSPBar.Archiving then Halt(6);
+  Tick(7); Tick(9);
+  if not BenchTrendPressureSPBar.Archiving then Halt(7);
+  Put('MapVersion',99); Tick(10);
+  if (BenchStatus.Text<>'Несовместимая карта ПЛК') or BenchTrendPressureSPBar.Archiving then Halt(8);
+  Put('MapVersion',32); Tick(11); Tick(12); Tick(13);
+  GetVariableByAddress('Стенд.Device1.PlcAliveCounter').Address:='codex.Device1.PlcAliveCounter';
+  Tick(14);
+  if BenchTrendPressureSPBar.Archiving then Halt(9);
+  if (CabinetModeName(False,0)<>'Нет данных') or (CabinetModeName(True,90)<>'Ошибка селектора') or
+     (CabinetModeName(True,100)<>'Неизвестен') then Halt(10);
+  GetVariableByAddress('Стенд.Device1.PlcAliveCounter').Address:='Стенд.Device1.PlcAliveCounter';
+  Put('RemoteVersion',27432); Put('RemotePhase',0); Put('RemoteTicket',7);
+  Put('RemoteAction',0); Put('RemoteSource',0); Put('RemoteReason',0);
+  Put('RemotePrepare',0); Put('RemoteConfirm',0); Put('RemoteAliveCounter',1);
+  Put('StationMode',21);
+  Put('SpFeedbackVersion',1); Put('SpConfirmedDrive',2); Put('SpConfirmed_x100',250);
+  Put('SpApplyPhase',0); Put('SpApplyError',0); Put('SpApplyDetail',0); Put('SpApplyFlags',2);
+  Put('PressureSP_Command',250);
+  Sel:=GetVariableByAddress('Стенд.Device1.RemotePrepare');
+  Ack:=GetVariableByAddress('Стенд.Device1.RemoteConfirm');
+  Sp:=GetVariableByAddress('Стенд.Device1.PressureSP_Command');
+  BenchConnected;
+  for i:=15 to 18 do begin Put('RemoteAliveCounter',i); Tick(i); BenchOshRemoteObserve; end;
+  if (Sel.Writes+Ack.Writes+Sp.Writes<>0) then Halt(11);
+  BenchOshRemotePrepare(1,'client','actor',4);
+  BenchOshRemotePrepare(11,'','actor',4);
+  BenchOshRemotePrepare(11,'client','actor',-1);
+  if Sel.Writes<>0 then Halt(12);
+  BenchOshRemotePrepare(11,'client','actor',4);
+  if (Sel.Writes<>1) or (Sel.Value<>11) then Halt(13);
+  Put('RemotePhase',1); Put('RemoteAction',11); Put('RemoteSource',2);
+  BenchOshRemoteConfirm('client','actor',4);
+  if Ack.Writes<>0 then Halt(14);
+  Put('RemoteTicket',8);
+  BenchOshRemoteConfirm('other','actor',4);
+  BenchOshRemoteConfirm('client','second',5);
+  if Ack.Writes<>0 then Halt(15);
+  BenchOshRemoteConfirm('client','actor',4);
+  BenchOshRemoteConfirm('client','actor',4);
+  if (Ack.Writes<>1) or (Ack.Value<>8) then Halt(16);
+  Put('RemotePhase',5); Put('RemoteAliveCounter',19); Tick(19);
+  BenchOshRemoteObserve; BenchOshRemotePrepare(21,'client','actor',4);
+  if (Sel.Writes<>2) or (Sel.Value<>21) then Halt(17);
+  Put('RemoteAction',21); Put('RemoteTicket',9); Put('RemotePhase',1);
+  Clock:=Clock+20;
+  BenchOshRemoteConfirm('client','actor',4);
+  if Ack.Writes<>1 then Halt(18);
+  Put('RemotePhase',0); Put('StationMode',12);
+  for i:=20 to 25 do begin Put('RemoteAliveCounter',i); Tick(i); BenchOshRemoteObserve; end;
+  BenchOshRemotePrepare(1,'client','actor',4);
+  if (Sel.Writes<>3) or (Sel.Value<>1) then Halt(19);
+  Put('RemoteAction',1); Put('RemoteTicket',10); Put('RemotePhase',1);
+  BenchOshRemotePrepare(2,'client','actor',4);
+  if (Sel.Writes<>4) or (Sel.Value<>2) then Halt(20);
+  Put('RemoteAction',2); Put('RemoteTicket',11);
+  BenchOshRemoteConfirm('client','actor',4);
+  if (Ack.Writes<>2) or (Ack.Value<>11) then Halt(21);
+  Put('RemotePhase',5);
+  BenchAdjust(1,'client','actor',4);
+  BenchAdjust(10,'client','actor',4);
+  BenchAdjust(1,'client','actor',5);
+  BenchAdjust(1,'other','actor',4);
+  if (Sp.Writes<>0) or (BenchSpDraft.Text<>'2.6') then Halt(22);
+  BenchAdjust(1,'client','actor',4);
+  BenchAdjust(1,'client','actor',4);
+  if (Sp.Writes<>1) or (Sp.Value<>260) then Halt(23);
+  BenchAdjust(-10,'client','actor',4);
+  Put('StationMode',21); BenchAdjust(1,'client','actor',4);
+  if Sp.Writes<>1 then Halt(24);
+  BenchAdjust(10,'client','actor',4);
+  Put('PressureSP_x100',280); BenchAdjust(1,'client','actor',4);
+  if Sp.Writes<>1 then Halt(25);
+  Put('PressureSP_x100',250);
+  BenchAdjust(10,'client','actor',4);
+  Sp.Address:='codex.Device1.PressureSP_Command';
+  BenchAdjust(1,'client','actor',4);
+  Sel.Address:='codex.Device1.RemotePrepare';
+  BenchOshRemotePrepare(11,'client','actor',4);
+  if (Sel.Writes<>4) or (Sp.Writes<>1) then Halt(26);
+  Sp.Address:='Стенд.Device1.PressureSP_Command';
+  BenchAdjust(10,'client','actor',4);
+  BenchConnected; BenchAdjust(1,'client','actor',4);
+  if Sp.Writes<>1 then Halt(27);
+  Put('SpApplyFlags',3);
+  BenchAdjust(-10,'client','actor',4);
+  BenchAdjust(1,'client','actor',4);
+  if Sp.Writes<>1 then Halt(28);
+  @@CLEAN@@
+  for i:=0 to Data.Count-1 do Data.Objects[i].Free;
+  Data.Free;
+end.

@@ -1,0 +1,802 @@
+"""Prepare a private offline copy of the saved 2.6.15 station, never install it."""
+
+import argparse
+from dataclasses import replace
+import json
+from pathlib import Path
+import re
+import struct
+import stat
+
+from build_native_operator_console_01 import Builder, ROOT, string, U32, I64, BG, PANEL, MUTED, TEXT, ACCENT
+from build_native_operator_console_01 import FONT_REGULAR18
+from build_oshsky_remote_scada import BUTTONS
+from build_oshsky_selective_scada import with_reset_operator_access
+from prepare_oshsky_pair_opc import BENCH as BUS, validate
+from patch_oshsky_scada_radio_reader import pack, parse_scripts
+from prepare_oshsky_station_display import MEMBERSHIP
+from prepare_oshsky_trends import Layout, Trends, SOURCES, encoded, require, resolve
+
+SITE = 'Кут "Ошский"'
+BENCH = "Контрольный стенд"
+GROUP = "BenchPressureAndHz"
+PREFIX = BUS + ".Device1."
+ITEMS = (
+    "MapVersion",
+    "PlcSchemaVersion",
+    "PlcAliveCounter",
+    "StationMode",
+    "PressureSourceOK",
+    "PressureSource",
+    "PressurePV_x100",
+    "PressureSP_x100",
+    "PumpRunOutputMask",
+    "RemoteVersion",
+    "RemoteAliveCounter",
+    "RemotePhase",
+    "RemoteAction",
+    "RemoteReason",
+    "RemoteSource",
+    "RemoteTicket",
+    "RemotePrepare",
+    "RemoteConfirm",
+    "PressureSP_Command",
+    "SpFeedbackVersion",
+    "SpConfirmedDrive",
+    "SpConfirmed_x100",
+    "SpApplyPhase",
+    "SpApplyError",
+    "SpApplyDetail",
+    "SpApplyFlags",
+    *(f"Vfd{i}FreqRaw" for i in range(1, 5)),
+    *(f"Vfd{i}FreqState" for i in range(1, 5)),
+    *(f"Pump{i}RunMinutes" for i in range(1, 5)),
+)
+SCRIPT = ROOT / "assets/scada/oshsky-ux-r4/BenchObservation.pas"
+BENCH_GLOBALS = """var
+  BenchPrimed: Boolean;
+  BenchSteps: Integer;
+  BenchLast: Int64;
+  BenchTick, BenchMoved: Double;
+"""
+MODE = """function CabinetModeName(Fresh: Boolean; Value: Int64): string;
+begin
+  Result:='Нет данных';
+  if (not Fresh) or (Value<0) then Exit;
+  case Value of
+    0: Result:='Не выбран';
+    10,11,12: Result:='Автоматический';
+    20,21,22: Result:='Ручной';
+    90: Result:='Ошибка селектора';
+    else Result:='Неизвестен';
+  end;
+end;"""
+
+
+def bench_code():
+    pumps = []
+    for i in range(1, 5):
+        pumps.append(f"""      {i}: begin
+        BenchHz{i}.Text:=Hz; BenchHours{i}.Text:=Minutes; BenchRun{i}.Text:=Run;
+        if HzGood then BenchTrendVfd{i}FreqHz.Value:=F/10.0;
+        BenchTrendVfd{i}FreqHz.Archiving:=HzGood;
+      end;""")
+    return SCRIPT.read_text("utf8").replace("__BENCH_PUMPS__", "\n".join(pumps))
+
+
+def controls():
+    clicks = {
+        "Bench" + name: f"BenchOshRemotePrepare({action},GetClientName,GetUserName,GetUserID);"
+        for name, _, action in BUTTONS
+    }
+    clicks["BenchRemoteConfirmButton"] = "BenchOshRemoteConfirm(GetClientName,GetUserName,GetUserID);"
+    for key, action in [("Minus", -10), ("Plus", 10), ("Cancel", 0), ("Apply", 1)]:
+        clicks["BenchSp" + key] = f"BenchAdjust({action},GetClientName,GetUserName,GetUserID);"
+    return clicks
+
+
+def control_code():
+    """Namespace a copy of the reviewed ticket protocol. Never rewrite tag literals."""
+    remote = SCRIPT.with_name("OshskyRemoteControl.pas").read_text("utf8")
+    remote = remote.replace("Ошский.", BENCH + ".").replace(
+        "Фактический RUN показан в карточках", "Проверьте частоту ПЧ"
+    )
+    remote = remote.replace(" MANUAL", " в ручном режиме").replace(" AUTO", " в АВТО")
+    remote = remote.replace("ProcessItemPrefix+Item", "'" + PREFIX + "'+Item")
+    remote = remote.replace("ProcessWord(", "BenchRead(")
+    remote = replace_once(
+        remote,
+        r"^  RouteFreshStep\(True,Heart,SpControlSeconds,Route,Age\);\n  if Route<>1 then Exit;",
+        "  if not BenchFresh then Exit;",
+    )
+    remote = remote.replace("; Route, Age: Integer;", ";")
+    # Only change Pascal identifiers outside quoted literals.
+    remote = re.sub(
+        r"'(?:''|[^'])*'|\b(?:Osh)?Remote\w*\b",
+        lambda m: m[0] if m[0].startswith("'") else "Bench" + m[0],
+        remote,
+    )
+    remote = remote.replace(
+        "if not BenchRemoteCodeValid(Action) then Exit;",
+        """if not BenchRemoteCodeValid(Action) then Exit;
+  if (BenchSpOwner<>'') and ((Action=1) or ((Action>=11) and (Action<=14))) then
+    begin BenchRemoteTell(Client,'Отмените черновик уставки стенда'); Exit; end;""",
+    )
+    sp = SCRIPT.with_name("BenchSetpoint.pas").read_text("utf8")
+    declarations, logic = remote.split("function BenchRemoteCodeValid(", 1)
+    sp_globals, draft = sp.split("procedure BenchCancelDraft;", 1)
+    code = "function BenchRemoteCodeValid(" + logic + "\nprocedure BenchCancelDraft;" + draft
+    require(
+        code.count(".Value:=") == 2
+        and code.count("'" + PREFIX + "'+Item") == 2
+        and code.count("'" + PREFIX + "PressureSP_Command'") == 2
+        and "codex" not in code.casefold()
+        and "ProcessItemPrefix" not in code
+        and "ProcessWord(" not in code
+        and "RouteFreshStep" not in code
+        and "if not BenchFresh then Exit" in code,
+        "Проверить изоляцию команд стенда",
+    )
+    return BENCH_GLOBALS + declarations[4:] + sp_globals[4:], code
+
+
+def only(records, key, value):
+    hits = [r for r in records if r[key] == value]
+    require(len(hits) == 1, "Нужна одна запись " + value)
+    return hits[0]
+
+
+def variables(raw):
+    """Append only display inputs and the six local history values, with fresh IDs."""
+    src = Layout(raw).run().records
+    items = [only(src, "address", "codex.Device1." + k) for k in ITEMS]
+    trends = [only(src, "name", k) for k in SOURCES]
+    require(len({v["id"] for v in src}) == len(src), "Повтор идентификатора переменной")
+    for v in items:
+        require(
+            v["external"] == 1 and v["bit"] == -1 and v["type"] == 7 and not v["offset"] and not v["scaling"],
+            "Неизвестный тип показания",
+        )
+    for v in trends:
+        require(not v["external"] and not v["offset"] and not v["scaling"], "Нужен локальный тренд")
+    (ident,) = struct.unpack_from("<q", raw)
+    require(ident > max(r["id"] for r in src), "Повтор номера переменной")
+    used = {v["name"].casefold() for v in src}
+    require(
+        not any(v["address"].casefold().startswith(PREFIX.casefold()) for v in src),
+        "Привязки стенда уже существуют",
+    )
+    # The saved project has a last flat group starting with MapVersion.
+    first = items[0]["start"]
+    (count,) = struct.unpack_from("<I", raw, first - 4)
+    end = src[-1]["end"]
+    require(
+        sum(v["start"] >= first for v in src) == count and raw[end:] == bytes(4),
+        "Неизвестная структура группы переменных",
+    )
+    uid = max(struct.unpack_from("<I", raw, v["body"])[0] for v in src)
+    added = bytearray()
+    for i, (key, v) in enumerate(zip((*ITEMS, *SOURCES), items + trends, strict=True)):
+        name = "Bench" + key
+        require(name.casefold() not in used, "Имя уже используется " + name)
+        tail = raw[v["address_position"] : v["end"]]
+        if v["external"]:
+            previous = string(v["address"], True)
+            require(tail.startswith(previous), "Смещение адреса изменилось")
+            tail = string(PREFIX + key, True) + tail[len(previous) :]
+        added.extend(string(name) + I64(ident + i) + U32(uid + 4 * (i + 1)) + tail)
+    size = len(items) + len(trends)
+    result = I64(ident + size) + raw[8 : first - 4] + U32(count + size) + raw[first:end] + added + raw[end:]
+    after = Layout(result).run().records
+    require(after[: len(src)] == src and len(after) == len(src) + size, "Изменены исходные переменные")
+    require(
+        [r["address"] for r in after[len(src) : len(src) + len(items)]] == [PREFIX + k for k in ITEMS],
+        "Ошибка привязки стенда",
+    )
+    return result
+
+
+def trends(raw, svr):
+    """Add a distinct trend group. Keep all existing group IDs, rows and order."""
+    tree = Trends(raw).run()
+    records = Layout(svr).run().records
+    main, old = resolve(tree, records, 6)
+    desired = [only(records, "name", "Bench" + k)["id"] for k in SOURCES]
+    require(not set(old).intersection(desired) and len(set(desired)) == 6, "Общая история")
+    group_id, _, sections = struct.unpack_from("<III", raw, 8)
+    require(
+        sections == 1 and group_id > max(g.ident for g in tree.groups.values()) and GROUP not in tree.groups,
+        "Неизвестная структура групп",
+    )
+    pos = 28 + struct.unpack_from("<I", raw, 24)[0]
+    require(struct.unpack_from("<I", raw, pos)[0] == len(tree.groups), "Неверное число групп")
+    uid = max(tree.uids) + 4
+    extra = U32(group_id) + encoded(GROUP) + encoded(BENCH + " · давление, уставка и частоты")
+    extra += bytes(1) + U32(uid) + U32(6)
+    for i, row in enumerate(main.rows):
+        body = bytearray(row.body)
+        struct.pack_into("<qI", body, 50, desired[i], uid + 4 * (i + 1))
+        extra += replace(row, ident=tree.next_id + i, name=f"BenchLine{i}", body=bytes(body)).pack()
+    result = (
+        I64(tree.next_id + 6)
+        + U32(group_id + 1)
+        + raw[12:pos]
+        + U32(len(tree.groups) + 1)
+        + raw[pos + 4 :]
+        + extra
+    )
+    check = Trends(result).run()
+    require(
+        all(check.groups[k] == v for k, v in tree.groups.items())
+        and [r.variable for r in check.groups[GROUP].rows] == desired,
+        "Ошибка группы графика",
+    )
+    return result
+
+
+def bench_page(builder, ident, events):
+    rows = []
+
+    def label(key, caption, x, y, width, height, scale=1.0, bg=PANEL, fg=TEXT):
+        name = "Bench" + key
+        rec = builder.text(name, caption, (x, y, width, height), scale, bg, fg, events.get(name, -1))
+        # Use the same standard font as the saved 1920x1080 project.
+        body = 6 + len(name)
+        rows.append(rec[: body + 31] + bytes([FONT_REGULAR18]) + rec[body + 32 :])
+
+    button = 0x203745
+    label("Base", "", 0, 64, 1920, 1016, bg=BG)
+    label("Title", BENCH, 54, 78, 675, 60, 1.5, BG)
+    label("Mode", "Режим работы: Нет данных", 734, 78, 736, 60, 1.1, BG, ACCENT)
+    label("Counter", "Счётчик ПЛК   —", 1478, 78, 388, 60, 0.95, BG, MUTED)
+    label("Status", "Нет данных", 54, 146, 920, 48, 0.94, BG, MUTED)
+    label(
+        "History",
+        "Графики → Контрольный стенд · давление, уставка и частоты",
+        982,
+        146,
+        884,
+        48,
+        0.90,
+        BG,
+        ACCENT,
+    )
+    for j, (key, title) in enumerate([("PV", "Давление, бар"), ("SP", "Уставка ПЛК, бар")]):
+        x = 54 + 376 * j
+        label(key + "Label", title, x, 208, 360, 44, 0.95, PANEL, MUTED)
+        label(key, "—", x, 252, 360, 70, 1.5)
+    label("SpLabel", "Черновик, бар", 806, 208, 200, 58, 0.9, PANEL, MUTED)
+    label("SpMinus", "−", 1014, 208, 90, 58, 1.15, button, ACCENT)
+    label("SpDraft", "—", 1112, 208, 128, 58, 1.1)
+    label("SpPlus", "+", 1248, 208, 90, 58, 1.15, button, ACCENT)
+    label("SpApply", "Применить", 1350, 208, 274, 58, 1, button, ACCENT)
+    label("SpCancel", "Отменить", 1636, 208, 230, 58, 1, button)
+    label(
+        "SpNote",
+        "Шаг уставки 0,1 бар. Изменения применяются только к стенду.",
+        806,
+        272,
+        1060,
+        50,
+        0.85,
+        PANEL,
+        MUTED,
+    )
+    for i in range(1, 5):
+        x = 54 + 456 * (i - 1)
+        label("Pump" + str(i), "Насос " + str(i), x, 344, 440, 55, 1.2)
+        label("Run" + str(i), "Нет данных", x, 399, 440, 54, 0.95, PANEL, MUTED)
+        for key, title, pos in [("Hz", "Частота, Гц", 0), ("Hours", "Наработка, ч", 220)]:
+            label(key + "Label" + str(i), title, x + pos, 453, 220, 44, 0.90, PANEL, MUTED)
+            label(key + str(i), "—", x + pos, 497, 220, 80, 1.4)
+        label("RemoteStart" + str(i), "Пуск ПЧ " + str(i), x, 591, 214, 62, 0.98, button, 0x81D5A4)
+        label("RemoteStop" + str(i), "Стоп ПЧ " + str(i), x + 226, 591, 214, 62, 0.98, button, 0xFFAC9B)
+    label(
+        "Hint",
+        "Отдельный ПЧ выбирают в ручном режиме. В автоматическом режиме команда относится ко всему стенду.",
+        54,
+        675,
+        1812,
+        48,
+        0.91,
+        BG,
+        MUTED,
+    )
+    label("RemoteAutoStart", "Пуск стенда в АВТО", 54, 743, 440, 67, 1.0, button, 0x81D5A4)
+    label("RemoteAutoStop", "Стоп стенда в АВТО", 510, 743, 440, 67, 1.0, button, 0xFFAC9B)
+    label("RemoteConfirmButton", "Подтвердить команду стенда", 966, 743, 896, 67, 1.0, button, 0xFFCB76)
+    label("RemoteStatus", "Нет подтверждённого ответа ПЛК стенда", 54, 833, 1812, 96, 1.0)
+    label(
+        "Note",
+        "Перед подтверждением сверьте действие и номер заявки ПЛК. Команда RUN не подтверждает вращение двигателя.",
+        54,
+        949,
+        1812,
+        61,
+        0.9,
+        BG,
+        MUTED,
+    )
+    raw = builder.page("PageControlBench", "Стенд", ident, rows)
+    return with_reset_operator_access(raw, tuple(controls()))
+
+
+def text_bounds(raw, name):
+    """Only the two known ACL layouts of the 2.6.15 Text record are accepted."""
+    marker = b"\x04\x00" + string(name)
+    require(raw.count(marker) == 1, "Проверить компонент " + name)
+    body = raw.index(marker) + len(marker)
+    require(raw[body + 49 : body + 54] == bytes(5), "Неизвестная подсказка " + name)
+    for acl in (bytes(5), struct.pack("<BIqB", 3, 1, 0, 0)):
+        if raw.startswith(acl, body + 62):
+            caption = body + 136 + len(acl)
+            (length,) = struct.unpack_from("<I", raw, caption)
+            end = caption + 4 + 2 * length
+            require(length <= 4096 and end + 9 <= len(raw), "Длина подписи " + name)
+            return body, caption, end, struct.unpack_from("<q", raw, body + 70 + len(acl))[0]
+    raise ValueError("Неизвестный доступ к " + name)
+
+
+def page_list(raw, page):
+    """Find the object count of a single-subpage 2.6.15 page."""
+    key = string(page)
+    require(raw.count(key) == 1, "Проверить страницу " + page)
+    view = Layout(raw)
+    view.pos = raw.index(key) + len(key)
+    view.text(True)
+    for fmt in ("q", "I", "q", "q", "q", "I", "I", "B", "I"):
+        view.scalar(fmt)
+    require(view.scalar("I") == 1, "Неизвестная структура " + page)
+    view.text()
+    view.text(True)
+    view.scalar("q")
+    view.scalar("I")
+    view.scalar("I")
+    view.text()
+    for fmt in ("I", "q", "q", "I", "I", "B", "I"):
+        view.scalar(fmt)
+    offset = view.pos
+    n = view.scalar("I")
+    require(0 < n < 2000 and raw[view.pos : view.pos + 2] == b"\x04\x00", "Неизвестное начало " + page)
+    return offset, n
+
+
+def text_objects(raw):
+    """Only real Text records. Ignore UTF-16 contents and unrelated metadata."""
+    for match in re.finditer(rb"\x04\x00(.\x00\x00\x00)(?=[A-Za-z_])", raw, re.S):
+        (length,) = struct.unpack("<I", match[1])
+        key = raw[match.end() : match.end() + length]
+        if not 1 <= length <= 100 or not re.fullmatch(rb"[A-Za-z_]\w*", key):
+            continue
+        name = key.decode("ascii")
+        body, at, end, event = text_bounds(raw, name)
+        yield name, body, at, end, event
+
+
+def display_names(raw):
+    """Update visible names without rewriting historian keys or lookup paths."""
+    edits = []
+    for name, body, at, end, event in text_objects(raw):
+        old = raw[at + 4 : end].decode("utf-16le")
+        new = old
+        if name in {"ProcessTitle", "UiRow0Name"}:
+            new = SITE
+        elif name == "UiOverviewCount0":
+            new = "Станций в обзоре   2"
+        elif name == "WndR4Heading":
+            new = "Режим работы: Нет данных"
+        elif name == "OdMode":
+            new = "Нет данных"
+        elif name == "RemoteTitle":
+            new = SITE + " · Пуск / Стоп"
+        elif re.match(r"^Ошский(?:\s|$)", old):
+            new = SITE + old[6:]
+        elif name == "UiWindow0Heading" or old == "Насосная станция · стенд":
+            new = SITE
+        if new != old:
+            edits.append((at, end, string(new, True)))
+    for at, end, new in reversed(edits):
+        raw = raw[:at] + new + raw[end:]
+    return raw
+
+
+def page_texts(raw, page):
+    """Read one Text-only page and its complete bounds before appending."""
+    offset, n = page_list(raw, page)
+    pos = offset + 4
+    records = {}
+    for _ in range(n):
+        (length,) = struct.unpack_from("<I", raw, pos + 2)
+        require(0 < length <= 128 and raw[pos : pos + 2] == b"\x04\x00", "Неизвестный объект " + page)
+        key = raw[pos + 6 : pos + 6 + length].decode("ascii")
+        body, _, end, _ = text_bounds(raw, key)
+        records[key] = struct.unpack_from("<4f", raw, body + 8)
+        pos = end + 9
+    return offset, pos, records
+
+
+def add_label(raw, page, anchor, record, click=-1):
+    """Append a Text with a fresh z-index. Original events and ACLs are preserved."""
+    offset, pos, records = page_texts(raw, page)
+    name = record[6 : 6 + struct.unpack_from("<I", record, 2)[0]].decode("ascii")
+    require(anchor in records and string(name) not in raw, "Нужна проверка " + name)
+    body, _, _, event = text_bounds(record, name)
+    require(event == click, "Проверить обработчик " + name)
+    x, y, w, h = struct.unpack_from("<4f", record, body + 8)
+    for key, (left, top, width, height) in records.items():
+        if width >= 1800 and height >= 850:  # full-page backdrop
+            continue
+        require(
+            x + w <= left or x >= left + width or y + h <= top or y >= top + height,
+            name + " пересечёт " + key,
+        )
+    addition = bytearray(record)
+    addition[body + 31] = FONT_REGULAR18
+    struct.pack_into("<I", addition, body + 54, len(records))
+    result = raw[:offset] + U32(len(records) + 1) + raw[offset + 4 : pos] + addition + raw[pos:]
+    require(
+        page_texts(result, page)[2] == dict(records, **{name: (x, y, w, h)}), "Проверить добавление " + name
+    )
+    return result
+
+
+def station_mode(raw, builder):
+    at, _, _, event = text_bounds(raw, "R3Wait")
+    x, y, width, height = struct.unpack_from("<4f", raw, at + 8)
+    require(
+        event == -1
+        and 780 <= width <= 1300
+        and height >= 32
+        and 120 <= y <= 390
+        and x >= 0
+        and x + width <= 1920,
+        "Проверить полосу таймера",
+    )
+    left = 446
+    template = builder.text(
+        "CabinetSelector", "Режим работы: Нет данных", (x, y, left, height), 0.82, bg=BG, fg=ACCENT
+    )
+    new = bytearray(raw)
+    struct.pack_into("<4f", new, at + 8, x + left + 12, y, width - left - 12, height)
+    struct.pack_into("<f", new, at + 32, min(0.76, struct.unpack_from("<f", raw, at + 32)[0]))
+    return add_label(bytes(new), "PageProcess", "R3Wait", template)
+
+
+def pages(raw, events):
+    ident, count = struct.unpack_from("<qI", raw)
+    require(
+        1 <= count < 100 and count <= ident <= 1000 and string("PageControlBench") not in raw,
+        "Проверить набор страниц",
+    )
+    builder = Builder(json.loads((ROOT / "ui/native-console/catalog.json").read_text("utf8")))
+    builder.uid = 2_600_000
+    original = raw
+    for name in ("ProcessTitle", "UiRow0Name", "RemoteTitle", "OdMode"):
+        text_bounds(raw, name)
+    raw = station_mode(display_names(raw), builder)
+    for name in ("UiRow0Mode", "OdMode"):
+        if b"\x04\x00" + string(name) in raw:
+            body = text_bounds(raw, name)[0]
+            (width,) = struct.unpack_from("<f", raw, body + 16)
+            (scale,) = struct.unpack_from("<f", raw, body + 32)
+            raw = raw[: body + 32] + struct.pack("<f", min(scale, width / 218)) + raw[body + 36 :]
+    _, _, overview = page_texts(raw, "PageUiOverview")
+    x, y, _, h = overview["UiRow0Name"]
+    require(0 < x <= 410 and 64 <= y and y + h * 2 + 18 <= 1030, "Проверить обзор")
+    click = events["BenchOverview"]
+    row = builder.text(
+        "BenchOverview",
+        BENCH + "     Нет данных     →  Стенд",
+        (x, y + h + 18, 1866 - x, h),
+        0.94,
+        bg=PANEL,
+        fg=ACCENT,
+        event=click,
+    )
+    raw = add_label(raw, "PageUiOverview", "UiRow0Name", row, click)
+    bench = bench_page(builder, ident, events)
+    require(
+        all(string(r["name"]) not in original and U32(r["uid"]) not in original for r in builder.objects),
+        "Имя или идентификатор уже занят",
+    )
+    result = I64(ident + 1) + U32(count + 1) + raw[12:] + bench
+    for name, num in events.items():
+        require(text_bounds(result, name)[3] == num, "Проверить связь события " + name)
+    return result
+
+
+def replace_once(text, expr, value):
+    text, count = re.subn(expr, lambda _: value, text, flags=re.I | re.M)
+    require(count == 1, "Неоднозначная строка скрипта " + expr)
+    return text
+
+
+def console(text):
+    require("CabinetSelector" not in text and "BenchPaint" not in text, "Правка уже установлена")
+    start = list(re.finditer(r"^procedure\s+R3Update\b", text, re.M | re.I))
+    require(start, "Нет R3Update")
+    start = start[-1].start()
+    before, update = text[:start], text[start:]
+    require(re.search(r"UiWord\(0,\s*'StationMode',\s*Mode\)", update, re.I), "Нет чтения режима")
+    read = re.search(
+        r"if\s+not\s+UiWord\(0,\s*'StationMode',\s*Mode\)\s*then\s*Mode\s*:=\s*-1;", update, re.I
+    )
+    require(read and read.end() < update.index("R4LinkText.Text"), "Нет сброса плохого режима")
+    # Repair the three literals ONLY in the Live/Mode=0 block. Reject a different predicate.
+    gate = r"(?im)^[ \t]*if\s+Live\s+and\s*\(\s*Mode\s*=\s*0\s*\)\s+then\s*begin\s*"
+    matches = list(re.finditer(gate, update))
+    require(len(matches) == 1, "Неоднозначная ветка нулевого режима")
+    i = matches[0].end()
+    j = update.index("end;", i)
+    require(
+        j - i < 600 and len(re.findall(r"\bRole\s*:=", update[i:j], re.I)) == 3, "Проверить ветку участия"
+    )
+    original = update[i:j]
+    for line in MEMBERSHIP[2:5]:
+        label = line.split("'")[1]
+        lost = label.encode("ascii", "replace").decode("ascii")
+        original = replace_once(
+            original,
+            r"\bRole\s*:=\s*'(?:%s|%s)'" % (re.escape(label), re.escape(lost)),
+            "Role:='" + label + "'",
+        )
+
+    def normalize(s):
+        return re.sub(r"\s+", "", s).casefold()
+
+    require(normalize(original) == normalize("".join(MEMBERSHIP[2:5])), "Изменилась проверка участия")
+    update = update[:i] + original + update[j:]
+    # The old selector occupied the title. Remove the entire known block,
+    # including its case, so a condition cannot capture the following line.
+    pattern = (
+        r"(?im)^[ \t]*if\s*\(not\s+Live\)\s*or\s*\(Mode\s*<\s*0\)\s*then\s*"
+        r"ProcessTitle\.Text\s*:=\s*'[^'\n]+'\s*else\s+case\s+R4ModeGroup\(Mode\)\s+of\s*"
+        + "".join(
+            r"%s\s*ProcessTitle\.Text\s*:=\s*'[^'\n]+';\s*" % v for v in ("0:", "1:", "2:", "3:", "else")
+        )
+        + r"end;[ \t]*\n"
+    )
+    update = replace_once(update, pattern, "")
+    update = replace_once(
+        update,
+        r"^[ \t]*R4LinkText\.Text\s*:=\s*Reason;",
+        "  R4LinkText.Text:=Reason;\n  CabinetSelector.Text:='Режим работы: '+CabinetModeName(Live,Mode);",
+    )
+    update = replace_once(
+        update,
+        r"^[ \t]*WndR4Heading\.Text\s*:=\s*ProcessTitle\.Text;",
+        "  WndR4Heading.Text:=CabinetSelector.Text;",
+    )
+    require(not re.search(r"\bProcessTitle\.Text\s*:=", update, re.I), "Обнаружена вторая запись заголовка")
+    if re.search(r"^function\s+UiMode\(", before, re.I | re.M):
+        before = mode_captions(before, "UiMode")
+    names = re.search(r"(?ims)^function UiName\(Index:\s*Integer\):\s*string;.*?^end;", before)
+    require(names, "Проверить функцию имени станции")
+    label = replace_once(names[0], r"\b0:\s*Result\s*:=\s*'[^'\n]*';", "0: Result := '" + SITE + "';")
+    return before[: names.start()] + label + before[names.end() :] + MODE + "\n\n" + update
+
+
+def mode_captions(text, procedure):
+    block = re.search(r"(?ims)^function\s+" + procedure + r"\([^\n]+\)\s*:\s*string;\s*begin\b.*?^end;", text)
+    require(block, "Проверить расшифровку " + procedure)
+    after = block[0]
+    for key, new in [
+        ("СТОП", "Не выбран"),
+        ("АВТО", "Автоматический"),
+        ("РУЧНОЙ", "Ручной"),
+        ("ОШИБКА СЕЛЕКТОРА", "Ошибка селектора"),
+    ]:
+        after = replace_once(after, "'" + key + "'", "'" + new + "'")
+    return text[: block.start()] + after + text[block.end() :]
+
+
+PUBLIC = """procedure BenchTickUi;
+procedure BenchConnected;
+procedure BenchOshRemotePrepare(Action: Integer; const Client, UserLabel: string; UserID: Int64);
+procedure BenchOshRemoteConfirm(const Client, UserLabel: string; UserID: Int64);
+procedure BenchAdjust(Delta: Integer; const Client, UserLabel: string; UserID: Int64);
+procedure BenchHistoryOpen(const Client: string);"""
+TIMER = """procedure BenchTickUi;
+begin
+  BenchPaint;
+  BenchOshRemoteObserve;
+  BenchSpObserve;
+end;
+
+procedure BenchHistoryOpen(const Client: string);
+var Group: TM_TrendGroup;
+begin
+  if Client='' then Exit;
+  Group:=GetTrendGroupByName('BenchPressureAndHz');
+  if Group=nil then Exit;
+  GoToTrendsGroupClient(Client,Group.ID,Now-1/24.0,Now);
+end;"""
+
+
+def diagnostics(text):
+    require("BenchTickUi" not in text, "Стенд уже добавлен")
+    for key in (
+        "SpControlActor",
+        "SpControlSeconds",
+        "SpPressureValid",
+        "ProcessOPCHost",
+        "ProcessOPCServer",
+        "StationModeNote",
+        "OshRemoteConfirm",
+        "OshRemotePrepare",
+    ):
+        require(key in text, "Отсутствует " + key)
+    text = mode_captions(text, "StationModeName")
+    text = replace_once(
+        text,
+        r"'Выбран СТОП\. Состояние ПЧ показано отдельно\.'",
+        "'Режим работы не выбран. Переключатель в положении 0.'",
+    )
+    text = text.replace("'Ошский. Пуск / Стоп'", "'" + SITE + ". Пуск / Стоп'")
+    text = text.replace("'Ошский. Управление. '", "'" + SITE + ". Управление. '")
+    # A legacy timer can redraw the top heading after OperatorConsole.
+    text = re.sub(
+        r"(?im)^[ \t]*ProcessTitle\.Text\s*:=\s*'[^'\n]*'\s*\+\s*ModeText;",
+        "  ProcessTitle.Text:='" + SITE + "';",
+        text,
+    )
+    declarations, code = control_code()
+    text = replace_once(text, r"^interface[ \t]*$", "interface\n" + PUBLIC)
+    text = replace_once(text, r"^implementation[ \t]*$", "implementation\n" + declarations)
+    return replace_once(text, r"^end\.\s*\Z", bench_code() + "\n" + code + "\n" + TIMER + "\nend.")
+
+
+def scripts(raw):
+    """Retain all native event IDs and headers. The bench owns its click events."""
+    rows = parse_scripts(raw)
+    updated = list(rows)
+    first, folder = struct.unpack_from("<qI", raw)
+    count_at = 16 + folder
+    require(struct.unpack_from("<I", raw, count_at)[0] == len(rows), "Неизвестная папка скриптов")
+
+    def change(name, transform):
+        (i,) = [i for i, r in enumerate(rows) if r[1] == name]
+        row = rows[i]
+        updated[i] = (*row[:3], transform("\n".join(row[3])).split("\n"))
+
+    change("OperatorConsole", console)
+    change("StationDiagnostics", diagnostics)
+    change(
+        "StationDiagnosticsTimer",
+        lambda s: replace_once(s, r"\bOshRemoteObserve;", "OshRemoteObserve;\n  BenchTickUi;"),
+    )
+    change(
+        "RemoteConnected_Event",
+        lambda s: replace_once(
+            s, r"\bOshRemoteClientConnected;", "OshRemoteClientConnected;\n  BenchConnected;"
+        ),
+    )
+    names = {r[1]: r for r in rows}
+    require(len(names) == len(rows), "Повтор имени события")
+    event_header = names["RemoteAutoStart_Event"][2]
+    actions = {
+        **controls(),
+        "BenchOverview": "UiGoPage('PageControlBench',GetClientName);",
+        "BenchHistory": "BenchHistoryOpen(GetClientName);",
+    }
+    events = {}
+    for key, statement in actions.items():
+        require(key + "_Event" not in names, "Повтор события " + key)
+        ident = first + len(events)
+        events[key] = ident
+        updated.append((ident, key + "_Event", event_header, ["begin", "  " + statement, "end."]))
+
+    def records(items):
+        return b"".join(
+            I64(num) + string(name, True) + header + pack(lines) for num, name, header, lines in items
+        )
+
+    require(records(rows) == raw[count_at + 4 :], "Проверить хранение скриптов")
+    result = I64(first + len(events)) + raw[8:count_at] + U32(len(updated)) + records(updated)
+    require(parse_scripts(result) == updated, "Нарушен состав скриптов")
+    for _, name, _, body in updated:
+        for line in body:
+            if re.search(r"\bProcessTitle\.Text\s*:=", line, re.I):
+                require(SITE in line, "Изменяемый заголовок в " + name)
+    return result, events
+
+
+INPUTS = ("Scripts/Scripts.ssc", "Pages.spg", "Windows.swn", "Variables.svr", "Trends.str")
+
+
+def stage(project, profile, output):
+    """Return a file-only delta in a new directory outside live project trees."""
+    require(__debug__, "Нельзя отключать проверки формата")
+    dest = output.resolve()
+    src = project.resolve(strict=True)
+    require(
+        not output.is_symlink()
+        and not dest.exists()
+        and dest != src
+        and src not in dest.parents
+        and all(
+            p.name.casefold() not in ("projects", "servercfg") and not (p / "Project.spr").exists()
+            for p in (dest, *dest.parents)
+        ),
+        "Нужна новая папка вне проектов",
+    )
+    for p in (project, project / "Scripts", profile, *(project / f for f in INPUTS)):
+        require(
+            not p.is_symlink()
+            and not (getattr(p.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT),
+            "Обнаружена ссылка",
+        )
+    original = {f: (src / f).read_bytes() for f in INPUTS}
+    data = profile.read_bytes()
+    validate(data)
+    script, events = scripts(original[INPUTS[0]])
+    page = pages(original[INPUTS[1]], events)
+    win = display_names(original[INPUTS[2]])
+    variables_after = variables(original[INPUTS[3]])
+    trend = trends(original[INPUTS[4]], variables_after)
+    updated = dict(zip(INPUTS, (script, page, win, variables_after, trend), strict=True))
+    require(
+        profile.read_bytes() == data and all((src / f).read_bytes() == b for f, b in original.items()),
+        "Исходные файлы изменились",
+    )
+    dest.mkdir(mode=0o700)
+    (dest / "Scripts").mkdir(mode=0o700)
+    for name, body in updated.items():
+        with (dest / name).open("xb") as stream:
+            stream.write(body)
+        require((dest / name).read_bytes() == body, "Повреждение записи " + name)
+    require(
+        profile.read_bytes() == data and all((src / f).read_bytes() == b for f, b in original.items()),
+        "Исходные файлы изменились после сборки. Не использовать результат.",
+    )
+    return len(events)
+
+
+def choose_files():
+    import tkinter as tk
+    from tkinter import filedialog, messagebox
+
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        source = filedialog.askopenfilename(
+            title="Выберите Project.spr в сохранённой копии Oshsky-Selector-25-FullBuild",
+            filetypes=[("Simple-SCADA", "Project.spr")],
+        )
+        if not source:
+            return
+        profile = filedialog.askopenfilename(
+            title="Выберите сохранённую конфигурацию MasterOPC с обоими узлами",
+            filetypes=[("MasterOPC", "*.mbp")],
+        )
+        if not profile:
+            return
+        parent = filedialog.askdirectory(title="Где создать папку Kut-Stand-26 вне Projects?", mustexist=True)
+        if not parent:
+            return
+        dest = Path(parent) / "Kut-Stand-26"
+        stage(Path(source).parent, Path(profile), dest)
+        messagebox.showinfo(
+            "Подготовка завершена",
+            f"Пять файлов для отдельной копии\n{dest}\nНужна компиляция в Simple-Editor. Запуска не было.",
+        )
+    except Exception as exc:
+        messagebox.showerror(
+            "Сборка не завершена", f"{type(exc).__name__}  {exc}\nНе применять частичные файлы."
+        )
+    finally:
+        root.destroy()
+
+
+if __name__ == "__main__":
+    import sys
+
+    if len(sys.argv) == 1:
+        choose_files()
+        sys.exit(0)
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("project", type=Path)
+    cli.add_argument("saved_mbp", type=Path)
+    cli.add_argument("new_folder", type=Path)
+    args = cli.parse_args()
+    print("OFFLINE. Обработчиков стенда", stage(args.project, args.saved_mbp, args.new_folder))

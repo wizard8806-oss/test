@@ -7,7 +7,9 @@
     "selectedBy": "owner",
     "selectedOn": "2026-12-26",
     "scope": "PLC and HMI source projects for all subsequent Oshsky work",
-    "deployment": "planned by owner, installation not confirmed",
+    "deployment": "owner reported both PLC and HMI loaded on site",
+    "deploymentReportedOn": "2026-12-26",
+    "deviceReadbackVerified": false,
     "plc": {
       "model": "FBs-32MC",
       "name": "Oshsky_r1q_OFFLINE.pdw",
@@ -19,7 +21,7 @@
       "name": "Oshsky_Manual_Reasons_OFFLINE.skm",
       "bytes": 5706944,
       "sha256": "00c68cb4b2de22b8ee1c8886fdb199570fd899ced999bd3e7c409359b1a5fc76",
-      "usbExport": "owner handles SKTool export, resulting binary unverified"
+      "usbExport": "handled by owner, resulting binary not independently verified"
     },
     "report": "docs/reports/oshsky-field-pair-20261226.md"
   },
@@ -33,6 +35,8 @@
     ]
   },
   "scadaIntegration": {
+    "displayName": "Кут \"Ошский\"",
+    "displayNameAssignedOn": "2026-12-26",
     "presentInProject": true,
     "preserveExistingContract": true,
     "renameRuntimeStationIdOrOpcPrefix": false
