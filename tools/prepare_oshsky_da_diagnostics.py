@@ -66,7 +66,8 @@ def patch(raw):
     return result
 
 
-def stage(project, output):
+def write_copy(project, output, files, filename, transform):
+    """Create one verified file in a new folder outside the source and project trees."""
     dest = output.resolve()
     src = project.resolve(strict=True)
     require(
@@ -80,24 +81,29 @@ def stage(project, output):
         ),
         "Нужна новая личная папка вне проектов",
     )
-    file = project / "Scripts/Scripts.ssc"
-    for p in (project, file.parent, file):
+    for path in [project, project / "Scripts", *files]:
         require(
-            not p.is_symlink()
-            and not (getattr(p.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT),
+            not path.is_symlink()
+            and not (getattr(path.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT),
             "Ссылки не поддерживаются",
         )
-    raw = file.read_bytes()
-    changed = patch(raw)
-    require(file.read_bytes() == raw, "Файл изменился при чтении")
+    original = [p.read_bytes() for p in files]
+
+    def unchanged():
+        return all(p.read_bytes() == b for p, b in zip(files, original, strict=True))
+
+    changed = transform(*original)
+    require(unchanged(), "Исходник меняется")
     dest.mkdir(mode=0o700)
-    target = dest / "Scripts.ssc"
+    target = dest / filename
     with target.open("xb") as out:
         out.write(changed)
-    require(
-        target.read_bytes() == changed and file.read_bytes() == raw, "Ошибка сверки, файл не использовать"
-    )
+    require(target.read_bytes() == changed and unchanged(), "Ошибка сверки, файл не использовать")
     return len(changed)
+
+
+def stage(project, output):
+    return write_copy(project, output, [project / "Scripts/Scripts.ssc"], "Scripts.ssc", patch)
 
 
 if __name__ == "__main__":

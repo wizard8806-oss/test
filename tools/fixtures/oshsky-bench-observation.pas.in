@@ -225,6 +225,10 @@ begin
   for i:=100 to 103 do begin Tick(i); Put('RemoteAliveCounter',i); BenchOshRemoteObserve; end;
   F:=GetVariableByAddress('Стенд.Device1.'+BenchHzKey(1));
   BenchEditFrequency(1,'33','client','user',4);
+  BenchFrequencyObserve;
+  if BenchFrequencyGate or (F.Writes<>0) or BenchHzEntry1.Enabled or BenchHzEntry2.Enabled or
+     BenchHzEntry3.Enabled or BenchHzEntry4.Enabled then Halt(91);
+  if (not BenchFresh) or (not BenchTrendPressureSPBar.Archiving) then Halt(92);
   Put('ManualOutputsVersion',27110); Put('ManualCodeVersion',0);
   BenchEditFrequency(1,'33','client','user',4);
   Put('ManualCodeVersion',27110);
