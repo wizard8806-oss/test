@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Кут «Ошский» · ПЧ2 и обмен 28.12.2026</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0c1622;--panel:#142537;--ink:#edf6fc;--muted:#b3c5d5;--mint:#5ae0c1;--bar:#ffca71;--blue:#76ceff;--line:#345069}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.42 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1040px;margin:auto;padding:25px 34px}
+header,.sum,.split{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{color:var(--mint);font-weight:600;padding-bottom:13px;border-bottom:1px solid var(--line)}
+header time,small,footer,p,.split span{color:var(--muted);font-weight:400}
+h1{font-size:clamp(24px,3.7vw,37px);letter-spacing:-.025em;line-height:1.16;margin:21px 0 12px}
+p{margin:0}
+.sum{justify-content:start;gap:24px;margin:12px 0 20px}
+strong{color:var(--bar);font-size:clamp(32px,4vw,45px);white-space:nowrap}
+.sum p{max-width:680px}
+figure{margin:0;background:var(--panel);border-radius:12px;padding:18px 24px 14px}
+.split{font-weight:600;gap:6px}
+.split span,small,footer{font-size:14px}
+.plot{position:relative;margin-top:11px;isolation:isolate}
+.grid{position:absolute;inset:0 0 26px;z-index:-1;background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px 12.5%);border-right:1px solid var(--line);opacity:.55}
+.hz,.bars,.counter,.clock{position:relative}
+.hz{height:72px}
+.hz b,.counter b,.clock span{position:absolute;white-space:nowrap;font-size:14px}
+.hz b{transform:translateX(-50%);color:var(--blue);text-align:center;line-height:1.27}
+.hz b:last-child{transform:translateX(-100%);text-align:right}
+.hz small{display:block;font-size:12px}
+.hz i{position:absolute;top:42px;background:var(--blue);border-radius:50%;width:10px;height:10px;transform:translateX(-50%)}
+.hz i:after{content:'';position:absolute;left:4px;top:10px;width:2px;height:20px;background:var(--blue)}
+.bars{height:36px;background:#233b51;border-radius:4px}
+.bar{position:absolute;height:100%;border:0;border-radius:4px;color:#402300;background:var(--bar);cursor:pointer;font:bold 15px system-ui}
+.bar[aria-pressed=true],.bar:focus-visible{outline:2px solid white;outline-offset:2px;z-index:2}
+.counter{height:60px;font-size:14px;color:var(--mint)}
+.counter b{top:22px;text-align:center}
+.counter b:last-child{transform:translateX(-100%)}
+.range{position:absolute;top:9px;border:1px dashed var(--mint);border-bottom:none;height:10px}
+.range span{position:absolute;top:12px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.clock{height:25px;color:var(--muted)}
+.clock span{top:0;transform:translateX(-50%);font-size:13px}
+.clock span:first-child{transform:none}.clock span:last-child{transform:translateX(-100%)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:9px;font-size:14px}
+.legend i{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:2px}
+h2{font-size:19px;line-height:1.2;margin:22px 0 10px}
+table{border-collapse:collapse;width:100%;text-align:right}
+th{color:var(--muted);font-weight:500;font-size:14px}
+td,th{padding:7px 10px;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left;padding-left:2px}td:first-child{color:var(--bar)}
+tr.on{background:#20354a}
+output{display:block;color:var(--blue);font-size:15px;margin:12px 0;min-height:24px}
+footer{padding-top:15px;margin-top:15px;border-top:1px solid var(--line)}
+@media(max-width:690px){
+ main{padding:15px 12px}body{font-size:14px}.sum,header,.split{align-items:start;flex-direction:column;gap:3px}h1{margin:14px 0 8px}figure{padding:14px 10px}.hz b{font-size:12px}.hz small{font-size:10px}
+ .clock span:nth-child(even){display:none}.clock span{font-size:10px}.grid{background-size:200% 100%}
+ .split span,small,footer,.legend{font-size:12px}.range span,.counter b{font-size:12px}
+ .bars{height:42px}td,th{font-size:12px;padding:7px 3px}th:nth-child(3),td:nth-child(3){display:none}
+}
+@media(max-width:375px){th,td{font-size:11px;padding:7px 2px}}
+@media print{
+ @page{size:1080px 1030px;margin:0}
+ body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ output{display:none}tr.on{background:none}.bar[aria-pressed=true]{outline:none}
+}
+</style>
+<main>
+<header>Кут «Ошский» · ПЧ2 <time>28 декабря 2026 · время офисного ПК</time></header>
+<h1>Четыре задержки при обмене с ПЛК</h1>
+<div class="sum"><strong>42,534 с</strong><p>Сумма четырёх интервалов между запросами. Каждый раз Gateway возобновлял прослушивание порта и через 32–81 мс отправлял новый запрос.</p></div>
+<figure>
+<div class="split">Частота ПЧ2 <span>Три подтверждённых измерения</span></div>
+<div class="plot">
+<div class="grid"></div>
+<div class="hz"></div><div class="bars"></div>
+<div class="counter"><div class="range"><span>63,022 с</span></div><b>41 641</b><b>41 704</b></div>
+<div class="clock"></div>
+</div>
+<div class="legend">
+<span><i style="background:var(--blue)"></i>Показания ПЧ2</span><span><i style="background:var(--bar)"></i>Между отправками</span>
+<span><i style="background:var(--mint)"></i>Сохранившиеся показания счётчика ПЛК</span>
+</div>
+</figure>
+<h2>Когда шлюз снова принял данные</h2>
+<table>
+<thead><tr><th>№</th><th>Начало<br>интервала</th><th>Шлюз снова<br>слушает порт</th><th>Новая<br>отправка</th><th>Длина<br>интервала</th><th>До приёма<br>данных</th></tr></thead>
+<tbody></tbody>
+</table>
+<output aria-live="polite">Нажмите на жёлтый отрезок, чтобы увидеть время первого приёма.</output>
+<h2>Что можно установить по журналу</h2>
+<p>Внутри интервала 63,022 с приходили ответы с частотой, давлением и другими данными. Между сохранившимися значениями счётчика могли быть и другие чтения. Самый длинный подтверждённый промежуток между исправными ответами по всем группам составил 11,164 с.</p>
+<footer>В этом интервале шлюз принял семь порций длиной один байт от «Ошского». На Стенде таких порций не было. В 00:42:20 сервер SCADA активировал V4. Причина задержек пока не установлена.</footer>
+</main>
+<script>
+const rows=[[19478,10839,81,305],[31635,10648,32,260],[45068,10548,32,292],[55868,10499,32,257]];
+const pct=ms=>ms/800+'%';
+const seconds=ms=>(ms/1000).toFixed(3).replace('.',',');
+const time=ms=>'00:'+(38+Math.floor(ms/60000))+':'+seconds(ms%60000).padStart(6,'0');
+const q=s=>document.querySelector(s);
+function item(parent,name,ms,txt){
+ const el=document.createElement(name);
+ el.style.left=pct(ms);
+ el.textContent=txt;
+ q(parent).append(el);
+ return el;
+}
+for (let i=0;i<=80000;i+=10000) item('.clock','span',i,time(i).slice(0,8));
+for (const [stamp,value] of [[8704,'30,3'],[34238,'27,5'],[78481,'0']]){
+ item('.hz','i',stamp,'');
+ const mark=item('.hz','b',stamp,value+' Гц');
+ const stampText=document.createElement('small');
+ stampText.textContent=time(stamp);
+ mark.append(stampText);
+}
+q('.range').style.left=q('.counter b').style.left=pct(3405);
+q('.range').style.width=pct(63022);
+q('.counter b:last-child').style.left=pct(66427);
+rows.forEach(([ready,delta,delay,reply],index)=>{
+ const tx=ready+delay, prior=tx-delta;
+ const button=item('.bars','button',prior,index+1);
+ button.style.width=pct(delta);
+ button.className='bar';
+ button.setAttribute('aria-pressed','false');
+ button.setAttribute('aria-label','Интервал '+(index+1)+' · '+seconds(delta)+' с');
+ const tr=q('tbody').insertRow();
+ for (const text of [index+1,time(prior),time(ready),time(tx),seconds(delta)+' с',reply+' мс']) tr.insertCell().textContent=text;
+ button.onclick=()=>{
+  document.querySelectorAll('.bar').forEach(b=>b.setAttribute('aria-pressed',b===button?'true':'false'));
+  document.querySelectorAll('tbody tr').forEach(r=>r.classList.toggle('on',r===tr));
+  q('output').textContent='№ '+(index+1)+' · Предыдущая отправка '+time(prior)+'. Через '+delay+' мс после возобновления прослушивания ушёл новый запрос. В '+time(tx+reply)+' поступило 13 байт.';
+ };
+});
+</script>
+</html>

@@ -150,6 +150,29 @@ begin
   Put('Vfd'+S+'NativeState',3); Put('Vfd'+S+'CurrentSnapshotRaw',0);
   Put('Vfd'+S+'FaultConfirmed',0); Put('Vfd'+S+'FaultSequence',1); Put('Vfd'+S+'FaultOwnFresh',1);
 end;
+procedure CheckStalledCounterDuringEdit;
+var Elapsed: Integer; Followers: TM_Variable;
+begin
+  { OPC quality can stay good while only the Kut counter is frozen. }
+  Followers:=GetVariableByAddress(ProcessItemPrefix+'FollowersFrequencyRaw');
+  PairEdit(0,5,'30,5','A','Operator',123);
+  if not P30Accept.Visible or not VarIsEmpty(Followers.Value) then Halt(194);
+  for Elapsed:=1 to 15 do begin
+    Seconds:=Seconds+1;
+    if Elapsed mod 6=0 then begin
+      Inc(Counter,6); Stand('PlcAliveCounter',Counter);
+    end;
+    PairTick;
+    if (P3OCount1.Text<>IntToStr(Counter)) or (P31SP.Text<>'4.3') then Halt(195);
+    if (Elapsed<15) and not P30Accept.Visible then Halt(196);
+  end;
+  if P30Accept.Visible or P30FollowIn.Visible or (PairOwner[0]<>'') then Halt(197);
+  Tick;
+  if not P30FollowIn.Visible or not P30FollowIn.Enabled then Halt(198);
+  { A delayed accept after recovery is still inside the 30 s edit window. }
+  PairDecide(0,True,'A','Operator',123);
+  if not VarIsEmpty(Followers.Value) or (PairWaitSlot[0]<>0) then Halt(199);
+end;
 procedure CheckIndependentSelectors;
 var BeforeApply, BeforeKut, BeforeBench: Integer;
 begin
@@ -162,6 +185,7 @@ begin
     or not P3RChoice01.Visible or P30Start1.Visible then Halt(183);
   if (P31SP.Text='—') or P31SPIn.Visible or P31FollowIn.Visible or P31HzIn3.Visible
     or P31Start3.Visible or P31Stop3.Visible or P3RChoice11.Visible or P3RChoice12.Visible then Halt(184);
+  CheckStalledCounterDuringEdit;
   { A delayed event from a hidden control cannot target the other station. }
   PairEdit(1,0,'4.5','B','Operator',123); PairDecide(1,True,'B','Operator',123);
   PairChoose(1,1,'B','Operator',123); PairChoose(1,13,'B','Operator',123);

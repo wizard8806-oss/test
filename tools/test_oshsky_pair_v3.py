@@ -87,12 +87,16 @@ class Native(unittest.TestCase):
         self.assertEqual([after[i] for i in before], list(before.values()))
         self.assertEqual(len(after), 8)
         checked = v.Layout(built[v.SVR]).run().records
-        self.assertEqual(sum(r["external"] for r in checked), 198)
-        for site in (v.KUT, v.PREFIX):
+        external = [r["address"] for r in checked if r["external"]]
+        self.assertEqual(len(external), 198)
+        self.assertEqual(len(set(external)), len(external))
+        # Both OPC branches expose 119 tags. SCADA subscribes to a subset on the bench.
+        for site, expected in ((v.KUT, 119), (v.PREFIX, 79)):
+            self.assertEqual(sum(address.startswith(site) for address in external), expected)
             for tag in v.VERSION_TAGS:
-                self.assertIn(site + tag, {r["address"] for r in checked})
+                self.assertIn(site + tag, external)
             for n in range(1, 5):
-                self.assertIn(site + f"Pump{n}AutoMember", {r["address"] for r in checked})
+                self.assertIn(site + f"Pump{n}AutoMember", external)
         for key, items in v.layout().items():
             _, _, objects = v.page_span(built[v.PAGES_FILE], key)
             self.assertTrue(all(t.name in objects for t in items))
