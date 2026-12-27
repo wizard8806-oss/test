@@ -20,8 +20,7 @@ begin
   end;
   if Fraction=0 then Raw:=Raw*10;
   if Slot=0 then begin Raw:=Raw*10; Result:=Raw<=1190; end
-  else if Slot=5 then Result:=(Raw>=200) and (Raw<=500)
-  else Result:=(Raw>=100) and (Raw<=500);
+  else Result:=PairHzRange(Slot,Raw);
 end;
 
 function PairOwn(Site: Integer; const Client: string; UserID: Int64): Boolean;
@@ -66,19 +65,88 @@ begin
   else Result:=PairTarget(Site,PairSlot[Site],Value) and (Value=PairBase[Site]);
 end;
 
+function PairHzAvailable(Site: Integer): Boolean;
+begin
+  Result:=PairIs(Site,'ManualOutputsVersion',27110) and PairIs(Site,'ManualCodeVersion',27110);
+end;
+
+function PairHzGate(Site, Slot: Integer; Mode: Int64): Boolean;
+var Phase, Code, Ticket, Reason, Source: Int64;
+begin
+  Result:=False;
+  if (Slot<1) or (Slot>5) or (PairWaitSlot[Site]<>0) then Exit;
+  if Slot=5 then begin if PairMode(Mode)<>1 then Exit; end
+  else if PairMode(Mode)<>2 then Exit;
+  if not PairHzAvailable(Site) or not PairIs(Site,'StationMode',Mode) then Exit;
+  if Site=0 then begin
+    if (RemoteDraftCode<>0) or SpDraftActive or SpControlPending then Exit;
+    if not RemoteLive(Phase,Code,Ticket,Reason,Source) then Exit;
+  end
+  else begin
+    if (BenchRemoteDraftCode<>0) or (BenchSpOwner<>'') then Exit;
+    if not BenchRemoteLive(Phase,Code,Ticket,Reason,Source) then Exit;
+  end;
+  Result:=(Phase=0) or (Phase=5) or (Phase=6);
+end;
+
+function PairHzTitle(Slot: Integer): string;
+begin
+  if Slot=5 then Result:='Ведомые' else Result:='Задание ПЧ '+IntToStr(Slot);
+end;
+
+procedure PairObserveHz(Site: Integer; Live: Boolean; Mode: Int64);
+var Slot: Integer; Readback: Int64; Elapsed: Double; Note: string;
+begin
+  Slot:=PairWaitSlot[Site];
+  if Slot=0 then Exit;
+  Elapsed:=SpControlSeconds-PairWaitAt[Site];
+  Note:=PairHzTitle(Slot)+' · результат неизвестен. Проверьте задание на панели.';
+  if Live and (Mode=PairWaitMode[Site]) and (Elapsed>=0.0) and (Elapsed<15.0)
+    and PairHzAvailable(Site) and PairTarget(Site,Slot,Readback) then
+  begin
+    if (PairLast[Site]=PairWaitHeart[Site]) or (Readback<>PairWaitTarget[Site]) then Exit;
+    Note:=PairHzTitle(Slot)+' · прочитано задание '+PairValue(Slot,Readback)+' Гц';
+  end;
+  PairWaitSlot[Site]:=0;
+  if PairOwner[Site]='' then begin
+    PairNote[Site]:=Note; PairNoteAt[Site]:=SpControlSeconds; PairSelectedMode[Site]:=Mode;
+  end;
+  PairEvent(Site,PairBlue,Note,False);
+end;
+
+procedure PairSendHz(Site: Integer; Mode: Int64; const UserLabel: string);
+var Command: TM_Variable; Slot: Integer; Base, Target: Int64; Note: string;
+begin
+  Slot:=PairSlot[Site]; Base:=PairBase[Site]; Target:=PairWanted[Site];
+  if not PairHzRange(Slot,Target) or (Base=Target) or not PairHzGate(Site,Slot,Mode) then
+  begin PairClear(Site,'Задание отменено. Проверьте режим, версии и незавершённые команды.'); Exit; end;
+  try
+    if not PairItem(Site,PairHzTag(Slot),Command) or (Command.OriginalAsInt<>Base) then
+    begin PairClear(Site,'Изменилось задание или качество связи. Повторите ввод.'); Exit; end;
+    Note:=PairNote[Site];
+    AddMessageToGroup(Now,mkMessage,PairGroup(Site),Note+' · запрос · '+UserLabel,False,False);
+    PairClear(Site,'Ожидается чтение задания. Повторной отправки не будет.');
+    PairWaitSlot[Site]:=Slot; PairWaitMode[Site]:=Mode; PairWaitTarget[Site]:=Target;
+    PairWaitHeart[Site]:=PairLast[Site]; PairWaitAt[Site]:=SpControlSeconds;
+    Command.Value:=Integer(Target);
+  except
+    PairWaitSlot[Site]:=0;
+    PairClear(Site,'Результат неизвестен. Проверьте задание на панели.');
+  end;
+end;
+
 procedure PairField(Site, Slot: Integer; Field: TM_Field; Buffer: TM_Variable;
   Allowed: Boolean; const Actual: string);
 var Display: string;
 begin
   Field.Visible:=Allowed and not Buffer.Outer;
   if not Field.Visible then Exit;
-  Field.Enabled:=Actual<>'—';
+  Field.Enabled:=(Actual<>'—') and (PairWaitSlot[Site]=0)
+    and ((Slot=0) or PairHzAvailable(Site));
   if Buffer.Archiving then Buffer.Archiving:=False;
   Display:=Actual;
   if (PairOwner[Site]<>'') and (PairAction[Site]=0) and (Slot=PairSlot[Site]) then
-    Display:=PairValue(Slot,PairWanted[Site])
-  else if Slot=0 then Display:='Ввод'
-  else if Slot=5 then Display:='Черновик';
+    Display:=PairValue(Slot,PairWanted[Site]);
   if Buffer.AsStr<>Display then Buffer.Value:=Display;
 end;
 
@@ -94,6 +162,7 @@ begin
   else begin
     AutoAccept:=P3RChoice13; AutoCancel:=P3RChoice14; AutoInfo:=P3RResult1; Status:=BenchRemoteStatus.Text;
   end;
+  PairObserveHz(Site,Live,Mode);
   Pending:=PairOwner[Site]<>'';
   if not Pending and ((PairSelectedMode[Site]<>Mode) or (SpControlSeconds<PairNoteAt[Site])
     or (SpControlSeconds-PairNoteAt[Site]>30.0)) then begin
@@ -116,7 +185,11 @@ begin
       if not Ready then begin LabelText:=LabelText+' · ожидание ответа ПЛК'; Ink:=PairAmber; end;
     end
     else if PairSlot[Site]<>0 then begin
-      LabelText:=LabelText+' · только чтение в MasterOPC'; Ink:=PairAmber;
+      Ready:=PairHzGate(Site,PairSlot[Site],Mode);
+      if not Ready then begin
+        PairClear(Site,'Ввод отменён. Проверьте версии, режим и другие заявки.');
+        Pending:=False; LabelText:=PairNote[Site]; Ink:=PairAmber;
+      end;
     end
     else if not SpPressureValid(PairWanted[Site]) then begin
       LabelText:=LabelText+' · запись от 0,1 бар по правилам проекта'; Ink:=PairAmber;
@@ -130,8 +203,10 @@ begin
     if Site=0 then LabelText:=RemoteStatus.Text else LabelText:=BenchRemoteStatus.Text;
   end
   else if LabelText='' then begin
-    if PairMode(Mode)=1 then LabelText:='Ввод уставки АВТО по Enter. Частота ведомых доступна для просмотра.'
-    else if PairMode(Mode)=2 then LabelText:='Задания ПЧ в Гц · только чтение. Выберите насос и подтвердите действие.'
+    if (PairMode(Mode)>0) and (PairMode(Mode)<3) and not PairHzAvailable(Site) then
+      LabelText:='Частоты доступны для просмотра. Проверьте версии ПЛК и профиль OPC.'
+    else if PairMode(Mode)=1 then LabelText:='Уставка и частота ведомых · введите число, нажмите Enter и «Задать».'
+    else if PairMode(Mode)=2 then LabelText:='Задание в Гц · Enter и «Задать». Пуск и стоп подтвердите после ответа ПЛК.'
     else LabelText:='Проверьте положение переключателя на шкафу.';
   end;
   AutoSelection:=Pending and ((PairAction[Site]=1) or (PairAction[Site]=2));
@@ -153,6 +228,7 @@ var Mode, Base, Wanted: Int64; Why, Title, UnitText: string; Need: Integer;
 begin
   if (Site<0) or (Site>1) or (Slot<0) or (Slot>5) then Exit;
   if not SpControlActor(Client,UserID,Why) then Exit;
+  if PairWaitSlot[Site]<>0 then Exit;
   if PairOwner[Site]<>'' then begin
     if not PairOwn(Site,Client,UserID) or (PairAction[Site]<>0) then Exit;
     PairClear(Site,'');
@@ -186,6 +262,9 @@ begin
   Need:=2; if Action<=2 then Need:=1;
   if PairMode(Mode)<>Need then Exit;
   Stop:=(Action=2) or (Action>=21);
+  if not Stop and (PairWaitSlot[Site]<>0) then begin
+    ShowMessageClient(Client,PairName(Site),'Дождитесь чтения задания частоты.'); Exit;
+  end;
   if not Stop and (PairOwner[Site]<>'') then begin
     ShowMessageClient(Client,PairName(Site),'Сначала отмените предыдущий выбор.'); Exit;
   end;
@@ -232,8 +311,9 @@ begin
     else BenchOshRemoteConfirm(Client,UserLabel,UserID);
     PairClear(Site,''); PairShow[Site]:=2;
   end
+  else if PairSlot[Site]>0 then PairSendHz(Site,Mode,UserLabel)
   else begin
-    if (PairSlot[Site]<>0) or (PairMode(Mode)<>1) then Exit;
+    if (PairSlot[Site]<>0) or (PairMode(Mode)<>1) or (PairWaitSlot[Site]<>0) then Exit;
     Target:=PairWanted[Site];
     if not SpPressureValid(Target) then Exit;
     if Site=0 then begin

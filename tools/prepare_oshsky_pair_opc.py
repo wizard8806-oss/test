@@ -25,6 +25,8 @@ WRITABLE = frozenset(("RemotePrepare", "RemoteConfirm", "PressureSP_Command"))
 MANUAL = {f"Pump{i}ManualFrequencyViewRaw": 2179 + i for i in range(1, 5)}
 VERSION_TAGS = {"ManualOutputsVersion": 2498, "ManualCodeVersion": 2499}
 PROFILE = "Kut_Stand_Manual_OFFLINE.mbp"
+PAIR_PROFILE = "Kut_Stand_V4_OFFLINE.mbp"
+FREQUENCIES = {**MANUAL, "FollowersFrequencyRaw": 2110}
 
 
 def descriptor(data):
@@ -59,8 +61,10 @@ def read_nodes(data):
     return nodes
 
 
-def validate(data, *, manual=False):
+def validate(data, *, manual=False, pair=False):
     """Verify both independent local routes and their tag maps, never issue a read or write."""
+    if manual and pair:
+        raise ValueError("Неоднозначная версия профиля")
     nodes = read_nodes(data)
     inventory = BINDINGS.read_bytes().replace(b"\r\n", b"\n")
     if hashlib.sha256(inventory).hexdigest() != BINDINGS_SHA:
@@ -84,9 +88,10 @@ def validate(data, *, manual=False):
             or node["EnableScript"] != "False"
             or device["EnableScript"] != "False"
             or device["Retranslation"] != "False"
+            or (pair and (device.get("RepeatCountForWrite") != "0" or device.get("ResetCommands") != "True"))
         ):
             raise ValueError("Проверить независимость маршрута " + name)
-        if manual and name == BENCH:
+        if pair or (manual and name == BENCH):
             expected.update(
                 {
                     k: dict(pdu=str(v), device_type="uint16", permission="ReadOnly")
@@ -108,12 +113,14 @@ def validate(data, *, manual=False):
                 EnableProgramAfterTagRead="False",
                 EnableProgramBeforeTagWrite="False",
             )
-            if name == BENCH and key in MANUAL:
+            if (pair and key in FREQUENCIES) or (name == BENCH and key in MANUAL):
                 required.update(IsWriteRegister="False")
-                if manual:
+                if manual or pair:
                     required.update(Access="ReadWrite", ReadAfterWrite="True")
             if key in WRITABLE:
                 required.update(IsWriteRegister="False")
+            if pair and required["Access"] == "ReadWrite":
+                required.update(Type="uint32", ResetCommand="True", IsWriteRegister="False")
             if spec["device_type"] == "uint32":
                 required.update(UBSDevice="False", StringChangeBytes="10325476")
             if any(tag.get(k) != v for k, v in required.items()):
@@ -123,48 +130,78 @@ def validate(data, *, manual=False):
 
 def manual_profile(data):
     """Edit four existing bench setpoint tags. Preserve every other node and file1."""
+    return _profile(data, False)
+
+
+def pair_profile(data):
+    """Two independent V4 routes. Input must be the unchanged 117 + 117 map."""
+    return _profile(data, True)
+
+
+def _profile(data, pair):
     validate(data)
     name, text, codec = descriptor(data)
     reader = json.JSONDecoder(object_pairs_hook=preserve_members)
     original = reader.decode(text)
-    (node,) = [n for n in original["node"] if n["NameInTree"] == BENCH]
-    tags = node["device"]["tag"]
-    start, end = find_member(text, "node", node)
-    section = text[start:end]
-    edits = []
-    _, pos = find_member(section, "tag", tags[-1])
-    for tag in tags:
-        if tag["NameInTree"] not in MANUAL:
-            continue
-        if tag["Address"] != str(MANUAL[tag["NameInTree"]]) or tag["Access"] != "ReadOnly":
-            raise ValueError("Неверное ручное задание")
-        a, b = find_member(section, "tag", tag)
-        tag.update(Access="ReadWrite", ReadAfterWrite="True")
-        edits.append((a, b, json.dumps(tag, ensure_ascii=False)))
-    (seed,) = [t for t in tags if t["NameInTree"] == "PlcSchemaVersion"]
-    # Additional readbacks of the two startup guards used by the panel.
-    extras = [dict(seed, NameInTree=k, Address=str(v)) for k, v in VERSION_TAGS.items()]
-    if len(edits) != 4 or any(isinstance(x, (list, dict)) for t in tags for x in t.values()):
-        raise ValueError("Проверить формат четырёх заданий стенда")
-    edits.append((pos, pos, "".join(',\r\n"tag":' + json.dumps(t, ensure_ascii=False) for t in extras)))
-    for a, b, change in sorted(edits, reverse=True):
-        section = section[:a] + change + section[b:]
-    tags.extend(extras)
-    body = (text[:start] + section + text[end:]).encode(codec)
+    allowed = FREQUENCIES if pair else MANUAL
+    for branch in (("codex", BENCH) if pair else (BENCH,)):
+        (node,) = [n for n in original["node"] if n["NameInTree"] == branch]
+        tags = node["device"]["tag"]
+        start, end = find_member(text, "node", node)
+        section = text[start:end]
+        edits = []
+        _, pos = find_member(section, "tag", tags[-1])
+        for tag in tags:
+            if tag["NameInTree"] not in allowed:
+                continue
+            if (
+                tag["Address"] != str(allowed[tag["NameInTree"]])
+                or tag["Access"] != "ReadOnly"
+                or tag.get("IsWriteRegister") != "False"
+                or tag.get("Type") != "uint32"
+            ):
+                raise ValueError("Проверить тип и адрес задания частоты")
+            a, b = find_member(section, "tag", tag)
+            tag.update(Access="ReadWrite", ReadAfterWrite="True")
+            if pair:
+                tag["ResetCommand"] = "True"
+            edits.append((a, b, json.dumps(tag, ensure_ascii=False)))
+        (seed,) = [t for t in tags if t["NameInTree"] == "PlcSchemaVersion"]
+        # Additional readbacks of the two startup guards used by the panel.
+        extras = [dict(seed, NameInTree=k, Address=str(v)) for k, v in VERSION_TAGS.items()]
+        if len(edits) != len(allowed) or any(isinstance(x, (list, dict)) for t in tags for x in t.values()):
+            raise ValueError("Проверить формат заданий частоты")
+        edits.append((pos, pos, "".join(',\r\n"tag":' + json.dumps(t, ensure_ascii=False) for t in extras)))
+        for a, b, change in sorted(edits, reverse=True):
+            section = section[:a] + change + section[b:]
+        if pair:
+            # Retry only by a new operator action. Do not modify read retry timing.
+            device = node["device"]
+            if device.get("RepeatCountForWrite") not in ("0", "3"):
+                raise ValueError("Проверить число повторов записи")
+            section, count = re.subn(
+                r'("RepeatCountForWrite"\s*:\s*)"[03]"', r'\g<1>"0"', section
+            )
+            if count != 1:
+                raise ValueError("Неоднозначная настройка повтора записи")
+            device["RepeatCountForWrite"] = "0"
+        tags.extend(extras)
+        text = text[:start] + section + text[end:]
+    body = text.encode(codec)
     target = BytesIO()
     with ZipFile(BytesIO(data)) as old, ZipFile(target, "w") as out:
         out.comment = old.comment
         for entry in old.infolist():
             item = copy(entry)
             if item.filename == name:
-                item.filename = Path(PROFILE).with_suffix(".mbc").name
+                item.filename = Path(PAIR_PROFILE if pair else PROFILE).with_suffix(".mbc").name
                 out.writestr(item, body)
             else:
                 out.writestr(item, old.read(entry))
     output = target.getvalue()
-    validate(output, manual=True)
+    validate(output, manual=not pair, pair=pair)
     if reader.decode(descriptor(output)[1]) != original:
-        raise ValueError("Неожиданные изменения за пределами ручных заданий")
+        raise ValueError("Неожиданные изменения за пределами заданий частоты и версий")
     return output
 
 

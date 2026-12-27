@@ -26,6 +26,13 @@ GLOBALS = """var
   PairRow: array[0..5] of string;
   PairKnown: array[0..31] of Boolean;
   PairBefore: array[0..31] of Int64;
+  PairPlotMinute, PairPlotPV: array[0..119] of Integer;
+  PairPlotAt: array[0..1] of Double;
+  PairReadAt, PairBreakAt: array[0..1] of Double;
+  PairLastBreak: array[0..1] of string;
+  PairWaitSlot: array[0..1] of Integer;
+  PairWaitMode, PairWaitTarget, PairWaitHeart: array[0..1] of Int64;
+  PairWaitAt: array[0..1] of Double;
   PairOwner, PairNote: array[0..1] of string;
   PairNoteAt: array[0..1] of Double;
   PairAt: array[0..1] of Double;
@@ -90,6 +97,8 @@ def objects():
                         "Bar": p + "Line" + n,
                         "TitleLabel": p + "Pump" + n,
                         "SummaryHz": "P3OHz" + s + n,
+                        "SummaryState": "P3OState" + s + n,
+                        "SummaryTitle": "P3ODrive" + s + n,
                         "StartBtn": p + "Start" + n,
                         "StopBtn": p + "Stop" + n,
                         "EditField": p + "HzIn" + n,
@@ -102,8 +111,8 @@ def objects():
             assignments(
                 site,
                 {
-                    **{k + "Label": p + k for k in (*fields, "Rotation")},
-                    **{"Overview" + k: "P3O" + k + s for k in (*fields, "Last")},
+                    **{k + "Label": p + k for k in (*fields, "Rotation", "Spread", "Break", "SPEdit", "FollowEdit")},
+                    **{"Overview" + k: "P3O" + k + s for k in (*fields, "Last", "Prior", "Plot", "Break")},
                     "ChartLink": "P3GLink" + s,
                     "ChartValues": "P3GValues" + s,
                     "AlarmLink": "P3ALink" + s,
@@ -126,13 +135,19 @@ def objects():
 
 def procedures(groups):
     pump, station = objects()
+    points = "\n".join(f"      {i}: Point:=P3OPoint{i//60}_{i%60};" for i in range(120))
     body = "\n".join(
         (ASSETS / ("Pair" + k + ".pas")).read_text("utf8") for k in ("State", "Control", "Pump", "Station")
     )
+    body = body.replace("__PLOT_OBJECTS__", points)
     body = body.replace("__KUT_GROUP__", str(groups[0])).replace("__BENCH_GROUP__", str(groups[1]))
     body = body.replace("__PUMP_OBJECTS__", pump).replace("__STATION_OBJECTS__", station)
     require(
-        "__" not in body and re.findall(r"(\w+)\.Value\s*:=", body) == ["Buffer"], "Проверка локального поля"
+        "__" not in body
+        and re.findall(r"(\w+)\.Value\s*:=", body, re.I) == ["Command", "Buffer"]
+        and body.count("Command.Value:=Integer(Target);") == 1
+        and "Command.Value:=Integer(Target);" in body.split("procedure PairSendHz(", 1)[1].split("\nend;", 1)[0],
+        "Проверить точки записи",
     )
     return body
 
@@ -153,6 +168,13 @@ def scripts(raw, screens, groups):
             require(
                 "PairTick" not in body and "BenchSpGate" in body and "BenchOshRemoteConfirm" in body,
                 "Нужна штатная версия StationDiagnostics",
+            )
+            # The old bench field events must stay inert even after the two version
+            # tags are restored. There is only one operator confirmation path.
+            body = replace_once(
+                body,
+                r"^function BenchFrequencyGate: Boolean;[\s\S]*?^end;",
+                "function BenchFrequencyGate: Boolean;\nbegin\n  Result:=False;\nend;",
             )
             code = direct_draft(body) + "\n" + procedures(groups)
             body = replace_once(body, r"^interface[ \t]*$", "interface\n" + PUBLIC)

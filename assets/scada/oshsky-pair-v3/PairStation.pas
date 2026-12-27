@@ -1,10 +1,11 @@
 procedure PairStation(Site: Integer);
 var Live, CurrentGood, FaultGood, Missing, Faulted, Auto, GoodMask, GoodAlarms: Boolean;
-    Mode, Leader, Mask, V, Src, ClockValue, Lo, Hi, Interval, Elapsed, Phase: Int64;
+    Mode, Leader, Mask, V, Pressure, Src, ClockValue, Lo, Hi, Interval, Elapsed, Phase: Int64;
     Count, N, K, LinkInk, AlarmInk, ModeInk: Integer;
-    Link, Caption, PV, SP, Follow, Run, Counter, Summary, AlarmText, Rotation, Recent: string;
+    Link, Caption, PV, SP, Follow, Run, Counter, Summary, AlarmText, Rotation, Recent, LastGap, Spread: string;
     ModeLabel, LinkLabel, AlarmLabel, PVLabel, SPLabel, FollowLabel, RunLabel, CountLabel,
-    RotationLabel, OverviewMode, OverviewLink, OverviewAlarm, OverviewPV, OverviewSP,
+    RotationLabel, SpreadLabel, BreakLabel, SPEditLabel, FollowEditLabel,
+    OverviewBreak, OverviewPrior, OverviewPlot, OverviewMode, OverviewLink, OverviewAlarm, OverviewPV, OverviewSP,
     OverviewFollow, OverviewRun, OverviewCount, OverviewLast, ChartLink, ChartValues,
     AlarmLink, AlarmStatus, AutoStart, AutoStop, AutoMode, AutoState, First, Second, Third, FirstA, SecondA, ThirdA: TM_Text;
     SPField, FollowField: TM_Field; SPBuffer, FollowBuffer: TM_Variable;
@@ -23,11 +24,11 @@ __STATION_OBJECTS__
   PV:='—'; SP:='—'; Follow:='—'; Run:='—'; Counter:='—'; Mode:=-1; Mask:=-1; Leader:=-1;
   LinkInk:=PairAmber; Link:='Нет свежих данных ПЛК'; ModeInk:=PairGrey;
   Caption:='Режим неизвестен'; Rotation:='—'; GoodMask:=False; GoodAlarms:=False;
-  Lo:=-1; Hi:=-1;
+  Lo:=-1; Hi:=-1; Pressure:=-1; Spread:='';
   if Live then
   begin
     Link:='ПЛК на связи'; LinkInk:=PairGreen; Counter:=IntToStr(PairLast[Site]);
-    PairChange(Site,0,1,Link,LinkInk,False);
+    Spread:=PairSpread(Site);
     if PairWord(Site,'StationMode',Mode) then
     begin
       case PairMode(Mode) of
@@ -39,7 +40,7 @@ __STATION_OBJECTS__
     end;
     if PairIs(Site,'PressureSourceOK',1) and PairWord(Site,'PressureSource',Src)
       and (Src>=1) and (Src<=4) and PairWord(Site,'PressurePV_x100',V) and (V<=1600)
-      then PV:=FormatFloat('0.00',V/100.0);
+      then begin Pressure:=V; PV:=FormatFloat('0.00',V/100.0); end;
     if PairTarget(Site,0,V) then SP:=PairValue(0,V);
     if PairTarget(Site,5,V) then Follow:=PairValue(5,V);
     GoodMask:=PairWord(Site,'PumpRunOutputMask',Mask) and (Mask<=15);
@@ -51,22 +52,31 @@ __STATION_OBJECTS__
     if not PairWord(Site,'LeaderPump',Leader) then Leader:=-1;
     if PairWord(Site,'RotationIntervalMinutes',Interval) and (Interval>0)
       and PairWord(Site,'RotationElapsedMinutes',Elapsed) and PairWord(Site,'RotationPhase',Phase) then
-      Rotation:='Ротация   '+FormatFloat('0.0',Elapsed/60.0)+' из '+FormatFloat('0.0',Interval/60.0)+' ч   ·   фаза '+IntToStr(Phase);
+    begin
+      Rotation:='Ротация   '+FormatFloat('0.0',Elapsed/60.0)+' из '+FormatFloat('0.0',Interval/60.0)+' ч';
+      if Phase=11 then Rotation:=Rotation+'  ·  Ожидание резерва'
+      else Rotation:=Rotation+'  ·  фаза '+IntToStr(Phase);
+    end;
     GoodAlarms:=PairWord(Site,'AlarmLo',Lo);
     { R2551 bits 8..15 belong to CL50 generation and mute. }
     if PairWord(Site,'AlarmHi',Hi) then Hi:=Hi and 255 else GoodAlarms:=False;
   end
   else begin
     if PairSteps[Site]>0 then Link:='Ожидание движения счётчика';
-    if PairKnown[Site*16] then PairChange(Site,0,0,'Перерыв в показаниях ПЛК',PairAmber,False);
   end;
+  PairLinkText(Site,Live,Link,LastGap);
+  PairLabel(BreakLabel,LastGap,PairAmber); PairLabel(OverviewBreak,LastGap,PairAmber);
+  PairLabel(SpreadLabel,Spread,PairTeal);
+  PairPlot(Site,Pressure,OverviewPlot);
   PairChange(Site,13,PairMode(Mode),Caption,ModeInk,PairMode(Mode)=3);
   Auto:=Live and (PairMode(Mode)=1);
   PairLabel(ModeLabel,Caption,ModeInk); PairLabel(OverviewMode,Caption,ModeInk);
   PairLabel(LinkLabel,Link,LinkInk); PairLabel(OverviewLink,Link,LinkInk);
   PairLabel(ChartLink,Link,LinkInk); PairLabel(AlarmLink,Link,LinkInk);
   PVLabel.Text:=PV; SPLabel.Text:=SP; FollowLabel.Text:=Follow; RunLabel.Text:=Run; CountLabel.Text:=Counter;
-  OverviewPV.Text:=PV; OverviewSP.Text:=SP; OverviewFollow.Text:=Follow;
+  if PV='—' then PairLabel(OverviewPV,'Нет данных',PairGrey) else PairLabel(OverviewPV,PV,PairBlue);
+  OverviewSP.Text:=SP; OverviewFollow.Text:=Follow;
+  SPEditLabel.Visible:=Auto; FollowEditLabel.Visible:=Auto;
   OverviewRun.Text:=Run; OverviewCount.Text:=Counter;
   RotationLabel.Text:=Rotation;
   PairField(Site,0,SPField,SPBuffer,Auto,SP); PairField(Site,5,FollowField,FollowBuffer,Auto,Follow);
@@ -79,7 +89,7 @@ __STATION_OBJECTS__
   ChartValues.Text:=Summary;
   V:=-1;
   if GoodAlarms then V:=Lo+Hi*65536;
-  if V>0 then Recent:=PairMaskText(Lo,Hi)
+  if V>0 then Recent:=PairReason(Lo,Hi)
   else Recent:='Аварии ПЛК · маски сброшены';
   if V>0 then AlarmInk:=PairRed else AlarmInk:=PairGrey;
   PairChange(Site,14,V,Recent,AlarmInk,V>0);
@@ -90,16 +100,19 @@ __STATION_OBJECTS__
     else begin AlarmText:='Аварий нет'; AlarmInk:=PairGreen; end;
   end;
   PairLabel(AlarmLabel,AlarmText,AlarmInk);
-  if V>0 then PairLabel(AlarmStatus,Recent,AlarmInk)
+  if V>0 then PairLabel(AlarmStatus,PairMaskText(Lo,Hi),AlarmInk)
   else PairLabel(AlarmStatus,AlarmText,AlarmInk);
-  PairLabel(OverviewAlarm,AlarmText,AlarmInk);
+  if V>0 then PairLabel(OverviewAlarm,Recent,AlarmInk)
+  else PairLabel(OverviewAlarm,AlarmText,AlarmInk);
   K:=3*Site;
   PairLabel(First,PairRow[K],PairInk[K]); PairLabel(FirstA,PairRow[K],PairInk[K]);
   PairLabel(Second,PairRow[K+1],PairInk[K+1]); PairLabel(SecondA,PairRow[K+1],PairInk[K+1]);
   PairLabel(Third,PairRow[K+2],PairInk[K+2]); PairLabel(ThirdA,PairRow[K+2],PairInk[K+2]);
   Recent:=PairRow[K];
   if Recent='' then Recent:='Нет событий с начала наблюдения';
-  PairLabel(OverviewLast,PairName(Site)+'    '+Recent,PairText);
+  if PairRow[K]='' then PairLabel(OverviewLast,Recent,PairGrey)
+  else PairLabel(OverviewLast,Recent,PairInk[K]);
+  PairLabel(OverviewPrior,PairRow[K+1],PairInk[K+1]);
   PairRibbon(Site,Live,Mode);
 end;
 

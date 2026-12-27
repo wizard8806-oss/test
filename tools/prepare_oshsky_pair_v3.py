@@ -10,7 +10,7 @@ from pathlib import Path
 from build_native_operator_console_01 import FONT_REGULAR18, I64, U32, Builder, string
 from oshsky_pair_v3_layout import PAGES, SITES, layout
 from oshsky_pair_v3_scripts import scripts
-from prepare_oshsky_pair_opc import read_nodes, validate
+from prepare_oshsky_pair_opc import PAIR_PROFILE, VERSION_TAGS, pair_profile, read_nodes, validate
 from prepare_oshsky_pair_scada import (
     GROUP,
     OPERATOR,
@@ -130,7 +130,7 @@ def free_block(cursor, existing, count):
 
 
 def bindings(raw, trends, profile, screens):
-    """Add only existing ReadOnly bench items. All inputs use private non-OPC strings."""
+    """Add bench items and both sets of panel version guards. All inputs use private non-OPC strings."""
     require(validate(profile) == 117, "Ожидается штатный профиль 117")
     nodes = {
         n["NameInTree"]: {v["NameInTree"]: v for v in n["device"]["tag"]}
@@ -174,7 +174,8 @@ def bindings(raw, trends, profile, screens):
         count == sum(r["start"] >= count_at + 4 for r in records) and raw[end:] == bytes(4),
         "Нестандартная последняя группа переменных",
     )
-    size = len(EXTRA) + sum(t.field for tiles in screens.values() for t in tiles)
+    guards = {base + key for base in (KUT, PREFIX) for key in VERSION_TAGS}
+    size = len(EXTRA) + len(guards) + sum(t.field for tiles in screens.values() for t in tiles)
     next_id = free_block(struct.unpack_from("<q", raw)[0], (r["id"] for r in records), size)
     uid = max(words(raw, v["body"]) for v in records)
     additions = []
@@ -196,6 +197,13 @@ def bindings(raw, trends, profile, screens):
         addr = string(ref["address"], True)
         require(raw.startswith(addr, pos), "Проверить адрес переменной")
         add("V3Bench" + tag, string(PREFIX + tag, True) + raw[pos + len(addr) : ref["end"]])
+    for station, base in (("Kut", KUT), ("Bench", PREFIX)):
+        ref = by_addr[base + "PlcSchemaVersion"]
+        pos = ref["address_position"]
+        addr = string(ref["address"], True)
+        require(raw.startswith(addr, pos), "Проверить образец версии")
+        for key in VERSION_TAGS:
+            add("V4" + station + key, string(base + key, True) + raw[pos + len(addr) : ref["end"]])
     drafts = {
         t.name: add(t.name + "Buf", local_input()) for tiles in screens.values() for t in tiles if t.field
     }
@@ -223,7 +231,7 @@ def bindings(raw, trends, profile, screens):
         after[: len(records)] == records and len(after) == len(records) + len(additions), "Изменилась база"
     )
     require(
-        {v["address"] for v in after if v["external"]} == by_addr.keys() | {PREFIX + k for k in EXTRA},
+        {v["address"] for v in after if v["external"]} == by_addr.keys() | guards | {PREFIX + k for k in EXTRA},
         "Расхождение адресов",
     )
     require(
@@ -382,10 +390,10 @@ def stage(project, profile, output):
     require(
         not parent.is_relative_to(project)
         and not any(x.name.casefold() == "projects" for x in (dest, *dest.parents))
-        and re.fullmatch(r"Kut-Stand-V3(?:-[a-zA-Z0-9_]+)?", dest.name)
+        and re.fullmatch(r"Kut-Stand-V4(?:-[a-zA-Z0-9_]+)?", dest.name)
         and not dest.exists()
         and not dest.is_symlink(),
-        "Укажите новую папку Kut-Stand-V3 вне Projects",
+        "Укажите новую папку Kut-Stand-V4 вне Projects",
     )
     archives = [p.name for p in project.iterdir() if p.suffix.casefold() == ".sar"]
     require(len(archives) == 1, "Нужен единственный файл SAR сохранённой копии")
@@ -394,12 +402,21 @@ def stage(project, profile, output):
     inputs = {p.relative_to(project).as_posix(): p.read_bytes() for p in paths}
     profile_bytes = profile.read_bytes()
     result = transform(inputs, profile_bytes)
+    new_profile = pair_profile(profile_bytes)
+    require(validate(new_profile, pair=True) == 119, "Сверить профиль ввода")
+    profile_dest = parent / (dest.name + "-OPC")
+    require(not profile_dest.exists() and not profile_dest.is_symlink(), "Папка MBP уже занята")
     require(
         profile.read_bytes() == profile_bytes
         and all((project / k).read_bytes() == v for k, v in inputs.items()),
         "База изменилась во время расчёта",
     )
     dest.mkdir(mode=0o700)
+    profile_dest.mkdir(mode=0o700)
+    saved = profile_dest / PAIR_PROFILE
+    with saved.open("xb") as f:
+        f.write(new_profile)
+    require(saved.read_bytes() == new_profile, "Ошибка сверки отдельного профиля")
     for folder in ("Scripts", "Scripts/Compiled", "Reports"):
         (dest / folder).mkdir(mode=0o700)
     # Leave an interrupted copy without its entry point. Never reuse a directory.
@@ -413,7 +430,7 @@ def stage(project, profile, output):
         and all((project / k).read_bytes() == v for k, v in inputs.items()),
         "База изменилась во время сборки. Копию не использовать.",
     )
-    print("Копия проверена. Файлов", len(result), "Внешних адресов", 159 + len(EXTRA), "Полей ввода", 12)
+    print("Копия проверена. Файлов", len(result), "Внешних адресов", 159 + len(EXTRA) + 2 * len(VERSION_TAGS), "Полей ввода", 12)
     for k in (SVR, GROUPS, SCRIPT, PAGES_FILE):
         print(k, len(result[k]), hashlib.sha256(result[k]).hexdigest()[:12])
     print("Сравнение источников пройдено. Editor и Server не запускались.")

@@ -4,6 +4,7 @@ from io import BytesIO
 from zipfile import ZipFile
 
 from build_oshsky_bench_opc import encode, plan
+from prepare_oshsky_pair_opc import FREQUENCIES, pair_profile
 from prepare_oshsky_pair_opc import MANUAL, VERSION_TAGS, descriptor, manual_profile, read_nodes, validate
 from review_masteropc_process_tags_01 import preserve_members
 from test_oshsky_bench_opc import archive, synthetic
@@ -54,6 +55,49 @@ class Verification(unittest.TestCase):
             self.assertEqual({t["Access"] for t in extra}, {"ReadOnly"})
             with self.assertRaises(ValueError):
                 manual_profile(new)
+
+    def test_pair_control_preserves_read_timing_and_other_routes(self):
+        def timing(nodes):
+            for node in nodes:
+                node["device"].update(RepeatConnection="10", RepeatCountForWrite="3", AnswerTimeOut="5000")
+                for tag in node["device"]["tag"]:
+                    if tag["NameInTree"] in FREQUENCIES:
+                        tag["ResetCommand"] = "False"
+            nodes.insert(0, dict(NameInTree="Independent", device=nodes[0]["device"]))
+
+        for codec in ("cp1251", "utf-8", "utf-8-sig"):
+            start = profile(timing, codec)
+            result = pair_profile(start)
+            self.assertEqual(validate(result, pair=True), 119)
+            self.assertEqual(descriptor(result)[2], codec)
+            with ZipFile(BytesIO(start)) as a, ZipFile(BytesIO(result)) as b:
+                self.assertEqual(a.read("file1"), b.read("file1"))
+            original = read_nodes(start)
+            after = read_nodes(result)
+            self.assertEqual(after[0], original[0])
+            for old, new in zip(original[1:], after[1:], strict=True):
+                device = old["device"]
+                tags = device["tag"]
+                device["RepeatCountForWrite"] = "0"
+                for t in tags:
+                    if t["NameInTree"] in FREQUENCIES:
+                        t.update(Access="ReadWrite", ReadAfterWrite="True", ResetCommand="True")
+                seed = next(t for t in tags if t["NameInTree"] == "PlcSchemaVersion")
+                tags.extend(dict(seed, NameInTree=k, Address=str(v)) for k, v in VERSION_TAGS.items())
+                self.assertEqual(new, old)
+                self.assertEqual(sum(t["Access"] == "ReadWrite" for t in tags), 10)
+            with self.assertRaises(ValueError):
+                pair_profile(result)
+
+    def test_bad_command_policy_or_wrong_register(self):
+        for bad in (dict(IsWriteRegister="True"), dict(Address="2180"), dict(Type="uint16")):
+            with self.assertRaises(ValueError):
+                pair_profile(profile(lambda nodes: next(
+                    t for t in nodes[0]["device"]["tag"] if t["NameInTree"] == "FollowersFrequencyRaw"
+                ).update(bad)))
+        for bad in (dict(RepeatCountForWrite="21"), dict(ResetCommands="False")):
+            with self.assertRaises(ValueError):
+                pair_profile(profile(lambda nodes: nodes[1]["device"].update(bad)))
 
     def test_multiple_nodes_in_starting_profile(self):
         # MasterOPC repeats the JSON "node" member for each of the six channels.

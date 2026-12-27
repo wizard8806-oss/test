@@ -7,28 +7,52 @@ begin
   else if (Lo and (1 shl (4+N)))<>0 then Result:='Нет готовности';
 end;
 
-function PairMaskText(Lo, Hi: Int64): string;
-var N: Integer; Reason: string;
+function PairDriveList(Lo, Offset: Int64): string;
+var N: Integer;
 begin
   Result:='';
-  for N:=1 to 4 do begin
-    Reason:=PairDriveAlarm(Lo,N);
-    if (Result='') and (Reason<>'') then Result:='ПЧ'+IntToStr(N)+' · '+Reason;
+  for N:=1 to 4 do if (Lo and (1 shl (Integer(Offset)+N)))<>0 then begin
+    if Result<>'' then Result:=Result+',';
+    Result:=Result+IntToStr(N);
   end;
-  if ((Lo and 8)<>0) and (Result='') then Result:='Давление недостоверно';
-  if Result='' then Result:='Аварии ПЛК'
-  else if ((Lo and (Lo-1))<>0) or (Hi<>0) then Result:=Result+' и др.';
-  Result:=Result+' · маски '+IntToStr(Lo)+' / '+IntToStr(Hi);
+  if Result='1,2,3,4' then Result:='1–4';
+  if Result='2,3,4' then Result:='2–4';
+end;
+
+function PairReason(Lo, Hi: Int64): string;
+var Drives: string;
+begin
+  Result:='';
+  Drives:=PairDriveList(Lo,8);
+  if Drives<>'' then Result:='ПЧ'+Drives+' · Нет связи или ожидание опроса';
+  Drives:=PairDriveList(Lo,4);
+  if Drives<>'' then begin
+    if Result<>'' then Result:=Result+' · ';
+    Result:=Result+'ПЧ'+Drives+' · Нет готовности';
+  end;
+  if (Lo and 8)<>0 then begin
+    if Result<>'' then Result:=Result+' · ';
+    Result:=Result+'Давление недостоверно';
+  end;
+  if ((Lo and 57367)<>0) or (Hi<>0) then begin
+    if Result<>'' then Result:=Result+' · ';
+    Result:=Result+'Аварии ПЛК';
+  end;
+end;
+
+function PairMaskText(Lo, Hi: Int64): string;
+begin
+  Result:=PairReason(Lo,Hi)+' · маски '+IntToStr(Lo)+' / '+IntToStr(Hi);
 end;
 
 procedure PairPump(Site, N: Integer; Live, CurrentGood, FaultGood: Boolean;
   Mode, Leader, Mask, AlarmLow: Int64; var Summary: string; var Missing, Faulted: Boolean);
 var Num, Prefix, RoleText, MemberText, StateText, Hz, Amps, Hours, Fault, Setting, Description: string;
     Member, Q, F, A, Minutes, Code, Native, Target: Int64;
-    Ink, MemberInk, CodeInk, Run, Index: Integer;
+    Ink, MemberInk, CodeInk, Run, Index, Tint: Integer;
     SpeedGood, HasFault, Manual: Boolean;
     RoleLabel, MemberLabel, StateLabel, HzLabel, AmpLabel, HoursLabel, CodeLabel, Bar,
-    TitleLabel, SummaryHz, StartBtn, StopBtn: TM_Text;
+    TitleLabel, SummaryHz, SummaryState, SummaryTitle, StartBtn, StopBtn: TM_Text;
     EditField: TM_Field; Buffer: TM_Variable;
 begin
   Index:=Site*4+N;
@@ -100,10 +124,26 @@ __PUMP_OBJECTS__
   PairLabel(StateLabel,StateText,Ink);
   PairLabel(TitleLabel,'Насос '+Num,Ink);
   if Bar.Color<>Ink then Bar.Color:=Ink;
-  PairLabel(HzLabel,Hz,Ink); PairLabel(SummaryHz,Hz,Ink);
+  PairLabel(HzLabel,Hz,Ink);
+  Tint:=RGB(31,51,69);
+  if Ink=PairAmber then Tint:=RGB(62,49,32)
+  else if Ink=PairRed then Tint:=RGB(67,39,48)
+  else if Ink=PairTeal then Tint:=RGB(19,57,57);
+  if SummaryState.Color<>Tint then SummaryState.Color:=Tint;
+  if SummaryHz.Color<>Tint then SummaryHz.Color:=Tint;
+  if SummaryTitle.Color<>Tint then SummaryTitle.Color:=Tint;
+  if not SpeedGood then Hz:='Нет данных' else Hz:=Hz+' Гц';
+  PairLabel(SummaryHz,Hz,Ink);
+  if StateText='Нет связи или ожидание опроса' then StateText:='Связь / опрос ПЧ'
+  else if StateText='Статус ПЧ не подтверждён' then StateText:='Статус неизвестен'
+  else if StateText='Проверьте состояние ПЧ' then StateText:='Проверить ПЧ'
+  else if StateText='Частота без команды RUN' then StateText:='Частота без RUN'
+  else if StateText='Команда RUN неизвестна' then StateText:='RUN неизвестен'
+  else if HasFault then StateText:='Код ПЧ '+Fault;
+  PairLabel(SummaryState,StateText,Ink);
   PairLabel(AmpLabel,Amps,PairText); PairLabel(HoursLabel,Hours,PairText);
   PairLabel(CodeLabel,Fault,CodeInk);
-  Summary:=Summary+'      ПЧ '+Num+'   '+Hz;
+  Summary:=Summary+'      ПЧ '+Num+'   '+HzLabel.Text;
   Setting:='—';
   if Manual and PairTarget(Site,N,Target) then Setting:=PairValue(N,Target);
   PairField(Site,N,EditField,Buffer,Manual,Setting);

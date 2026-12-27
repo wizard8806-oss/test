@@ -63,7 +63,7 @@ def kit():
         .replace("\n", "\r\n")
         .encode("utf-8-sig")
     )
-    return packed({"Kut-Stand-V3-Office/" + key: data for key, data in files.items()})
+    return packed({"Kut-Stand-V4-Office/" + key: data for key, data in files.items()})
 
 
 if __name__ == "__main__":

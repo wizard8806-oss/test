@@ -24,13 +24,13 @@ begin
   if G<>nil then GoToTrendsGroupClient(Client,G.ID,Now-Hours/24.0,Now);
 end;
 
-function PairRead(Site: Integer; const Tag: string; var V: Int64): Boolean;
-var Item: TM_Variable; Name: string;
+function PairItem(Site: Integer; const Tag: string; var Item: TM_Variable): Boolean;
+var Name: string;
 begin
-  Result:=False; V:=-1;
-  if Site=1 then begin Result:=BenchRead(Tag,V); Exit; end;
-  if Site<>0 then Exit;
-  Name:=ProcessItemPrefix+Tag;
+  Result:=False; Item:=nil;
+  if Site=0 then Name:=ProcessItemPrefix+Tag
+  else if Site=1 then Name:='Стенд.Device1.'+Tag
+  else Exit;
   try
     Item:=GetVariableByAddress(Name);
     if Item=nil then Exit;
@@ -38,6 +38,18 @@ begin
     if LowerCase(Item.ComputerName)<>LowerCase(ProcessOPCHost) then Exit;
     if LowerCase(Item.OPCServerName)<>LowerCase(ProcessOPCServer) then Exit;
     if (Item.DecimalOffset<>0) or (Item.DecimalMultiplier<>1.0) then Exit;
+    Result:=True;
+  except
+    Item:=nil;
+  end;
+end;
+
+function PairRead(Site: Integer; const Tag: string; var V: Int64): Boolean;
+var Item: TM_Variable;
+begin
+  Result:=False; V:=-1;
+  if not PairItem(Site,Tag,Item) then Exit;
+  try
     V:=Item.OriginalAsInt;
     Result:=(V>=0) and (V<=4294967295);
   except
@@ -100,13 +112,25 @@ begin
   end;
 end;
 
+function PairHzTag(Slot: Integer): string;
+begin
+  Result:='';
+  if Slot=5 then Result:='FollowersFrequencyRaw'
+  else if (Slot>=1) and (Slot<=4) then Result:='Pump'+IntToStr(Slot)+'ManualFrequencyViewRaw';
+end;
+
+function PairHzRange(Slot: Integer; Raw: Int64): Boolean;
+begin
+  Result:=(Raw<=500) and (((Slot=5) and (Raw>=200))
+    or ((Slot>=1) and (Slot<=4) and (Raw>=100)));
+end;
+
 function PairTarget(Site, Slot: Integer; var Raw: Int64): Boolean;
 begin
   Result:=False; Raw:=-1;
   if Slot=0 then Result:=PairWord(Site,'PressureSP_x100',Raw) and (Raw<=1190) and (Raw mod 10=0)
-  else if Slot=5 then Result:=PairWord(Site,'FollowersFrequencyRaw',Raw) and (Raw>=200) and (Raw<=500)
-  else if (Slot>=1) and (Slot<=4) then
-    Result:=PairWord(Site,'Pump'+IntToStr(Slot)+'ManualFrequencyViewRaw',Raw) and (Raw>=100) and (Raw<=500);
+  else if (Slot>=1) and (Slot<=5) then
+    Result:=PairWord(Site,PairHzTag(Slot),Raw) and ((Raw=0) or PairHzRange(Slot,Raw));
 end;
 
 function PairValue(Slot: Integer; Raw: Int64): string;
@@ -161,4 +185,93 @@ procedure PairLabel(Obj: TM_Text; const Caption: string; Ink: Integer);
 begin
   if Obj.Text<>Caption then Obj.Text:=Caption;
   if Obj.FontColor<>Ink then Obj.FontColor:=Ink;
+end;
+
+function PairSecondsText(Span: Double): string;
+begin
+  if Span<0.0 then Result:='нет данных' else Result:=IntToStr(Trunc(Span+0.5))+' с';
+end;
+
+procedure PairLinkText(Site: Integer; Live: Boolean; var Link, LastGap: string);
+var Stamp: Double; EventText: string; I: Integer;
+begin
+  Stamp:=SpControlSeconds; I:=Site*16;
+  if (Stamp<PairBreakAt[Site]) or (Stamp<PairReadAt[Site]) then begin
+    PairBreakAt[Site]:=0.0; PairReadAt[Site]:=0.0; PairLastBreak[Site]:='';
+  end;
+  if Live then begin
+    PairReadAt[Site]:=PairMoveAt[Site];
+    EventText:='ПЛК на связи';
+    if PairBreakAt[Site]>0.0 then begin
+      PairLastBreak[Site]:=PairSecondsText(Stamp-PairBreakAt[Site]);
+      EventText:=EventText+' · Перерыв '+PairLastBreak[Site]; PairBreakAt[Site]:=0.0;
+    end;
+    PairChange(Site,0,1,EventText,PairGreen,False);
+    Link:='ПЛК на связи · '+PairSecondsText(Stamp-PairReadAt[Site])+' назад';
+  end
+  else if PairKnown[I] then begin
+    if PairBefore[I]=1 then PairBreakAt[Site]:=Stamp;
+    PairChange(Site,0,0,'Перерыв в показаниях ПЛК',PairAmber,False);
+    if PairReadAt[Site]>0.0 then Link:='Нет данных ПЛК · '+PairSecondsText(Stamp-PairReadAt[Site])+' назад';
+  end;
+  LastGap:=PairLastBreak[Site];
+  if LastGap<>'' then LastGap:='Был перерыв '+LastGap;
+  if PairBreakAt[Site]>0.0 then LastGap:='Перерыв '+PairSecondsText(Stamp-PairBreakAt[Site]);
+end;
+
+function PairSpread(Site: Integer): string;
+var N: Integer; V, Minimum, Maximum: Int64;
+begin
+  Result:='Разница RUN неизвестна'; Minimum:=4294967295; Maximum:=0;
+  for N:=1 to 4 do begin
+    if not PairRead(Site,'Pump'+IntToStr(N)+'RunMinutes',V) then Exit;
+    if V<Minimum then Minimum:=V;
+    if V>Maximum then Maximum:=V;
+  end;
+  V:=Maximum-Minimum;
+  Result:='Разница RUN   '+IntToStr(V div 60)+' ч '+IntToStr(V mod 60)+' мин';
+end;
+
+{ Last good observation in each minute. Any known gap invalidates that minute. }
+procedure PairPlot(Site: Integer; Pressure: Int64; Caption: TM_Text);
+var Minute, I, J, Base, Low, High, Y0, Count: Integer; Stamp: Double; Point: TM_Text;
+    Title: string; Repaint: Boolean;
+begin
+  Stamp:=SpControlSeconds; Minute:=Trunc(Stamp/60.0); Base:=Site*60;
+  if (PairPlotAt[Site]=0.0) or (Stamp<PairPlotAt[Site]) or (Stamp-PairPlotAt[Site]>=3600.0) then
+    for I:=Base to Base+59 do PairPlotMinute[I]:=-1;
+  if (PairPlotAt[Site]>0.0) and (Stamp-PairPlotAt[Site]>10.0) then Pressure:=-1;
+  PairPlotAt[Site]:=Stamp;
+  J:=Base+(Minute mod 60);
+  Repaint:=PairPlotMinute[J]<>Minute;
+  if not Repaint and ((PairPlotPV[J]<0) or (PairPlotPV[J]=Pressure)) then Exit;
+  PairPlotMinute[J]:=Minute; PairPlotPV[J]:=Integer(Pressure);
+  Low:=1600; High:=0; Count:=0;
+  for I:=Base to Base+59 do
+    if (PairPlotMinute[I]>Minute-60) and (PairPlotMinute[I]<=Minute) and (PairPlotPV[I]>=0) then
+    begin
+      if PairPlotPV[I]<Low then Low:=PairPlotPV[I];
+      if PairPlotPV[I]>High then High:=PairPlotPV[I];
+      Count:=Count+1;
+    end;
+  Title:='Давление за час · нет данных';
+  if Count>0 then begin
+    Title:='За час · '+FormatFloat('0.00',Low/100.0)+' – '+FormatFloat('0.00',High/100.0)+' бар';
+    if High-Low<10 then begin Low:=Low-5; High:=High+5; end;
+  end;
+  if Caption.Text<>Title then Caption.Text:=Title;
+  Y0:=154+439*Site+196;
+  for I:=0 to 59 do begin
+    case Base+I of
+__PLOT_OBJECTS__
+      else Exit;
+    end;
+    J:=Base+((Minute+1+I) mod 60);
+    if (PairPlotMinute[J]=Minute-59+I) and (PairPlotPV[J]>=0) and (Count>0) then
+    begin
+      Point.Y:=Y0-(PairPlotPV[J]-Low)*72.0/(High-Low);
+      if not Point.Visible then Point.Visible:=True;
+    end
+    else if Point.Visible then Point.Visible:=False;
+  end;
 end;

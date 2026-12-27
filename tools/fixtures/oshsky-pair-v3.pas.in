@@ -1,12 +1,12 @@
 program PairTest;
-uses SysUtils, Classes;
+uses SysUtils, Classes, Variants;
 const
   ProcessItemPrefix='codex.Device1.'; ProcessOPCHost='host'; ProcessOPCServer='server';
   mkAlarm=1; mkMessage=0;
 type
   TM_Text=class
     Text:string;
-    FontColor,Color:Integer;
+    FontColor,Color:Integer; Y:Single;
     Visible,Enabled:Boolean;
   end;
   TM_Field=class(TM_Text);
@@ -14,7 +14,8 @@ type
     ID:Integer;
   end;
   TM_Variable=class
-    Address,OPCServerName,ComputerName,AsStr,Value:string;
+    Address,OPCServerName,ComputerName,AsStr:string;
+    Value:Variant;
     Outer,IsGoodQuality,Archiving:Boolean;
     OriginalAsInt:Int64;
     DecimalOffset:Integer;
@@ -31,6 +32,8 @@ var
   SpControlStage,Counter,Chose,Applied,Confirmed,GroupID,Changes:Integer;
   Selected:TM_TrendGroup;
   I:Integer;
+  WritePhase:Int64;
+  HzTag:TM_Variable;
 @@GLOBALS@@
 function SpControlSeconds:Double;
 begin Result:=Seconds; end;
@@ -58,28 +61,25 @@ begin
   K:=Data.IndexOf(Tag);
   if K<0 then Result:=nil else Result:=TM_Variable(Data.Objects[K]);
 end;
-procedure Put(const Tag:string; Value:Int64);
+procedure PutAt(const Prefix,Tag:string; Value:Int64);
 var V:TM_Variable;
 begin
-  V:=GetVariableByAddress(ProcessItemPrefix+Tag);
+  V:=GetVariableByAddress(Prefix+Tag);
   if V=nil then begin
-    V:=TM_Variable.Create; V.Address:=ProcessItemPrefix+Tag; V.Outer:=True;
+    V:=TM_Variable.Create; V.Address:=Prefix+Tag; V.Outer:=True;
     V.OPCServerName:=ProcessOPCServer; V.ComputerName:=ProcessOPCHost;
     V.DecimalMultiplier:=1; Data.AddObject(V.Address,V);
   end;
   V.IsGoodQuality:=Value>=0; V.OriginalAsInt:=Value;
 end;
-function BenchRead(const Tag:string; var V:Int64):Boolean;
-begin
-  V:=-1;
-  if Tag='PlcAliveCounter' then V:=Counter
-  else if Tag='MapVersion' then V:=32
-  else if Tag='PlcSchemaVersion' then V:=27110
-  else if Tag='StationMode' then V:=10
-  else if Tag='PressureSP_x100' then V:=430
-  else if Tag='FollowersFrequencyRaw' then V:=350;
-  Result:=V>=0;
-end;
+procedure Put(const Tag:string; Value:Int64);
+begin PutAt(ProcessItemPrefix,Tag,Value);end;
+procedure Stand(const Tag:string; Value:Int64);
+begin PutAt('Стенд.Device1.',Tag,Value);end;
+function RemoteLive(var Phase, Code, Ticket, Reason, Source: Int64): Boolean;
+begin Phase:=WritePhase;Result:=True;end;
+function BenchRemoteLive(var Phase, Code, Ticket, Reason, Source: Int64): Boolean;
+begin Phase:=WritePhase;Result:=True;end;
 function SpControlActor(const Client:string; ID:Int64;var Why:string):Boolean;
 begin Result:=(Client<>'') and (ID=123); end;
 function SpPressureValid(V:Int64):Boolean;
@@ -127,7 +127,7 @@ procedure Tick;
 begin
   Seconds:=Seconds+6;
   Inc(Counter);
-  Put('PlcAliveCounter',Counter); Put('CurrentExportHeartbeat',Counter);
+  Stand('PlcAliveCounter',Counter); Put('PlcAliveCounter',Counter); Put('CurrentExportHeartbeat',Counter);
   Put('FaultExportHeartbeat',Counter); PairTick;
 end;
 procedure Setup(N:Integer);
@@ -143,7 +143,11 @@ end;
 begin
   Data:=TStringList.Create; Selected:=TM_TrendGroup.Create;
 @@INIT@@
+  Seconds:=3989970000.0;
   PairConnect;
+  Stand('MapVersion',32);Stand('PlcSchemaVersion',27110); Stand('StationMode',10);
+  Stand('PressureSP_x100',430);Stand('FollowersFrequencyRaw',350);
+  Stand('ManualOutputsVersion',27110);Stand('ManualCodeVersion',27110);
   Put('MapVersion',32); Put('PlcSchemaVersion',27110); Put('StationMode',10); Put('LeaderPump',2);
   Put('AlarmLo',0); Put('AlarmHi',0); Put('PressureSourceOK',1); Put('PressureSource',1);
   Put('PressurePV_x100',180); Put('PressureSP_x100',300); Put('FollowersFrequencyRaw',300);
@@ -199,7 +203,9 @@ begin
     if Pos('ПЧ'+IntToStr(I)+' · Нет готовности',PairMaskText(1 shl (I+4),0))<>1 then Halt(94);
     if Pos('ПЧ'+IntToStr(I)+' · Нет связи',PairMaskText(1 shl (I+8),0))<>1 then Halt(95);
   end;
-  if (Pos('и др.',PairMaskText(4352,0))=0) or (Pos('4352 / 0',PairMaskText(4352,0))=0) then Halt(96);
+  if (Pos('Нет готовности',PairMaskText(4352,0))=0) or (Pos('4352 / 0',PairMaskText(4352,0))=0) then Halt(96);
+  if (Pos('ПЧ1–4',PairReason(8136,0))<>1) or (Pos('ПЧ2–4',PairReason(8136,0))=0)
+    or (Pos('Давление недостоверно',PairReason(8136,0))=0) then Halt(98);
   if (PairDriveAlarm(-1,4)<>'') or (PairDriveAlarm(4096,2)<>'') then Halt(97);
   Put('Pump1AutoMember',-1); Tick;
   if (P30Hint1.Text<>'Участие в каскаде неизвестно') or (P30Hz1.Text<>'0.0') then Halt(9);
@@ -210,17 +216,19 @@ begin
   { The bench keeps reporting while Kut stops updating during a positive Hz sample.
     Keep rendering each second so this tests the PLC clock, not a stalled UI. }
   for I:=1 to 15 do begin
-    Seconds:=Seconds+1; Inc(Counter); PairTick;
+    Seconds:=Seconds+1; Inc(Counter); Stand('PlcAliveCounter',Counter); PairTick;
     if (P3OCount1.Text<>IntToStr(Counter)) or (P3OSP1.Text<>'4.3') then Halt(140);
-    if (I<15) and ((P3OHz02.Text<>'34.8') or (P3OPV0.Text<>'1.80')) then Halt(141);
+    if (I<15) and ((P3OHz02.Text<>'34.8 Гц') or (P3OPV0.Text<>'1.80')) then Halt(141);
   end;
-  if (P3OHz02.Text<>'—') or (P3OPV0.Text<>'—') or (P3ORun0.Text<>'—')
+  if (P3OHz02.Text<>'Нет данных') or (P3OPV0.Text<>'Нет данных') or (P3ORun0.Text<>'—')
     or (P3OCount0.Text<>'—') or (P3OAlarm0.Text<>'Аварии неизвестны') then Halt(142);
   Tick;
-  if (P3OPV0.Text<>'1.80') or (P3OHz02.Text<>'34.8') then Halt(143);
+  if (P3OPV0.Text<>'1.80') or (P3OHz02.Text<>'34.8 Гц') then Halt(143);
+  if (P30Break.Text<>'Был перерыв 6 с') or (P3OBreak0.Text<>P30Break.Text)
+    or (Pos('Перерыв 6 с',P30Row0.Text)=0) then Halt(145);
   { Losing only the drive sample must not hide pressure or invent a stop. }
   Put('Vfd2FreqState',0); Tick;
-  if (P3OHz02.Text<>'—') or (P3OPV0.Text<>'1.80')
+  if (P3OHz02.Text<>'Нет данных') or (P3OPV0.Text<>'1.80')
     or (P3OLinks.Text<>'Обе станции на связи') then Halt(144);
   Put('Vfd2FreqState',2); Tick;
   Put('Vfd2FaultConfirmed',9); Tick;
@@ -236,7 +244,7 @@ begin
   if P30Accept.Visible or (Pos('0,1',P30Info.Text)=0) then Halt(16);
   PairDecide(0,True,'A','Name',123);
   PairEdit(0,5,'32.5','A','Name',123); PairDecide(0,True,'A','Name',123);
-  if P30Accept.Visible or (Applied<>0) then Halt(17);
+  if P30Accept.Visible or (Applied<>0) or not VarIsEmpty(GetVariableByAddress(ProcessItemPrefix+'FollowersFrequencyRaw').Value) then Halt(17);
   PairEdit(0,0,'3,20','A','Name',123); PairDecide(0,True,'B','Name',123);
   if not P30Accept.Visible or (Applied<>0) then Halt(18);
   PairDecide(0,True,'A','Name',123); PairDecide(0,True,'A','Name',123);
@@ -275,6 +283,68 @@ begin
   PairDecide(0,True,'A','Name',123); if Confirmed<>1 then Halt(37);
   PairAutoDecide(0,False,'A','Name',123); Tick;
   if P3RChoice03.Visible or (RemoteDraftCode<>0) then Halt(38);
+  { Capture real external assignment attempts separately from field drafts. }
+  if (P3OState02.Text<>'Работает · RUN') or (P3OHz02.Color<>RGB(19,57,57)) then Halt(149);
+  Put('RotationElapsedMinutes',1440); Put('RotationIntervalMinutes',1440); Put('RotationPhase',11);
+  Put('Pump1RunMinutes',120061); Tick;
+  if (Pos('Ожидание резерва',P30Rotation.Text)=0) or (P30Spread.Text<>'Разница RUN   1 ч 1 мин') then Halt(150);
+  Put('ManualOutputsVersion',27110);Put('ManualCodeVersion',27110);Tick;
+  HzTag:=GetVariableByAddress(ProcessItemPrefix+'FollowersFrequencyRaw');
+  PairEdit(0,5,'32,5','A','Name',123);
+  if not P30Accept.Visible or not VarIsEmpty(HzTag.Value) then Halt(151);
+  PairDecide(0,True,'B','Name',123);PairDecide(0,True,'A','Name',12);
+  PairAutoDecide(0,True,'A','Name',123);
+  if not VarIsEmpty(HzTag.Value) then Halt(152);
+  Put('FollowersFrequencyRaw',305);PairDecide(0,True,'A','Name',123);
+  if not VarIsEmpty(HzTag.Value) or (PairOwner[0]<>'') then Halt(153);
+  PairEdit(0,5,'32.5','A','Name',123); WritePhase:=2; PairDecide(0,True,'A','Name',123);
+  if not VarIsEmpty(HzTag.Value) then Halt(154);
+  WritePhase:=0;
+  PairEdit(0,5,'32.5','A','Name',123); Put('ManualOutputsVersion',-1);
+  PairDecide(0,True,'A','Name',123); Put('ManualOutputsVersion',27110);
+  if not VarIsEmpty(HzTag.Value) then Halt(155);
+  PairEdit(0,5,'32.5','A','Name',123); HzTag.ComputerName:='another';
+  PairDecide(0,True,'A','Name',123); HzTag.ComputerName:=ProcessOPCHost;
+  if not VarIsEmpty(HzTag.Value) then Halt(156);
+  PairEdit(0,5,'32.5','A','Name',123); PairDecide(0,True,'A','Name',123);
+  if VarIsEmpty(HzTag.Value) or (HzTag.Value<>325) or (PairWaitSlot[0]<>5) or P30Accept.Visible then Halt(157);
+  HzTag.Value:=Unassigned;
+  PairDecide(0,True,'A','Name',123);PairChoose(0,1,'A','Name',123);
+  PairEdit(0,5,'40','A','Name',123);PairDecide(0,True,'A','Name',123);
+  if not VarIsEmpty(HzTag.Value) or (Chose<>3) then Halt(158);
+  Put('FollowersFrequencyRaw',325); PairTick;
+  if PairWaitSlot[0]<>5 then Halt(159);
+  Tick;
+  if (PairWaitSlot[0]<>0) or (Pos('прочитано задание 32.5',P30Info.Text)=0) then Halt(160);
+  Stand('StationMode',20);Stand('Pump3ManualFrequencyViewRaw',0);Tick;
+  HzTag:=GetVariableByAddress('Стенд.Device1.Pump3ManualFrequencyViewRaw');
+  PairEdit(1,3,'35','A','Name',123);PairDecide(1,True,'A','Name',123);
+  if VarIsEmpty(HzTag.Value) or (HzTag.Value<>350) or (PairWaitSlot[1]<>3)
+    or not VarIsEmpty(GetVariableByAddress(ProcessItemPrefix+'Pump3ManualFrequencyViewRaw').Value) then Halt(161);
+  HzTag.Value:=Unassigned; Tick;Tick;Tick;
+  if (PairWaitSlot[1]<>0) or (Pos('результат неизвестен',P31Info.Text)=0)
+    or not VarIsEmpty(HzTag.Value) then Halt(162);
+  PairEdit(1,3,'40','A','Name',123);Stand('StationMode',10);PairDecide(1,True,'A','Name',123);
+  if not VarIsEmpty(HzTag.Value) then Halt(163);
+  PairEdit(0,5,'40','A','Name',123);Put('PlcAliveCounter',-1);PairTick;
+  PairDecide(0,True,'A','Name',123);Tick;Tick;PairDecide(0,True,'A','Name',123);
+  HzTag:=GetVariableByAddress(ProcessItemPrefix+'FollowersFrequencyRaw');
+  if not VarIsEmpty(HzTag.Value) or (PairOwner[0]<>'') then Halt(164);
+  PairEdit(0,5,'41','A','Name',123);for I:=1 to 5 do Tick;
+  PairDecide(0,True,'A','Name',123);
+  if not VarIsEmpty(HzTag.Value) then Halt(165);
+  PairEdit(0,5,'41','A','Name',123);PairDecide(0,True,'A','Name',123);
+  HzTag.Value:=Unassigned;Put('PlcAliveCounter',-1);PairTick;
+  if PairWaitSlot[0]<>0 then Halt(166);
+  Tick;Tick;Tick;PairDecide(0,True,'A','Name',123);
+  if not VarIsEmpty(HzTag.Value) then Halt(167);
+  { Plot keeps separate minutes for two stations, including whole missing minutes. }
+  for I:=1 to 10 do Tick;
+  if not P3OPoint0_59.Visible or P3OPoint1_59.Visible then Halt(168);
+  Put('PressureSourceOK',0);Tick;
+  if P3OPoint0_59.Visible then Halt(169);
+  Put('PressureSourceOK',1);for I:=1 to 10 do Tick;
+  if not P3OPoint0_59.Visible or P3OPoint0_58.Visible then Halt(170);
   Seconds:=Seconds+16; PairTick;
   if (P30Count.Text<>'—') or (P31SP.Text<>'—') then Halt(34);
   WriteLn('Pair native OK');

@@ -87,8 +87,10 @@ class Native(unittest.TestCase):
         self.assertEqual([after[i] for i in before], list(before.values()))
         self.assertEqual(len(after), 8)
         checked = v.Layout(built[v.SVR]).run().records
-        self.assertEqual(sum(r["external"] for r in checked), 194)
+        self.assertEqual(sum(r["external"] for r in checked), 198)
         for site in (v.KUT, v.PREFIX):
+            for tag in v.VERSION_TAGS:
+                self.assertIn(site + tag, {r["address"] for r in checked})
             for n in range(1, 5):
                 self.assertIn(site + f"Pump{n}AutoMember", {r["address"] for r in checked})
         for key, items in v.layout().items():
@@ -163,7 +165,7 @@ class Native(unittest.TestCase):
                 (src / k).write_bytes(data)
             profile_path = root / "fixture.mbp"
             profile_path.write_bytes(mbp)
-            out = root / "Kut-Stand-V3"
+            out = root / "Kut-Stand-V4"
             with self.assertRaises(ValueError):
                 v.stage(src, profile_path, src.parent / out.name)
             bad = root / "bad"
@@ -171,6 +173,8 @@ class Native(unittest.TestCase):
             with self.assertRaises(ValueError):
                 v.stage(bad, profile_path, out)
             v.stage(src, profile_path, out)
+            saved = root / "Kut-Stand-V4-OPC" / v.PAIR_PROFILE
+            self.assertEqual(v.validate(saved.read_bytes(), pair=True), 119)
             self.assertEqual(profile_path.read_bytes(), mbp)
             self.assertEqual({k: (src / k).read_bytes() for k in files}, files)
             self.assertEqual({k: (out / k).read_bytes() for k in files}, v.transform(files, mbp))
@@ -230,7 +234,7 @@ class Native(unittest.TestCase):
                 )
             )
             for key, body in package.sources().items():
-                self.assertEqual(z.read("Kut-Stand-V3-Office/" + key), body)
+                self.assertEqual(z.read("Kut-Stand-V4-Office/" + key), body)
 
     def test_sparse_ids_and_cursor_inside_occupied_range(self):
         self.assertEqual(v.free_block(181, [0, 5, 1000000], 47), 181)
