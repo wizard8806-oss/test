@@ -245,11 +245,29 @@ def page_span(data, page):
     for index in range(count):
         code = struct.unpack_from("<H", data, pos)[0]
         n = words(data, pos + 2)
-        require(0 < n <= 128, "Длина имени на странице " + page)
+        require(n <= 128, "Длина имени на странице " + page)
         body = pos + 6 + n
         name = data[pos + 6 : body].decode("ascii")
         require(name not in objects, "Повтор имени на " + page)
-        if code == 4:
+        if not name:
+            # 2.6.15 can save the second of BenchSPLabel / BenchSpLabel without a
+            # name. Locate by its own bounds, never by searching for empty bytes.
+            caption = string("Черновик, бар", True)
+            end = body + 141 + len(caption) + 9
+            require(
+                page == "PageControlBench"
+                and index == 10
+                and code == 4
+                and tuple(objects)[-2:] == ("BenchSPLabel", "BenchSP")
+                and data[body + 49 : body + 54] == bytes(5)
+                and data[body + 62 : body + 67] == bytes(5)
+                and data[body + 75 : body + 107] == bytes([255]) * 32
+                and data[body + 111 : body + 119] == I64(-1)
+                and data.startswith(caption, body + 141)
+                and data.startswith(b"\x04\x00" + string("BenchSpMinus"), end),
+                "Проверить безымянную подпись на " + page + " у объекта " + str(index),
+            )
+        elif code == 4:
             off, _, end, _ = text_bounds(data, name)
             require(off == body, "Граница текста " + name)
             end += 9

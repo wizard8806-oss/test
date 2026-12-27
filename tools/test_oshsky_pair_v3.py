@@ -248,3 +248,24 @@ class Native(unittest.TestCase):
         for key, ids in ((v.SVR, [r["id"] for r in after]), (v.SCRIPT, [r[0] for r in events])):
             self.assertEqual(len(ids), len(set(ids)))
             self.assertNotIn(int.from_bytes(built[key][:8], "little", signed=True), ids)
+
+    def test_saved_bench_label_without_name(self):
+        files, mbp = example()
+        data = files[v.PAGES_FILE]
+        marker = b"\x04\x00" + pair.string("BenchSpLabel")
+        self.assertEqual(data.count(marker), 1)
+        blank = b"\x04\x00" + pair.string("")
+        files[v.PAGES_FILE] = data.replace(marker, blank)
+        files[v.SVR] = pair.I64(181) + files[v.SVR][8:]
+        before = v.page_span(files[v.PAGES_FILE], "PageControlBench")[2][""][0]
+        self.assertEqual(len(before), 186)
+        built = v.transform(files, mbp)
+        after = v.page_span(built[v.PAGES_FILE], "PageControlBench")[2][""][0]
+        self.assertEqual(after, before[:35] + bytes(2) + before[37:])
+        for off in (1, 6 + 62, 6 + 75, 6 + 111, 6 + 145):
+            changed = bytearray(files[v.PAGES_FILE])
+            changed[data.index(marker) + off] ^= 1
+            with self.assertRaises(ValueError):
+                v.page_span(bytes(changed), "PageControlBench")
+        with self.assertRaises(ValueError):
+            v.page_span(data.replace(b"\x04\x00" + pair.string("BenchSPLabel"), blank), "PageControlBench")
