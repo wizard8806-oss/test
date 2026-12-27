@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Ошский и Стенд · Эскизы 2 · Прямой ввод уставки</title>
+<title>Ошский и Стенд · Эскизы 3 · Уставка АВТО и частота ведомых</title>
 <style>
 :root{color-scheme:dark;--bg:#0b141f;--box:#142232;--sub:#1a2c3f;--rule:#2e4256;--muted:#afc2d3;--ink:#eef5fc;--teal:#60e0c6;--blue:#75cdff;--amber:#ffd080;--red:#ff8c86;--ok:#7de2b1;--gray:#8da6bb;--violet:#b0b4ff}
 *{box-sizing:border-box}
@@ -22,7 +22,7 @@ h3{font-size:16px;font-weight:600}
 b,strong{font-weight:600}
 small,.hint{font-size:14px;color:var(--muted)}
 .num{letter-spacing:-.6px;font-weight:600}
-.row,.between,.tag,.action,nav,nav button,footer,.seg,header,.title,.readout,.symbol,.note{display:flex;align-items:center}
+.row,.between,.tag,.action,nav,nav button,footer,.seg,header,.title,.symbol,.note{display:flex;align-items:center}
 .between,header,footer{justify-content:space-between}
 .row,.title{gap:12px}
 .title{gap:16px}
@@ -91,12 +91,12 @@ footer .icon{width:17px;height:17px}
 .logrow .icon{width:17px}
 .logrow>:last-child{justify-self:end}
 .logrow .tag{font-size:14px}
-.readout{height:100px;padding:0 22px;margin-bottom:14px}
-.readout>div{border-left:1px solid var(--rule);padding:0 24px}
+.readout{display:grid;grid-template-columns:1fr 1.15fr 1.15fr 1fr .9fr;align-items:center;height:100px;padding:0 22px;margin-bottom:14px}
+.readout>div{min-width:0;border-left:1px solid var(--rule);padding:0 24px}
 .readout>div:first-child{padding:0;border:none}
 .readout>div:last-child{padding-right:0}
 .readout small,.reading small{display:block;font-size:15px}
-.readout strong{display:inline-block;font-size:33px;line-height:1.16;margin-top:5px;letter-spacing:-.8px}
+.readout strong{display:inline-block;font-size:33px;line-height:42px;margin-top:5px;letter-spacing:-.8px}
 .readout .suffix{font-size:17px;color:var(--muted);margin-left:7px}
 .pumps{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:14px}
 .pump{height:237px;padding:15px 18px 11px;border-top:3px solid #455b70}
@@ -186,36 +186,12 @@ footer .seg.role-pick button[aria-pressed=true]{background:#1c4548;color:#84edd8
 .entry-box input{font:600 18px/1.25 "Segoe UI","Open Sans",Arial,sans-serif;letter-spacing:-.4px;font-variant-numeric:tabular-nums;outline:0;color:var(--teal);width:100%;min-width:0;border:0;padding:0;background:transparent}
 .entry-box input[aria-invalid=true]{color:var(--red)}
 .entry-box:has([aria-invalid=true]){border-color:var(--red)}
-/* Keep the draft and its controls in the same column on the station screen. */
-.readout{display:grid;grid-template-columns:1fr 456px 1fr 1fr}
-.readout>div{min-width:0}
-.sp-header{display:flex;align-items:baseline;justify-content:space-between;line-height:20px}
-.sp-status{font-size:14px;font-weight:600;white-space:nowrap}
-.sp-box{display:flex;align-items:center;gap:10px;margin-top:5px}
-.sp-box .entry-box{height:43px;width:142px;margin:0;padding:0 10px;gap:0}
-.sp-box input{font-size:29px}
-.sp-box input::selection{background:#31726e;color:white}
-.sp-box .suffix{margin:0 12px 0 0}
-.sp-box button{height:42px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:15px;font-weight:600}
-.sp-box .keypad-toggle{width:42px;height:41px;flex:none;margin-right:-10px;color:var(--teal)}
-.sp-box .keypad-toggle .icon{width:22px;height:22px}
-.sp-box .keypad-toggle[aria-expanded=true]{background:#205252}
-.sp-box .change{padding:0 21px;color:var(--teal);border:1px solid #3d897e;background:#183b41}
-.sp-box .change:hover{background:#215052}
-.sp-box .apply{background:var(--teal);color:#092b2c;padding:0 23px}
-.sp-box .apply:not(:disabled):hover{background:#8ef3df}
-.sp-box .apply:disabled{background:#2d4654;color:#96acb9}
-.sp-box .cancel{border:1px solid #50687c;padding:0 13px}
-.sp-box [hidden],.sp-box [hidden] *{display:none}
-.digits:not([hidden]){display:grid;grid-template-columns:218px 1fr;align-items:center;height:64px;padding:0 10px 0 22px;margin:-4px 0 10px;background:#192e40;border-color:#406477}
-.digits header{display:block;height:auto;font-size:15px}
-.digits header small{display:block;margin-top:3px}
-.digits-grid{display:grid;gap:7px;grid-template-columns:repeat(12,minmax(0,1fr))}
-.digits-grid button{display:flex;align-items:center;justify-content:center;height:46px;border-radius:4px;font-size:23px;font-weight:600;background:#293f54;border:1px solid #506a81;touch-action:manipulation}
-.digits:not([hidden]) ~ .lower .logrow ~ .logrow{display:none}
-.digits-grid button:hover{background:#345268}
-.digits-grid .function{color:var(--teal);background:#152a39}
-.digits-grid .icon{width:25px;height:25px}
+.entry-box:hover{border-color:var(--teal)}
+.entry-box input::selection{background:#31726e;color:white}
+.readout .entry-box{width:145px;height:42px;margin:0;padding:0 11px}
+.readout .entry-box .icon{width:19px;height:19px;flex:none}
+.readout input{font-size:28px}
+.auto-setting{display:flex;align-items:center;gap:4px;margin-top:5px}
 .btn-run,.btn-halt,.decision{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:4px;font-size:15px;font-weight:600;height:37px}
 .btn-run,.decision.primary{background:#15504a;color:#97f5e0;border:1px solid #358e81}
 .btn-halt,.decision.stop{background:#452732;color:#ffb2ad;border:1px solid #995359}
@@ -255,8 +231,6 @@ const icons={
   pump:'<circle cx="11" cy="12" r="8"/><circle cx="11" cy="12" r="2"/><path d="M11 4h10v4h-3M5 21h13M9 12Q7 11 7 8m5 6q1 2 4 2m-4-6q.8-2.3 3-2.5"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
   draft:'<path d="M4 16 17 3l4 4L8 20l-5 1Zm11-11 4 4"/>',
-  keyboard:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.4M10 9h.4M14 9h.4M18 9h.4M6 12h.4M10 12h.4M14 12h.4M18 12h.4M8 15h8"/>',
-  erase:'<path d="M3 12l6-8h12v16H9ZM11 9l6 6m-6 0 6-6"/>',
   play:'<path fill="currentColor" d="M6 4l13 8L6 20Z"/>',
   stop:'<rect fill="currentColor" x="5" y="5" width="14" height="14" rx="1"/>',
   ok:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'
@@ -271,7 +245,13 @@ const names=['Давление','Уставка','ПЧ 1','ПЧ 2','ПЧ 3','П�
 let view='kut', mode='normal', scope='all', filter='all', hours=1, compare='pressure';
 let instant=0, muted=new Set(), role='operator';
 let pending=null;
-const examples={kut:[3,35,35,35,35],bench:[4.3,35,35,35,35]};
+const initialSettings=(target,followers)=>({target,followers,1:35,2:35,3:35,4:35});
+const examples={kut:initialSettings(3,30),bench:initialSettings(4.3,35)};
+const autoFields={
+  target:{label:'Уставка АВТО',unit:'бар',min:0,max:11.9},
+  followers:{label:'Частота ведомых',unit:'Гц',min:20,max:50}
+};
+const fieldInfo=key=>autoFields[key]??{label:'Задание насоса '+key,unit:'Гц',min:10,max:50};
 function canEdit(s){return role==='operator' && !s.lost && !s.partial;}
 
 function button(action,text,cls='',attributes=''){
@@ -297,7 +277,8 @@ function station(id){
   const work=!lost&&!idle&&!fault&&!partial;
   return {
     id,test,lost,fault,idle,work,partial,manual,name:titles[id],age:test?4:2,counter:test?'21 840':'14 270',
-    pressure:lost||partial?null:test?fault?2.18:4.12:idle?2.47:2.86,target:lost?null:examples[id][0],
+    pressure:lost||partial?null:test?fault?2.18:4.12:idle?2.47:2.86,target:lost?null:examples[id].target,
+    followers:lost||partial?null:examples[id].followers,
     hz:lost||partial?null:work?test||manual?35:34.2:0, lead:test?1:2,
     run:lost?null:fault||partial?0:1, mode:lost?'Нет данных':partial?'Режим не выбран':manual?'Ручной':'Автоматический',
     hours:test?[18.2,21.6,15.1,12.4]:[235.5,243.3,224.7,.2]
@@ -341,15 +322,15 @@ function reading(id,ago){
   const v=[p,s.test?4.3:3,0,0,0,0];
   v[s.lead+1]=hz;
   if((s.idle && k<4) || (s.fault && ago<118))v[0]=s.pressure+(base-s.pressure)*k/(s.idle?4:118/60);
-  if(s.partial && ago<=240)return [null,s.target,null,null,null,null];
   if(ago===0){v[0]=s.pressure;v[1]=s.target;v[s.lead+1]=s.hz;}
+  if(s.partial && ago<=240)return [null,v[1],null,null,null,null];
   return v;
 }
 
 function spark(id,width=212,height=72){
   const samples=Array.from({length:361},(_,i)=>reading(id,3600-10*i));
   const target=id==='kut'?3:4.3;
-  const max=Math.max(target+.15,examples[id][0]),min=Math.min(target+.15-(id==='bench'&&mode==='fault'?2.55:1.02),examples[id][0]);
+  const max=Math.max(target+.15,examples[id].target),min=Math.min(target+.15-(id==='bench'&&mode==='fault'?2.55:1.02),examples[id].target);
   const y=n=>((max-n)/(max-min))*(height-6)+2;
   const x=i=>i*width/360;
   function curve(index){
@@ -404,83 +385,19 @@ function allPage(){
        ${go('alarms:all','Все аварии и события')}</div>
        ${records().slice(0,4).map(r=>rowOfEvent(r)).join('')}</section></div>`;
 }
-function pressurePad(){
-  const keys=['1','2','3','4','5','6','7','8','9','0',',','erase'];
-  const digits=keys.map(k=>button('digit:'+k,k==='erase'?icon('erase'):k,
-    k===','||k==='erase'?'function':'',k==='erase'?'aria-label="Стереть цифру"':'')).join('');
-  return `<section id="digits" class="digits panel" aria-label="Ввод давления" hidden>
-    <header><b>Уставка, бар</b><small>0,1–11,9 · шаг 0,1</small></header>
-    <div class="digits-grid">${digits}</div>
-  </section>`;
-}
-function pressureEditor(s){
-  return `<div class="sp-editor">
-    <div class="sp-header"><label for="target" class="hint">Уставка АВТО</label>
-      <span id="sp-status" role="status" class="sp-status"></span></div>
-    <div class="sp-box">
-      <div class="entry-box">
-        <input id="target" data-set="0" inputmode="decimal" enterkeyhint="done" autocomplete="off"
-          value="${num(s.target)}" aria-label="Уставка АВТО, бар" aria-describedby="sp-status">
-        ${button('pad:toggle',icon('keyboard'),'keypad-toggle','aria-label="Экранная клавиатура" title="Экранная клавиатура" aria-controls="digits" aria-expanded="false"')}
-      </div>
-      <span class="suffix">бар</span>
-      ${button('pad:open','Изменить','change')}
-      ${button('decide:ok','Задать','apply','hidden')}
-      ${button('decide:cancel','Отмена','cancel','hidden')}
-    </div></div>`;
-}
-function updatePressureEditor(edit,feedback='',tone='muted'){
-  const box=main.querySelector('.sp-editor');
-  if(!box)return;
-  box.querySelector('.change').hidden=edit;
-  box.querySelector('.apply').hidden=!edit;
-  box.querySelector('.cancel').hidden=!edit;
-  const status=box.querySelector('#sp-status');
-  status.className='sp-status '+tone;
-  status.textContent=feedback;
-  if(!edit){
-    box.querySelector('input').inputMode='decimal';
-    main.querySelector('#digits').hidden=true;
-    box.querySelector('.keypad-toggle').setAttribute('aria-expanded','false');
-  }
-}
-function keypad(key,val){
-  const input=main.querySelector('#target');
-  if(!input)return;
-  const panel=main.querySelector('#digits');
-  if(key==='pad'){
-    panel.hidden=val==='toggle' && !panel.hidden;
-    main.querySelector('.keypad-toggle').setAttribute('aria-expanded',String(!panel.hidden));
-    input.inputMode=panel.hidden?'decimal':'none';
-    const {selectionStart,selectionEnd}=input;
-    input.focus();
-    if(!pending){
-      inputPreview(input);
-      input.select();
-    }else{
-      input.setSelectionRange(selectionStart,selectionEnd);
-    }
-    return;
-  }
-  if(panel.hidden)return;
-  let start=input.selectionStart,end=input.selectionEnd;
-  if(val==='erase' && start===end)start=Math.max(0,start-1);
-  const piece=val==='erase'?'':val;
-  const next=input.value.slice(0,start)+piece+input.value.slice(end);
-  if(val!=='erase' && (next.length>6 || /[.,].*[.,]/.test(next)))return;
-  input.setRangeText(piece,start,end,'end');
-  inputPreview(input);
-}
-
-function frequencyEditor(s,i){
-  const label='Задание насоса '+i+', Гц';
-  return `<div class="entry-box"><input data-set="${i}" inputmode="decimal" autocomplete="off" value="${num(examples[s.id][i])}" aria-label="${label}">${icon('draft')}</div>`;
+function editor(s,key){
+  const {label,unit}=fieldInfo(key);
+  const id=autoFields[key]?key:'pump-'+key;
+  return `<div class="entry-box" title="Введите значение и нажмите Enter">
+    <input id="${id}" data-set="${key}" inputmode="decimal" enterkeyhint="done" autocomplete="off"
+      value="${num(examples[s.id][key])}" aria-label="${label}, ${unit}">
+    ${icon('draft')}</div>`;
 }
 function actions(s,i){
   const busy=i===s.lead && s.run>0;
   const trip=i===s.lead && s.fault;
   return `<div class="pump-line">
-    <div class="hz-input">Задание, Гц${frequencyEditor(s,i)}</div>
+    <div class="hz-input">Задание, Гц${editor(s,i)}</div>
     ${button('run:'+i,icon('play')+'Пуск','btn-run',`aria-label="Пуск насоса ${i}" ${busy||trip?'disabled':''}`)}
     ${button('halt:'+i,icon('stop')+'Стоп','btn-halt',`aria-label="Стоп насоса ${i}"`)}
     </div>`;
@@ -492,9 +409,9 @@ function ribbon(s){
   if(s.fault)return note('Пример после подключения сигналов аварий. ПЧ 1 · код 9. Токи не подключены.','bad');
   if(s.test)return note('Токи и аварии ПЧ Стенда не подключены. Ввод частоты показан для согласования.');
   if(s.manual)return `<span class="note">${icon('pump')}Ручной режим выбран в шкафу</span><i class="sep"></i>
-    <span class="muted">Нажмите на задание насоса, чтобы ввести частоту.</span>`;
+    <span class="muted">${canEdit(s)?'Нажмите на задание насоса, чтобы ввести частоту.':'Только просмотр'}</span>`;
   return `<span>Ротация &nbsp; <b>2,7 из 24 ч</b></span><i class="sep"></i><span>Фаза &nbsp; <b>1</b></span><i class="sep"></i>
-    <span>Ведущий &nbsp; <b>№ 2</b></span><i class="sep"></i><span>Задание ведомых &nbsp; <b>30,0 Гц</b></span>
+    <span>Ведущий &nbsp; <b>№ 2</b></span>
     <span class="push muted">Разница наработки &nbsp; <b class="teal">243 ч 6 мин</b></span>`;
 }
 // Drafts and illustrative prompts exist only on this page. No controller state is changed.
@@ -506,37 +423,31 @@ function dialogLine(text,commit,style='primary'){
 }
 function clearDraft(keep){
   pending=null;
-  updatePressureEditor(false);
   main.querySelectorAll('[data-set]').forEach(input=>{
-    if(input!==keep)input.value=num(examples[view][Number(input.dataset.set)]);
+    if(input!==keep)input.value=num(examples[view][input.dataset.set]);
     input.removeAttribute('aria-invalid');
   });
   main.querySelectorAll('.requested').forEach(el=>el.classList.remove('requested'));
   main.querySelector('.ribbon').innerHTML=ribbon(station(view));
 }
 function inputPreview(input){
-  const i=Number(input.dataset.set),s=station(view);
-  if(!canEdit(s) || (i>0)!==s.manual)return;
+  const i=input.dataset.set,s=station(view);
+  const manual=/^[1-4]$/.test(i);
+  if(!canEdit(s) || manual!==s.manual)return;
   if(pending && pending.input!==input)clearDraft(input);
+  const {label,unit,min,max}=fieldInfo(i);
   const text=input.value.trim().replace(',','.');
   const value=Number(text);
-  // A trailing zero in 3,20 does not change the step. Never round a value like 3,25.
-  const valid=/^\d{1,2}(\.\d0?)?$/.test(text) && value>=(i?10:0.1) && value<=(i?50:11.9);
-  const incomplete=i===0 && (text==='' || (/^\d{1,2}\.$/.test(text) && value<12));
+  // A zero setpoint is valid in the sketch, an empty field is not.
+  const valid=/^\d{1,2}(\.\d0?)?$/.test(text) && value>=min && value<=max;
+  const incomplete=text==='' || (/^\d{1,2}\.$/.test(text) && value<=max)
+    || (/^\d$/.test(text) && value<min && value*10<=max && value*10+9>=min);
   input.setAttribute('aria-invalid',String(!valid && !incomplete));
   pending={kind:'edit',i,value,input,valid};
-  if(i===0){
-    const saved=examples[view][0];
-    const error=!valid && !incomplete;
-    const hint=error?'0,1–11,9 бар · шаг 0,1':`Сейчас ${num(saved)} бар`;
-    updatePressureEditor(true,hint,error?'bad':'muted');
-    main.querySelector('.sp-box .apply').disabled=!valid;
-    return;
-  }
-  const who='Насос '+i+' · задание';
-  const details=valid?`<b>${num(examples[view][i])} → ${num(value)} Гц</b>`:
-    '<span class="bad">Введите 10–50 Гц с точностью до 0,1 Гц</span>';
-  dialogLine(`<span>${titles[view]} · ${who}</span> ${details}`,'Задать');
+  const range=`${min}–${String(max).replace('.',',')} ${unit} · шаг 0,1`;
+  const details=valid?`<b>${num(examples[view][i])} → ${num(value)} ${unit}</b>`:
+    `<span class="${incomplete?'muted':'bad'}">Введите ${range}</span>`;
+  dialogLine(`<span>${titles[view]} · ${label}</span> ${details}`,'Задать');
   main.querySelector('[data-do="decide:ok"]').disabled=!valid;
 }
 function localAction(key,val){
@@ -546,19 +457,15 @@ function localAction(key,val){
     if(val==='cancel'){clearDraft();return;}
     if(!request || request.valid===false)return;
     const {kind,i,value}=request;
-    if(kind==='edit' && i===0){
-      const old=examples[view][0];
-      examples[view][0]=value;
-      clearDraft();
-      const note=old===value?'Без изменений':`В макете ${num(old)} → ${num(value)} бар`;
-      updatePressureEditor(false,note,'ok');
+    let summary;
+    if(kind==='edit'){
+      const {label,unit}=fieldInfo(i);
+      summary=`${label} · ${num(examples[view][i])} → ${num(value)} ${unit}`;
+      examples[view][i]=value;
       request.input.blur();
-      return;
+    }else{
+      summary=(kind==='run'?'Пуск':'Стоп')+' насоса '+i;
     }
-    const summary=kind==='edit'
-      ?'Задание насоса '+i+' · '+num(value)+' Гц'
-      :(kind==='run'?'Пуск':'Стоп')+' насоса '+i;
-    if(kind==='edit')examples[view][i]=value;
     clearDraft();
     main.querySelector('.ribbon').innerHTML=`<span class="note">${icon('draft')}<b>${titles[view]} · ${summary}</b></span>
       <span class="muted">Только пример. На оборудование ничего не отправлено.</span>`;
@@ -578,10 +485,6 @@ function localAction(key,val){
   dialogLine(`${icon('pump')}<b>${titles[view]} · ${what} насоса ${i}${hz}</b>`,
     (start?'Пустить №':'Остановить №')+i,start?'primary':'stop');
 }
-// Let the physical keyboard keep working after a click on an on-screen digit.
-main.addEventListener('mousedown',e=>{
-  if(e.target.closest('[data-do^="digit:"]'))e.preventDefault();
-});
 main.addEventListener('click',e=>{
   if(e.target.closest('button'))return;
   const input=e.target.closest('.entry-box')?.querySelector('input');
@@ -618,17 +521,23 @@ function stationPage(s){
   function metric(k,value,unit='',cls=''){
     return `<div><small>${k}</small><strong class="${cls}">${value??'—'}</strong><span class="suffix">${unit}</span></div>`;
   }
+  function autoSetting(key){
+    const {label,unit}=autoFields[key];
+    if(!canEdit(s) || s.manual)return metric(label,num(s[key]),unit,'teal');
+    return `<div><small><label for="${key}">${label}</label></small>
+      <div class="auto-setting">${editor(s,key)}<span class="suffix">${unit}</span></div></div>`;
+  }
   return `<section class="${s.manual && canEdit(s)?'rack-manual':'rack'}">
     <header><div class="title"><h1>${s.name}</h1><span class="sep"></span><b class="${s.manual?'warm':s.lost||s.partial?'muted':'teal'}">${s.mode}</b></div>
     <div class="row">${button('view:diag',status(s),'action')}<span class="muted">${s.lost?'Последняя проба 14:59:09':s.age+' с назад'}</span>
     <span class="sep"></span>${button('alarms:'+s.id,alarm(s),'action')}</div></header>
     <section class="readout panel">
       ${metric('Давление',num(s.pressure,2),'бар','pv')}
-      ${canEdit(s) && !s.manual?pressureEditor(s):metric('Уставка АВТО',num(s.target),'бар','teal')}
+      ${autoSetting('target')}
+      ${autoSetting('followers')}
       ${metric('Команды RUN',s.run,'из 4')}
       ${metric('Счётчик ПЛК',s.lost?null:s.counter)}
     </section>
-    ${canEdit(s) && !s.manual?pressurePad():''}
     <section class="pumps">${[1,2,3,4].map(i=>pumpPanel(s,i)).join('')}</section>
     <section class="ribbon panel" aria-live="polite">${ribbon(s)}</section>
     <section class="lower">
@@ -641,8 +550,8 @@ function stationPage(s){
 function plot(id,indexes,heading,graph){
   const duration=hours*3600, freq=indexes[0]>1;
   const floor=id==='kut'?2:mode==='fault'?1.5:3.5;
-  const low=freq?0:Math.min(floor,Math.floor(examples[id][0]));
-  const high=freq?50:Math.max(id==='kut'?3.25:4.5,examples[id][0]);
+  const low=freq?0:Math.min(floor,Math.floor(examples[id].target));
+  const high=freq?50:Math.max(id==='kut'?3.25:4.5,examples[id].target);
   const ticks=freq?5:low===2?5:4;
   const W=1020,H=182,L=48,R=995,T=10,B=151;
   const x=t=>L+(R-L)*(1-t/duration);
@@ -806,7 +715,6 @@ frame.addEventListener('click',e=>{
   const b=e.target.closest('button[data-do]');
   if(!b)return;
   const [key,val,point]=b.dataset.do.split(':');
-  if(key==='digit'||key==='pad'){keypad(key,val);return;}
   if(['decide','run','halt'].includes(key)){localAction(key,val);return;}
   pending=null;
   if(key==='role')role=val;
