@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#091522">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; connect-src 'none'">
+<title>Сколько места займёт архив станций</title>
+<style>
+:root {color-scheme:dark;--text:#edf7ff;--dim:#b1c7d6;--line:#2c455c;--blue:#79d3ff;--mint:#61e2c3;font:16px/1.45 system-ui,Arial,sans-serif;background:#091522;color:var(--text);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body{max-width:680px;margin:auto;padding:20px 16px 36px}header,.row,label{display:flex;align-items:center;justify-content:space-between;gap:10px}header{color:var(--mint);font-weight:650;font-size:.88rem}header small{font-size:.77rem;font-weight:400;color:var(--dim)}
+h1{font-size:clamp(1.62rem,6.2vw,2rem);line-height:1.13;margin:22px 0 10px;letter-spacing:-.035em}p{font-size:.92rem;color:var(--dim);margin:6px 0}section{border-radius:16px;background:#112437;padding:17px;margin:16px 0}strong,span{font-weight:600}b{display:block;font-size:clamp(1.2rem,4.1vw,1.5rem)}output{font-weight:720;color:var(--mint);font-size:1.33rem}input{accent-color:var(--mint);margin:0 0 10px;width:100%;height:36px;cursor:pointer}select,button{border-radius:10px;font:inherit;color:inherit;background:#0b1b2c;border:1px solid #41627e;min-height:44px;padding:7px 10px}select{max-width:55%}button{cursor:pointer;min-width:44px}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.step{display:flex;gap:8px;align-items:center}.step output{min-width:34px;text-align:center}
+small{color:var(--dim);display:block;font-size:.85rem}h2{font-size:1.08rem;margin:0 0 11px}hr{height:1px;border:none;background:var(--line);margin:16px 0}.metric{font-size:clamp(1.8rem,8vw,2.2rem);line-height:1.3;letter-spacing:-.03em;color:var(--mint)}.track{height:13px;border-radius:4px;background:#243f55;overflow:hidden;margin:10px 0}.track i{display:block;height:100%;background:var(--blue);border-radius:4px;min-width:2px}
+#limit{color:#ffcb84;font-size:.87rem;margin-top:10px}
+#reset{display:block;background:none;color:var(--mint);width:100%;border-color:#2d6a65;font-size:.95rem;margin-top:14px}
+details{font-size:.91rem}summary{color:var(--mint);cursor:pointer;padding:9px 0}details p{margin:6px 0 14px}.amounts{display:grid;grid-template-columns:1fr 1fr;gap:12px}.amounts div:last-child{border-left:1px solid var(--line);padding-left:15px}
+@media(max-width:380px){body{padding:14px 12px 32px}section{padding:13px}label{font-size:.9rem}select{font-size:.94rem;padding:6px}.step{gap:4px}.amounts{gap:6px}small{font-size:.8rem}}
+</style>
+</head>
+<body>
+<header>Станции <small>Автономный расчёт</small></header>
+<h1>Сколько места займёт архив</h1>
+<p>Поменяйте число станций, интервал между пробами и срок хранения. Расчёт обновится сразу.</p>
+<section>
+<div class="row">
+<label for="stations">Станций</label>
+<div class="step"><button id="dec" aria-label="На одну станцию меньше">−</button><output for="stations" id="number"></output><button id="inc" aria-label="На одну станцию больше">+</button></div></div>
+<input type="range" id="stations" value="10" min="1" max="100" step="1">
+<label for="step">Одна проба каждые <output for="step" id="interval"></output></label>
+<input type="range" id="step" value="7" min="1" max="60" step="1">
+<label for="days">Хранить на сервере
+<select id="days"><option value="2">2 дня</option><option value="30">30 дней</option><option value="90">90 дней</option><option value="180">180 дней</option><option value="365" selected>1 год</option><option value="730">2 года</option><option value="1095">3 года</option></select></label>
+</section>
+<section aria-live="polite">
+<small>Оценка по тестовому архиву всех станций</small>
+<b class="metric" id="estimate"></b>
+<p id="count"></p>
+<hr>
+<div class="row"><span>С запасом для базы</span><b id="planned"></b></div>
+<div class="track"><i id="bar"></i></div>
+<small id="ratio"></small>
+<p id="limit" hidden>Для такого объёма лучше увеличить диск или пересмотреть срок хранения.</p>
+<hr>
+<div class="amounts"><div><small>За двое суток</small><b id="two"></b></div><div><small>За 30 дней</small><b id="month"></b></div></div>
+</section>
+<h2>На телефоне</h2>
+<p>Можно оставить графики на 48 часов при любом большем сроке хранения. Ответ сервера для графика одной станции в тесте занял около 71 КБ. Отдельные пробы подгружаются по нажатию.</p>
+<button id="reset">Вернуть 10 станций, 7 с и 1 год</button>
+<details><summary>Как получены числа</summary>
+<p>В тесте за неделю на 10 станциях собраны 864 000 проб и 7 200 событий. На диске они заняли 45 649 920 байт. В каждой пробе есть время, счётчик ПЛК, давление, уставка и частоты четырёх приводов с учётом пропусков.</p>
+<p>Для первой оценки взят измеренный средний размер в 52,84 байта на пробу. Чтобы заложить запас, рассчитан и вариант по 160 байт. Другой набор сигналов или событий изменит результат. Копии базы, система и служебные журналы требуют дополнительного места. 1 ГБ равен миллиарду байт. Диск на 50 ГиБ вмещает примерно 53,69 ГБ.</p>
+<p>Показан расчёт объёма. Допустимое число одновременно работающих станций и пользователей нужно подтвердить отдельно. Перемещение ползунков не меняет настройки оборудования. Данные с этой страницы никуда не отправляются.</p></details>
+<script>
+const el=id=>document.getElementById(id);
+const fmt=(n,p=2)=>n.toLocaleString('ru-RU',{maximumFractionDigits:p,minimumFractionDigits:p});
+const bytes=v=>v>=1e9?fmt(v/1e9)+' ГБ':fmt(v/1e6,v<1e8?2:1)+' МБ';
+function calculate(){
+ const n=Number(el('stations').value),s=Number(el('step').value),d=Number(el('days').value);
+ const samples=86400*n/s, daily=samples*45649920/864000, plan=samples*d*160, pct=100*plan/(50*1024**3);
+ el('number').textContent=n;
+ el('interval').textContent=s+' с';
+ el('estimate').textContent=bytes(daily*d);
+ el('count').textContent='Примерно '+fmt(samples*d,0)+' проб за '+fmt(d,0)+' сут.';
+ el('two').textContent=bytes(daily*2);
+ el('month').textContent=bytes(daily*30);
+ el('planned').textContent=bytes(plan);
+ el('ratio').textContent=fmt(pct,pct<1?2:1)+' % диска на 50 ГиБ до учёта системы и копий';
+ el('bar').style.width=Math.min(100,pct)+'%';
+ el('bar').style.background=pct>75?'#ffcb84':'var(--blue)';
+ el('limit').hidden=pct<=75;
+}
+for(const id of ['stations','step','days'])el(id).oninput=calculate;
+el('inc').onclick=()=>{el('stations').stepUp();calculate()};
+el('dec').onclick=()=>{el('stations').stepDown();calculate()};
+el('reset').onclick=()=>{el('stations').value=10;el('step').value=7;el('days').value=365;calculate()};
+calculate();
+</script>
+</body>
+</html>
