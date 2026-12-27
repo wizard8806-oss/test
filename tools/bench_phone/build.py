@@ -32,16 +32,28 @@ el('source').textContent={js(record["note"])};
 """
 
 
-def build(record=None):
+def build(record=None, *, personal=None):
+    if personal is not None and (record is not None or not isinstance(personal, bytes)
+                                 or len(personal) != 32 or not any(personal)):
+        raise ValueError("Expected a personal 32-byte binding for a live viewer")
     page = (ROOT / "view.html").read_text(encoding="utf-8")
     script = (ROOT / "display.js").read_text(encoding="utf-8")
     if record is not None:
         script += archive(record)
         controls, connect = "", "'none'"
     else:
-        controls = (ROOT / "connect.html").read_text(encoding="utf-8")
+        controls = (ROOT / ("connect8.html" if personal is not None else "connect.html")).read_text(encoding="utf-8")
         connect = "https://ntfy.sh"
-        script += subprocess.check_output(["node", "bundle.cjs"], cwd=ROOT).decode()
+        args = ["node", "bundle.cjs"]
+        if personal is not None:
+            args.append("--personal")
+        client = subprocess.check_output(args, cwd=ROOT).decode()
+        # Embed the binding in memory, never on the command line or in the bundler.
+        if personal is not None:
+            if client.count("__PERSONAL_ROOT__") != 1:
+                raise ValueError("Missing personal viewer template")
+            client = client.replace("__PERSONAL_ROOT__", personal.hex())
+        script += client
     digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     return (page.replace("__CONNECT__", connect).replace("__CONTROLS__", controls)
             .replace("__HASH__", digest).replace("__SCRIPT__", script))

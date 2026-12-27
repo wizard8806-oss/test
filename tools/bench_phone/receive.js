@@ -93,12 +93,25 @@ function leave(){
 }
 el('visible').onchange=()=>{el('key').type=el('visible').checked?'text':'password'};
 el('connect').onclick=()=>{
-  const code=el('key').value.replace(/[\s-]/g,'');
-  if(!/^[a-fA-F0-9]{32}$/.test(code)){
-    status('Проверьте код','Нужны 32 символа. Допустимы цифры и латинские буквы A–F.');
-    return;
+  let raw;
+  if (__PERSONAL__) {
+    const digits=el('key').value.replace(/\s/g,'');
+    if(!/^[0-9]{8}$/.test(digits)){
+      status('Проверьте код','Нужны ровно 8 цифр из окна на ПК.');
+      return;
+    }
+    const root=hexToBytes('__PERSONAL_ROOT__');
+    const encode=new TextEncoder();
+    raw=hkdf(sha256,root,encode.encode(digits),encode.encode('stand-phone/pin/v2'),32);
+    root.fill(0);
+  } else {
+    const code=el('key').value.replace(/[\s-]/g,'');
+    if(!/^[a-fA-F0-9]{32}$/.test(code)){
+      status('Проверьте код','Нужны 32 символа. Допустимы цифры и латинские буквы A–F.');
+      return;
+    }
+    raw=hexToBytes(code);
   }
-  const raw=hexToBytes(code);
   const material=hkdf(sha256,raw,new Uint8Array(),aad,48);
   raw.fill(0);
   link={topic:bytesToHex(material.subarray(0,16)),key:material.subarray(16)};
@@ -106,6 +119,14 @@ el('connect').onclick=()=>{
   el('key').value='';el('pair').hidden=true;el('leave').hidden=false;
   subscribe();
 };
+if (__PERSONAL__) {
+  el('key').onkeydown=e=>{
+    if(e.key==='Enter'){
+      e.preventDefault();
+      el('connect').click();
+    }
+  };
+}
 el('leave').onclick=leave;
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
@@ -120,5 +141,7 @@ setInterval(()=>{
   if(performance.now()>=deadline){leave();status('Сеанс завершён','Срок просмотра истёк.');}
   else paint();
 },500);
-el('source').textContent='Показания стенда из журнала MasterOPC. Код хранится в памяти страницы. Передача через ntfy.sh зашифрована.';
+el('source').textContent=__PERSONAL__
+  ? 'Личный файл. Не пересылайте его и код другим людям. Показания Стенда передаются через ntfy.sh в зашифрованном виде.'
+  : 'Показания стенда из журнала MasterOPC. Код хранится в памяти страницы. Передача через ntfy.sh зашифрована.';
 leave();
