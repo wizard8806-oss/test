@@ -164,6 +164,43 @@ begin
   if (P30Hours1.Text<>'2000.0') or (P30Alarm.FontColor<>PairGreen) or (P31Alarm.FontColor=PairGreen) then Halt(7);
   I:=Changes; Tick;
   if Changes<>I then Halt(8);
+  { CL50 generation and mute are not station alarm bits. }
+  Put('AlarmHi',16128); Tick;
+  if (Changes<>I) or (P30Alarm.FontColor<>PairGreen) then Halt(81);
+  Put('AlarmHi',65280); Tick;
+  if (Changes<>I) or (P30Alarm.FontColor<>PairGreen) then Halt(82);
+  Put('AlarmLo',4096); Tick;
+  if (Changes<>I+1) or (P30Alarm.FontColor<>PairRed) or (P31Alarm.FontColor=PairRed)
+    or (P30State4.FontColor<>PairRed) or (P30State2.FontColor=PairRed)
+    or (P30Hint4.Text<>'Исключён из каскада') or (Pos('ПЧ4',P3AStatus0.Text)=0)
+    or (Pos('опроса',P3ARow00.Text)=0) then Halt(83);
+  Put('AlarmHi',-1); Tick;
+  if (Changes<>I+1) or (P30Alarm.FontColor<>PairRed) then Halt(91);
+  Put('AlarmHi',256); Tick;
+  if Changes<>I+1 then Halt(84);
+  Put('AlarmLo',-1); Tick;
+  if (Changes<>I+1) or (P30Alarm.FontColor=PairGreen) or (P30State4.FontColor=PairRed) then Halt(85);
+  Put('AlarmLo',4096); Tick;
+  if (Changes<>I+1) or (P30State4.FontColor<>PairRed) then Halt(86);
+  Put('AlarmLo',256); Tick;
+  if (Changes<>I+2) or (Pos('готовности',P3AStatus0.Text)=0)
+    or (Pos('опроса',P3AStatus0.Text)<>0) then Halt(87);
+  Put('AlarmLo',0); Put('AlarmHi',257); Tick;
+  if (Changes<>I+3) or (P30Alarm.FontColor<>PairRed) or (P30State4.FontColor=PairRed)
+    or (Pos('0 / 1',P3AStatus0.Text)=0) then Halt(88);
+  Put('AlarmHi',128); Tick;
+  if (Changes<>I+4) or (P30Alarm.FontColor<>PairRed) then Halt(89);
+  Put('AlarmLo',-1); Tick;
+  if (Changes<>I+4) or (P30Alarm.FontColor<>PairRed) then Halt(92);
+  Put('AlarmLo',0); Put('AlarmHi',0); Tick;
+  if (Changes<>I+5) or (P30Alarm.FontColor<>PairGreen) then Halt(90);
+  if Pos('Давление недостоверно',PairMaskText(8,0))<>1 then Halt(93);
+  for I:=2 to 4 do begin
+    if Pos('ПЧ'+IntToStr(I)+' · Нет готовности',PairMaskText(1 shl (I+4),0))<>1 then Halt(94);
+    if Pos('ПЧ'+IntToStr(I)+' · Нет связи',PairMaskText(1 shl (I+8),0))<>1 then Halt(95);
+  end;
+  if (Pos('и др.',PairMaskText(4352,0))=0) or (Pos('4352 / 0',PairMaskText(4352,0))=0) then Halt(96);
+  if (PairDriveAlarm(-1,4)<>'') or (PairDriveAlarm(4096,2)<>'') then Halt(97);
   Put('Pump1AutoMember',-1); Tick;
   if (P30Hint1.Text<>'Участие в каскаде неизвестно') or (P30Hz1.Text<>'0.0') then Halt(9);
   Put('Pump1AutoMember',1); Put('Vfd2FreqState',2); Put('Vfd2FreqRaw',348);

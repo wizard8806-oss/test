@@ -1,8 +1,8 @@
 {
   "assets/scada/oshsky-pair-v3/PairControl.pas": "80987ac2b00a605160b7049e18cb41a9e6f121a3f231de127a155170a606ce15",
-  "assets/scada/oshsky-pair-v3/PairPump.pas": "5994c1ec314c508967b44c2b06d2502ad07745eb7cd604805026490a5cbd908e",
+  "assets/scada/oshsky-pair-v3/PairPump.pas": "2f9fb6bf39c25685ba3e0d5a857d347bcee28924c2ead4dd56998a206766ac9c",
   "assets/scada/oshsky-pair-v3/PairState.pas": "8cc6975750499fcd57f14a01b34f6e669efcbbc0fc98e45a5452ab9173a0b372",
-  "assets/scada/oshsky-pair-v3/PairStation.pas": "b4c8d872184e1cc703fd7c7166882c00c23879eac4b8983a056300a680b24490",
+  "assets/scada/oshsky-pair-v3/PairStation.pas": "2b6ba2dbc5d04861db665c65e60d9685c2b3d353110b61bc7e495688b04a9dba",
   "docs/reports/assets/oshsky-antenna-50684ff/replay/bindings.csv": "4d9101e711598f2a31dbbd1e9016c3257742ac720324b524ec1cdc78bff4c2a5",
   "source/scada-native-08/Pages.spg": "7ac3a4647f7a49b0d5c50d88dd024ab38e92ee427e59101dd929c3ebcc1e631b",
   "source/scada-seed-2.6.15/Pages.spg": "c6bb11f3467a640ed04795f2ad5b9c9a77d9f7f559ac5a218dd0e53e99b7dbdb",

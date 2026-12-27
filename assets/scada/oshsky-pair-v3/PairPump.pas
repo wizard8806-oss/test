@@ -1,5 +1,29 @@
+{ Same seven bit conditions as the saved station message catalogue.
+  A communication alarm is not a drive fault code or a cascade exclusion. }
+function PairDriveAlarm(Lo: Int64; N: Integer): string;
+begin
+  Result:='';
+  if (Lo<0) or (N<2) or (N>4) then Exit;
+  if (Lo and (1 shl (8+N)))<>0 then Result:='Нет связи или ожидание опроса'
+  else if (Lo and (1 shl (4+N)))<>0 then Result:='Нет готовности';
+end;
+
+function PairMaskText(Lo, Hi: Int64): string;
+var N: Integer; Reason: string;
+begin
+  Result:='';
+  for N:=2 to 4 do begin
+    Reason:=PairDriveAlarm(Lo,N);
+    if (Result='') and (Reason<>'') then Result:='ПЧ'+IntToStr(N)+' · '+Reason;
+  end;
+  if ((Lo and 8)<>0) and (Result='') then Result:='Давление недостоверно';
+  if Result='' then Result:='Аварии ПЛК'
+  else if ((Lo and (Lo-1))<>0) or (Hi<>0) then Result:=Result+' и др.';
+  Result:=Result+' · маски '+IntToStr(Lo)+' / '+IntToStr(Hi);
+end;
+
 procedure PairPump(Site, N: Integer; Live, CurrentGood, FaultGood: Boolean;
-  Mode, Leader, Mask: Int64; var Summary: string; var Missing, Faulted: Boolean);
+  Mode, Leader, Mask, AlarmLow: Int64; var Summary: string; var Missing, Faulted: Boolean);
 var Num, Prefix, RoleText, MemberText, StateText, Hz, Amps, Hours, Fault, Setting, Description: string;
     Member, Q, F, A, Minutes, Code, Native, Target: Int64;
     Ink, MemberInk, CodeInk, Run, Index: Integer;
@@ -58,6 +82,8 @@ __PUMP_OBJECTS__
   if Live then begin
     StateText:='Нет данных ПЧ'; Ink:=PairAmber;
     if HasFault then begin StateText:='Авария ПЧ · код '+Fault; Ink:=PairRed; end
+    else if PairDriveAlarm(AlarmLow,N)<>'' then
+    begin StateText:=PairDriveAlarm(AlarmLow,N); Ink:=PairRed; end
     else if SpeedGood then
     begin
       if Run<0 then StateText:='Команда RUN неизвестна'

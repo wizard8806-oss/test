@@ -23,6 +23,7 @@ __STATION_OBJECTS__
   PV:='—'; SP:='—'; Follow:='—'; Run:='—'; Counter:='—'; Mode:=-1; Mask:=-1; Leader:=-1;
   LinkInk:=PairAmber; Link:='Нет свежих данных ПЛК'; ModeInk:=PairGrey;
   Caption:='Режим неизвестен'; Rotation:='—'; GoodMask:=False; GoodAlarms:=False;
+  Lo:=-1; Hi:=-1;
   if Live then
   begin
     Link:='ПЛК на связи'; LinkInk:=PairGreen; Counter:=IntToStr(PairLast[Site]);
@@ -51,7 +52,9 @@ __STATION_OBJECTS__
     if PairWord(Site,'RotationIntervalMinutes',Interval) and (Interval>0)
       and PairWord(Site,'RotationElapsedMinutes',Elapsed) and PairWord(Site,'RotationPhase',Phase) then
       Rotation:='Ротация   '+FormatFloat('0.0',Elapsed/60.0)+' из '+FormatFloat('0.0',Interval/60.0)+' ч   ·   фаза '+IntToStr(Phase);
-    GoodAlarms:=PairWord(Site,'AlarmLo',Lo) and PairWord(Site,'AlarmHi',Hi);
+    GoodAlarms:=PairWord(Site,'AlarmLo',Lo);
+    { R2551 bits 8..15 belong to CL50 generation and mute. }
+    if PairWord(Site,'AlarmHi',Hi) then Hi:=Hi and 255 else GoodAlarms:=False;
   end
   else begin
     if PairSteps[Site]>0 then Link:='Ожидание движения счётчика';
@@ -70,15 +73,13 @@ __STATION_OBJECTS__
   PairLabel(AutoMode,Caption,ModeInk); PairLabel(AutoState,Link,LinkInk);
   AutoStart.Visible:=Auto; AutoStop.Visible:=Auto;
   Summary:='Давление   '+PV+' бар      Уставка   '+SP+' бар     ·     Гц';
-  Missing:=not GoodAlarms; Faulted:=False;
-  for N:=1 to 4 do PairPump(Site,N,Live,CurrentGood,FaultGood,Mode,Leader,Mask,Summary,Missing,Faulted);
+  { One confirmed alarm is sufficient to warn, but clearing requires both words. }
+  Missing:=not GoodAlarms; Faulted:=(Lo>0) or (Hi>0);
+  for N:=1 to 4 do PairPump(Site,N,Live,CurrentGood,FaultGood,Mode,Leader,Mask,Lo,Summary,Missing,Faulted);
   ChartValues.Text:=Summary;
   V:=-1;
-  if GoodAlarms then begin
-    V:=Lo+Hi*65536;
-    if V<>0 then Faulted:=True;
-  end;
-  if V>0 then Recent:='Аварии ПЛК · маски '+IntToStr(Lo)+' / '+IntToStr(Hi)
+  if GoodAlarms then V:=Lo+Hi*65536;
+  if V>0 then Recent:=PairMaskText(Lo,Hi)
   else Recent:='Аварии ПЛК · маски сброшены';
   if V>0 then AlarmInk:=PairRed else AlarmInk:=PairGrey;
   PairChange(Site,14,V,Recent,AlarmInk,V>0);
@@ -88,7 +89,9 @@ __STATION_OBJECTS__
     else if Missing or (PairMode(Mode)<0) then AlarmText:='Аварии · неполные данные'
     else begin AlarmText:='Аварий нет'; AlarmInk:=PairGreen; end;
   end;
-  PairLabel(AlarmLabel,AlarmText,AlarmInk); PairLabel(AlarmStatus,AlarmText,AlarmInk);
+  PairLabel(AlarmLabel,AlarmText,AlarmInk);
+  if V>0 then PairLabel(AlarmStatus,Recent,AlarmInk)
+  else PairLabel(AlarmStatus,AlarmText,AlarmInk);
   PairLabel(OverviewAlarm,AlarmText,AlarmInk);
   K:=3*Site;
   PairLabel(First,PairRow[K],PairInk[K]); PairLabel(FirstA,PairRow[K],PairInk[K]);
