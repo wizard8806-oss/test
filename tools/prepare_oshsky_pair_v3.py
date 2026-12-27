@@ -112,6 +112,23 @@ def append_groups(raw):
     return result, ids
 
 
+def free_block(cursor, existing, count):
+    """Find a contiguous run including one extra free ID for the saved cursor.
+
+    Native project IDs can be sparse. A high existing ID is not necessarily
+    in the next allocation range. Never backfill below the saved cursor.
+    """
+    used = sorted(existing)
+    require(0 <= cursor and count > 0 and len(used) == len(set(used)), "Некорректный список номеров")
+    for occupied in used:
+        if occupied > cursor + count:
+            break
+        if occupied >= cursor:
+            cursor = occupied + 1
+    require(cursor + count < 2**63, "Нет свободного диапазона номеров")
+    return cursor
+
+
 def bindings(raw, trends, profile, screens):
     """Add only existing ReadOnly bench items. All inputs use private non-OPC strings."""
     require(validate(profile) == 117, "Ожидается штатный профиль 117")
@@ -157,8 +174,8 @@ def bindings(raw, trends, profile, screens):
         count == sum(r["start"] >= count_at + 4 for r in records) and raw[end:] == bytes(4),
         "Нестандартная последняя группа переменных",
     )
-    next_id = struct.unpack_from("<q", raw)[0]
-    require(next_id > max(r["id"] for r in records), "Занят следующий ID переменной")
+    size = len(EXTRA) + sum(t.field for tiles in screens.values() for t in tiles)
+    next_id = free_block(struct.unpack_from("<q", raw)[0], (r["id"] for r in records), size)
     uid = max(words(raw, v["body"]) for v in records)
     additions = []
 
@@ -191,6 +208,17 @@ def bindings(raw, trends, profile, screens):
         + raw[end:]
     )
     after = Layout(result).run().records
+    used = {r["id"] for r in after}
+    require(
+        len(additions) == size
+        and len(used) == len(after)
+        and struct.unpack_from("<q", result)[0] not in used,
+        "Конфликт номеров переменных",
+    )
+    require(
+        result[count_at + 4 : end] == raw[count_at + 4 : end] and result[8:count_at] == raw[8:count_at],
+        "Изменились байты исходных переменных",
+    )
     require(
         after[: len(records)] == records and len(after) == len(records) + len(additions), "Изменилась база"
     )

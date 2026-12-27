@@ -228,3 +228,23 @@ class Native(unittest.TestCase):
             )
             for key, body in package.sources().items():
                 self.assertEqual(z.read("Kut-Stand-V3-Office/" + key), body)
+
+    def test_sparse_ids_and_cursor_inside_occupied_range(self):
+        self.assertEqual(v.free_block(181, [0, 5, 1000000], 47), 181)
+        self.assertEqual(v.free_block(181, [180, 181, 200, 249, 360], 47), 201)
+        self.assertEqual(v.free_block(181, [228, 250, 297, 999999], 47), 298)
+        for cursor, used in ((-1, [1]), (2, [2, 2]), (2**63 - 40, [40])):
+            with self.assertRaises(ValueError):
+                v.free_block(cursor, used, 47)
+        files, mbp = example()
+        files[v.SVR] = pair.I64(88) + files[v.SVR][8:]
+        original = v.Layout(files[v.SVR]).run().records
+        scripts = pair.parse_scripts(files[v.SCRIPT])
+        built = v.transform(files, mbp)
+        after = v.Layout(built[v.SVR]).run().records
+        self.assertEqual(after[: len(original)], original)
+        events = pair.parse_scripts(built[v.SCRIPT])
+        self.assertEqual([e[:3] for e in events[: len(scripts)]], [e[:3] for e in scripts])
+        for key, ids in ((v.SVR, [r["id"] for r in after]), (v.SCRIPT, [r[0] for r in events])):
+            self.assertEqual(len(ids), len(set(ids)))
+            self.assertNotIn(int.from_bytes(built[key][:8], "little", signed=True), ids)
