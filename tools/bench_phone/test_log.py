@@ -31,15 +31,58 @@ def series(counts=(65525, 65534, 5), schema=27110, good=1):
 
 @unittest.skipUnless(shutil.which("node"), "Node required")
 class Reader(unittest.TestCase):
-    def parse(self, lines, elapsed=0):
+    def parse(self, lines, elapsed=0, *, diagnostic=False):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / 'Server.log'
             file.write_bytes(lines)
             js = "const s=require('./stand.cjs');console.log(JSON.stringify(s.decode(s.tail(process.argv[1]),+process.argv[2])))"
+            if diagnostic:
+                js = js.replace("s.decode(", "s.inspect(")
             result = subprocess.check_output(['node', '-e', js, file, str(int((NOW.timestamp()+elapsed)*1000))],
                                               cwd=ROOT, env={**os.environ, "NODE_OPTIONS": ""})
             self.assertEqual(file.read_bytes(), lines)
             return json.loads(result)
+
+    def test_diagnostics_are_local_and_do_not_accept_partial_data(self):
+        for lines, reason in (
+            (b"", "empty"),
+            (sample(2840, [1], branch="codex"), "empty"),
+            (sample(2840, [1], -2), "clock"),
+            (sample(2840, [1]).splitlines(keepends=True)[0], "pairs"),
+            (sample(2554, [32]), "missing"),
+            (series(schema=500), "version"),
+            (sample(2840, [1], 15), "stale"),
+            (series(counts=(1, 2, 2)), "warming"),
+            (b"".join(sample(2840, [i], 9-i) for i in range(3)), "map"),
+            (series()+b'[27-12-2026 10:18:44.500] ERR : '+ 'Стенд'.encode()+b': timeout\n', "interrupted")
+        ):
+            with self.subTest(reason=reason):
+                result = self.parse(lines, diagnostic=True)
+                self.assertEqual(result["issue"], reason)
+                self.assertNotIn("frame", result)
+
+    def test_fresh_data_after_log_rotation(self):
+        js = """
+        const fs=require('node:fs');
+        let elapsed=0;
+        global.performance={now:()=>elapsed};
+        Date.now=()=>Number(process.argv[3]);
+        require('node:timers/promises').setTimeout=async ms=>{
+          elapsed+=ms;
+          if(elapsed===20000)fs.copyFileSync(process.argv[2],process.argv[1]);
+        };
+        const source=require('./stand.cjs');
+        source.ready(process.argv[1],()=>{}).then(frame=>console.log(JSON.stringify([elapsed,frame?.counter])));
+        """
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / 'Server.log'
+            next_log = Path(folder) / 'rotated.log'
+            for later, expected in ((series(), [20000,5]), (b"", [60000,None])):
+                log.write_bytes(sample(2840,[10]))
+                next_log.write_bytes(later)
+                actual = subprocess.check_output(["node", "-e", js, log, next_log, str(int(NOW.timestamp()*1000))],
+                                                 cwd=ROOT, env={**os.environ, "NODE_OPTIONS": ""})
+                self.assertEqual(json.loads(actual), expected)
 
     def test_realistic_encodings(self):
         for code, sep in (('cp1251', '::'), ('utf-8', '.'), ('utf-16le', ':')):

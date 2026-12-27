@@ -147,6 +147,18 @@ class Phone(unittest.TestCase):
         self.assertEqual(p.inner_text("#count"), "74")
         self.assertTrue(p.is_visible("#data"))
 
+    def test_pair_must_still_be_fresh_at_delivery(self):
+        # The oldest required map value is 9 seconds old in this fixture.
+        p = self.p
+        self.emit(1, 50)
+        p.clock.run_for(6000)
+        self.emit(2, 56, step=6000)
+        self.assertTrue(p.is_hidden("#data"))
+        p.clock.run_for(5500)
+        self.emit(3, 62, step=11500)
+        self.assertEqual(p.inner_text("#count"), "62")
+        self.assertTrue(p.is_visible("#data"))
+
 
 if __name__=='__main__':
     unittest.main()

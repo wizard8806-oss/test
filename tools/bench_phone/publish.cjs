@@ -2,7 +2,7 @@
 'use strict';
 const crypto = require('node:crypto');
 const {setTimeout:sleep} = require('node:timers/promises');
-const {decode,tail} = require('./stand.cjs');
+const {decode,tail,ready} = require('./stand.cjs');
 const AAD = Buffer.from('stand-phone/v1');
 const BASE = 'https://ntfy.sh/';
 const WINDOW = 20*60*1000;
@@ -26,7 +26,8 @@ function session(secret) {
 
 // The office clock may use an incorrect time zone. Measure record ages on
 // the source PC, sign the transmission time in UTC based on the HTTPS clock.
-async function send(file,link,transport=fetch,report=console.log) {
+async function send(file,link,transport=fetch,report=console.log,
+                    {started=performance.now(),onFirstAccepted}={}) {
   const initial = performance.now();
   const check=await transport(BASE+'v1/health',{
     cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6500)
@@ -36,7 +37,7 @@ async function send(file,link,transport=fetch,report=console.log) {
   if(!check.ok || !Number.isFinite(base) || performance.now()-initial>5000)throw Error('Service clock unavailable');
   const origin=performance.now();
   let last=null, seq=0, failures=0, next=origin;
-  const until=initial+WINDOW;
+  const until=started+WINDOW;
   while (performance.now()<until-6000 && seq<200) {
     const mark=performance.now();
     if (mark<next) {await sleep(Math.min(next-mark,1000));continue;}
@@ -63,11 +64,37 @@ async function send(file,link,transport=fetch,report=console.log) {
       if(r.status>=400 && r.status<500)throw Error('Rejected');
       if(!r.ok)throw Error('Transient');
       failures=0; last=frame;
-      report('Передано',seq,frame?'Счётчик '+frame.counter:'Нет свежих данных');
     } catch (e) {
       if(e.message==='Rejected' || ++failures>=3)throw Error('Stopped');
       report('Нет подтверждения доставки в сервис');
+      continue;
     }
+    if (onFirstAccepted) {
+      onFirstAccepted();
+      onFirstAccepted=undefined;
+    }
+    report('Передано',seq,frame?'Счётчик '+frame.counter:'Нет свежих данных');
+  }
+}
+
+async function start(file, transport, line, update) {
+  const started=performance.now();
+  line('СТЕНД · ТОЛЬКО ПРОСМОТР · до 20 минут · остановить Ctrl+C');
+  line('Проверяю журнал Стенда до минуты. Код появится после первой передачи.');
+  if (!await ready(file, line)) throw Error('Source unavailable');
+  const secret=crypto.randomBytes(16);
+  try {
+    await send(file,session(secret),transport,update,{
+      started,
+      // A successful POST proves service acceptance only. No phone acknowledgement exists.
+      onFirstAccepted(){
+        line('\nВведите код на телефоне. Не присылайте его в чат.');
+        line(secret.toString('hex').toUpperCase().match(/..../g).join(' '));
+        secret.fill(0);
+      }
+    });
+  } finally {
+    secret.fill(0);
   }
 }
 
@@ -77,18 +104,14 @@ if (require.main===module) {
     console.error('Требуется отдельная консоль, проверка TLS и явный запуск сеанса.');
     process.exitCode=1;
   } else {
-    const secret=crypto.randomBytes(16);
-    const link=session(secret);
-    console.log('СТЕНД · ТОЛЬКО ПРОСМОТР · до 20 минут · остановить Ctrl+C');
-    console.log('Введите код на телефоне. Не присылайте его в чат.');
-    console.log(secret.toString('hex').toUpperCase().match(/..../g).join(' '));
-    secret.fill(0);
     // One status line keeps the pairing code in view without printing it again.
     const update=(...args)=>process.stdout.write('\r'+args.join(' ').padEnd(64));
-    send(process.argv[3],link,fetch,update).catch(()=>{
-      console.error('\nПередача остановлена. Проверьте журнал стенда, доступность сервиса и время.');
+    start(process.argv[3],fetch,console.log,update).catch(error=>{
+      console.error(error.message==='Source unavailable'
+        ? '\nПроверка Стенда не пройдена. Отправка не начиналась.'
+        : '\nПередача остановлена. Проверьте журнал стенда, доступность сервиса и время.');
       process.exitCode=1;
     }).finally(()=>console.log('\nСеанс завершён.'));
   }
 }
-module.exports={session,send};
+module.exports={session,send,start};

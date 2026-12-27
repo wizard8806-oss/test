@@ -5,9 +5,13 @@ const {test}=require('node:test');
 const source=require('./stand.cjs');
 const crypto=require('node:crypto');
 const post={counter:140,time:'01:02:03',age:500,pressure:null,target:[450,1400],hz:[null,null,null,null]};
+let elapsed=0, wait=0, available=true;
+global.performance={now:()=>elapsed};
+require('node:timers/promises').setTimeout=async ms=>{elapsed+=ms};
 source.tail=()=>Buffer.alloc(0);
-source.decode=()=>({...post,extra:'must never leave this process'});
-const {session,send}=require('./publish.cjs');
+source.ready=async()=>{elapsed+=wait;return available?post:null};
+source.decode=()=>({...post,counter:post.counter+Math.floor(elapsed/6000),extra:'must never leave this process'});
+const {session,send,start}=require('./publish.cjs');
 
 test('Fixed destination, no caching, no plaintext, no extra tags, no redirects or rate-limit retries',async()=>{
   let attempts=0,body;
@@ -39,4 +43,48 @@ test('No upload without a service clock',async()=>{
     calls++;return new Response(null);
   }),/clock/);
   assert.equal(calls,1);
+});
+
+test('No connection or code when the local source is unavailable',async()=>{
+  available=false;
+  let calls=0;
+  const lines=[];
+  try {
+    await assert.rejects(start('fixture',async()=>{calls++},line=>lines.push(line),()=>{}),/Source unavailable/);
+    assert.equal(calls,0);
+    assert.equal(lines.some(s=>/^[A-F0-9]{4} /.test(s)),false);
+  } finally {
+    available=true;
+  }
+});
+
+test('A rejected first POST never displays a code',async()=>{
+  const lines=[];
+  const transport=async(_,opts)=>opts.method==='POST'?new Response(null,{status:429}):
+    new Response(null,{headers:{date:new Date().toUTCString()}});
+  await assert.rejects(start('fixture',transport,line=>lines.push(line),()=>{}),/Stopped/);
+  assert.equal(lines.some(s=>/^[A-F0-9]{4} /.test(s)),false);
+});
+
+test('Startup wait counts towards deadline. Exactly one code follows service acceptance',async()=>{
+  elapsed=0;
+  wait=58000;
+  const posts=[],codes=[];
+  const transport=async(_,opts)=>{
+    if(opts.method==='POST')posts.push(elapsed);
+    return new Response(null,{headers:{date:new Date().toUTCString()}});
+  };
+  try {
+    await start('fixture',transport,text=>{
+      if(/^(?:[A-F0-9]{4} ){7}[A-F0-9]{4}$/.test(text))codes.push(posts.length);
+    },()=>{});
+    assert.deepEqual(codes,[1]);
+    assert.equal(posts[0],58000);
+    assert.ok(posts.length>180 && posts.length<=200);
+    assert.ok(elapsed<=1200000 && posts.at(-1)<1194000);
+    assert.ok(posts.slice(1).every((time,i)=>time-posts[i]>=6000));
+  } finally {
+    elapsed=0;
+    wait=0;
+  }
 });
