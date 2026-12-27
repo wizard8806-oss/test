@@ -129,8 +129,8 @@ def free_block(cursor, existing, count):
     return cursor
 
 
-def bindings(raw, trends, profile, screens):
-    """Add bench items and both sets of panel version guards. All inputs use private non-OPC strings."""
+def bindings(raw, trends, profile, screens, *, keep_117=False):
+    """Add bench items and the version tags available in the chosen profile. Inputs stay local."""
     require(validate(profile) == 117, "Ожидается штатный профиль 117")
     nodes = {
         n["NameInTree"]: {v["NameInTree"]: v for v in n["device"]["tag"]}
@@ -174,7 +174,10 @@ def bindings(raw, trends, profile, screens):
         count == sum(r["start"] >= count_at + 4 for r in records) and raw[end:] == bytes(4),
         "Нестандартная последняя группа переменных",
     )
-    guards = {base + key for base in (KUT, PREFIX) for key in VERSION_TAGS}
+    # A 117-tag server cannot subscribe to these names. PairHzAvailable
+    # still requires both good version readings, so Hz remains read-only.
+    versions = () if keep_117 else VERSION_TAGS
+    guards = {base + key for base in (KUT, PREFIX) for key in versions}
     size = len(EXTRA) + len(guards) + sum(t.field for tiles in screens.values() for t in tiles)
     next_id = free_block(struct.unpack_from("<q", raw)[0], (r["id"] for r in records), size)
     uid = max(words(raw, v["body"]) for v in records)
@@ -202,7 +205,7 @@ def bindings(raw, trends, profile, screens):
         pos = ref["address_position"]
         addr = string(ref["address"], True)
         require(raw.startswith(addr, pos), "Проверить образец версии")
-        for key in VERSION_TAGS:
+        for key in versions:
             add("V4" + station + key, string(base + key, True) + raw[pos + len(addr) : ref["end"]])
     drafts = {
         t.name: add(t.name + "Buf", local_input()) for tiles in screens.values() for t in tiles if t.field
@@ -355,12 +358,12 @@ def build_pages(raw, screens, events, drafts):
     return result
 
 
-def transform(files, profile):
+def transform(files, profile, *, keep_117=False):
     require(__debug__, "Нужен Python с включёнными проверками")
     screens = layout()
     result = files.copy()
     result[GROUPS], groups = append_groups(files[GROUPS])
-    result[SVR], drafts = bindings(files[SVR], files[TRENDS], profile, screens)
+    result[SVR], drafts = bindings(files[SVR], files[TRENDS], profile, screens, keep_117=keep_117)
     result[SCRIPT], events = scripts(files[SCRIPT], screens, groups)
     result[PAGES_FILE] = build_pages(files[PAGES_FILE], screens, events, drafts)
     require(
@@ -382,11 +385,15 @@ def checked(path, directory):
     return path.resolve(strict=True)
 
 
-def stage(project, profile, output):
+def stage(project, profile, output, *, keep_117=False):
     project = checked(project, True)
     profile = checked(profile, False)
     parent = checked(output.parent, True)
     dest = parent / output.name
+    require(
+        (dest.name.casefold() == "kut-stand-v4-117") == keep_117,
+        "Имя Kut-Stand-V4-117 используется только вместе с --keep-117",
+    )
     require(
         not parent.is_relative_to(project)
         and not any(x.name.casefold() == "projects" for x in (dest, *dest.parents))
@@ -401,9 +408,10 @@ def stage(project, profile, output):
     require(all(p.stat().st_size < 32 * 1024 * 1024 for p in (*paths, profile)), "Размер исходного файла")
     inputs = {p.relative_to(project).as_posix(): p.read_bytes() for p in paths}
     profile_bytes = profile.read_bytes()
-    result = transform(inputs, profile_bytes)
-    new_profile = pair_profile(profile_bytes)
-    require(validate(new_profile, pair=True) == 119, "Сверить профиль ввода")
+    result = transform(inputs, profile_bytes, keep_117=keep_117)
+    new_profile = None if keep_117 else pair_profile(profile_bytes)
+    if new_profile is not None:
+        require(validate(new_profile, pair=True) == 119, "Сверить профиль ввода")
     profile_dest = parent / (dest.name + "-OPC")
     require(not profile_dest.exists() and not profile_dest.is_symlink(), "Папка MBP уже занята")
     require(
@@ -412,11 +420,12 @@ def stage(project, profile, output):
         "База изменилась во время расчёта",
     )
     dest.mkdir(mode=0o700)
-    profile_dest.mkdir(mode=0o700)
-    saved = profile_dest / PAIR_PROFILE
-    with saved.open("xb") as f:
-        f.write(new_profile)
-    require(saved.read_bytes() == new_profile, "Ошибка сверки отдельного профиля")
+    if new_profile is not None:
+        profile_dest.mkdir(mode=0o700)
+        saved = profile_dest / PAIR_PROFILE
+        with saved.open("xb") as f:
+            f.write(new_profile)
+        require(saved.read_bytes() == new_profile, "Ошибка сверки отдельного профиля")
     for folder in ("Scripts", "Scripts/Compiled", "Reports"):
         (dest / folder).mkdir(mode=0o700)
     # Leave an interrupted copy without its entry point. Never reuse a directory.
@@ -430,7 +439,10 @@ def stage(project, profile, output):
         and all((project / k).read_bytes() == v for k, v in inputs.items()),
         "База изменилась во время сборки. Копию не использовать.",
     )
-    print("Копия проверена. Файлов", len(result), "Внешних адресов", 159 + len(EXTRA) + 2 * len(VERSION_TAGS), "Полей ввода", 12)
+    if keep_117:
+        print("Исходный профиль 117 не менялся. Частоты только для чтения. MBP не создавался.")
+    count = sum(r["external"] for r in Layout(result[SVR]).run().records)
+    print("Копия проверена. Файлов", len(result), "Внешних адресов", count, "Полей ввода", 12)
     for k in (SVR, GROUPS, SCRIPT, PAGES_FILE):
         print(k, len(result[k]), hashlib.sha256(result[k]).hexdigest()[:12])
     print("Сравнение источников пройдено. Editor и Server не запускались.")
@@ -441,5 +453,8 @@ if __name__ == "__main__":
     parser.add_argument("project", type=Path)
     parser.add_argument("profile", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--keep-117", action="store_true", help="Только SCADA под исходные 117 тегов каждой станции"
+    )
     opts = parser.parse_args()
-    stage(opts.project, opts.profile, opts.output)
+    stage(opts.project, opts.profile, opts.output, keep_117=opts.keep_117)

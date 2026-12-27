@@ -182,6 +182,41 @@ class Native(unittest.TestCase):
             with self.assertRaises(ValueError):
                 v.stage(src, profile_path, out)
 
+    def test_existing_profile_only(self):
+        files, mbp = example()
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            src = root / "Kut-Stand-Check"
+            (src / "Scripts").mkdir(parents=True)
+            for k, data in files.items():
+                (src / k).write_bytes(data)
+            profile_path = root / "original.mbp"
+            profile_path.write_bytes(mbp)
+            out = root / "Kut-Stand-V4-117"
+            with self.assertRaises(ValueError):
+                v.stage(src, profile_path, out)
+            with self.assertRaises(ValueError):
+                v.stage(src, profile_path, root / "Kut-Stand-V4", keep_117=True)
+            v.stage(src, profile_path, out, keep_117=True)
+            self.assertEqual(list(root.rglob("*.mbp")), [profile_path])
+            self.assertFalse((root / (out.name + "-OPC")).exists())
+            self.assertEqual(profile_path.read_bytes(), mbp)
+            self.assertEqual({k: (src / k).read_bytes() for k in files}, files)
+            full = v.transform(files, mbp)
+            compat = {k: (out / k).read_bytes() for k in files}
+            # The field IDs change. Scripts and the checks for both version
+            # words must be identical even if neither word can be subscribed.
+            self.assertEqual({k for k in full if compat[k] != full[k]}, {v.SVR, v.PAGES_FILE})
+
+            def addresses(data):
+                return {r["address"] for r in v.Layout(data[v.SVR]).run().records if r["external"]}
+
+            excluded = {base + tag for base in (v.KUT, v.PREFIX) for tag in v.VERSION_TAGS}
+            self.assertEqual(addresses(compat), addresses(full) - excluded)
+            self.assertEqual(len(addresses(compat)), 194)
+            with self.assertRaises(ValueError):
+                v.stage(src, profile_path, out, keep_117=True)
+
     def test_refuses_changed_profile_and_draft(self):
         files, _ = example()
         altered = profile(

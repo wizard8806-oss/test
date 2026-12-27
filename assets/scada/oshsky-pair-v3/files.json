@@ -17,7 +17,7 @@
   "tools/patch_oshsky_scada_radio_reader.py": "5e9d9eae4f4c27de6f72263d4fd607470eb289e4332d738fb8bf30ca63effe57",
   "tools/prepare_oshsky_pair_opc.py": "d55aec423bb40d92f378d8c96e3d5011c3ebb041dd8a4eb1a1e7fe3b0d564735",
   "tools/prepare_oshsky_pair_scada.py": "de73aa35086e55ba1c13c78ff79fc2947df3acbae003e66489f18e7be942a77b",
-  "tools/prepare_oshsky_pair_v3.py": "8d1afb497799cfbaed9ed2bf68361e8036940f26359f48f7bf129780b3fdce4e",
+  "tools/prepare_oshsky_pair_v3.py": "a87046166e2b44f22b861d6be716b53daee9fbec8b56d68480ec87b942ad6e0c",
   "tools/prepare_oshsky_station_display.py": "ca3a6403a7ceb66dab5234ced51faa9d1baf82ef1a271daa5267195ae731d3f5",
   "tools/prepare_oshsky_trends.py": "23471040c9f464e2501345d5e82f0a36ea0c7eaed3fdebc1c483968fc9c7f212",
   "tools/review_masteropc_process_tags_01.py": "efdb8c6c4121b68a4894266f85a97005b6f63179d936979b1f9d74507206d0db",

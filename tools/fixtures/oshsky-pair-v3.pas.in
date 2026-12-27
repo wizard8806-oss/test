@@ -150,6 +150,53 @@ begin
   Put('Vfd'+S+'NativeState',3); Put('Vfd'+S+'CurrentSnapshotRaw',0);
   Put('Vfd'+S+'FaultConfirmed',0); Put('Vfd'+S+'FaultSequence',1); Put('Vfd'+S+'FaultOwnFresh',1);
 end;
+procedure CheckIndependentSelectors;
+var BeforeApply, BeforeKut, BeforeBench: Integer;
+begin
+  { Both routes have V4 tags. Only one cabinet has selected AUTO. }
+  BeforeApply:=Applied; BeforeKut:=Chose; BeforeBench:=BenchChose;
+  PairConnect;
+  Put('StationMode',12); Stand('StationMode',0);
+  Tick; Tick; Tick;
+  if not P30SPIn.Visible or not P30SPIn.Enabled or not P30FollowIn.Enabled
+    or not P3RChoice01.Visible or P30Start1.Visible then Halt(183);
+  if (P31SP.Text='—') or P31SPIn.Visible or P31FollowIn.Visible or P31HzIn3.Visible
+    or P31Start3.Visible or P31Stop3.Visible or P3RChoice11.Visible or P3RChoice12.Visible then Halt(184);
+  { A delayed event from a hidden control cannot target the other station. }
+  PairEdit(1,0,'4.5','B','Operator',123); PairDecide(1,True,'B','Operator',123);
+  PairChoose(1,1,'B','Operator',123); PairChoose(1,13,'B','Operator',123);
+  if (PairOwner[1]<>'') or (PairOwner[0]<>'') then Halt(185);
+  PairEdit(0,0,'3.6','A','Operator',123);
+  if not P30Accept.Visible or P31Accept.Visible then Halt(186);
+  { Switching the selectors discards the first draft without applying it. }
+  Put('StationMode',0); Stand('StationMode',10); Tick;
+  PairDecide(0,True,'A','Operator',123);
+  PairChoose(0,1,'A','Operator',123); PairChoose(0,11,'A','Operator',123);
+  if P30SPIn.Visible or P30FollowIn.Visible or P30Start1.Visible or P3RChoice01.Visible
+    or P30Accept.Visible or not P31SPIn.Visible or not P31FollowIn.Enabled
+    or not P3RChoice11.Visible or P31Start3.Visible then Halt(187);
+  PairEdit(1,0,'4,5','B','Operator',123);
+  if not P31Accept.Visible or P30Accept.Visible then Halt(188);
+  PairDecide(1,False,'B','Operator',123); Tick;
+  if P31Accept.Visible or (Applied<>BeforeApply) or (Chose<>BeforeKut)
+    or (BenchChose<>BeforeBench) then Halt(189);
+  { The existing 117-tag profile has no version items on either route. }
+  Data.Delete(Data.IndexOf(ProcessItemPrefix+'ManualOutputsVersion'));
+  Data.Delete(Data.IndexOf(ProcessItemPrefix+'ManualCodeVersion'));
+  Data.Delete(Data.IndexOf('Стенд.Device1.ManualOutputsVersion'));
+  Data.Delete(Data.IndexOf('Стенд.Device1.ManualCodeVersion'));
+  Put('StationMode',12); Tick;
+  if P30FollowIn.Enabled or P31FollowIn.Enabled or not P30SPIn.Enabled
+    or not P31SPIn.Enabled then Halt(190);
+  PairEdit(0,5,'34','A','Operator',123); PairEdit(1,5,'35','B','Operator',123);
+  if P30Accept.Visible or P31Accept.Visible then Halt(191);
+  Stand('StationMode',20); Put('StationMode',20); Tick;
+  if P30HzIn1.Enabled or P31HzIn3.Enabled or not P30Start1.Visible
+    or not P31Start3.Visible or not P30Stop1.Visible or not P31Stop3.Visible then Halt(192);
+  PairEdit(0,1,'22','A','Operator',123); PairEdit(1,3,'32','B','Operator',123);
+  if P30Accept.Visible or P31Accept.Visible or (Applied<>BeforeApply)
+    or (Chose<>BeforeKut) or (BenchChose<>BeforeBench) then Halt(193);
+end;
 begin
   Data:=TStringList.Create; Selected:=TM_TrendGroup.Create;
 @@INIT@@
@@ -400,5 +447,6 @@ begin
   if Confirmed<>2 then Halt(182);
   Seconds:=Seconds+16; PairTick;
   if (P30Count.Text<>'—') or (P31SP.Text<>'—') then Halt(34);
+  CheckIndependentSelectors;
   WriteLn('Pair native OK');
 end.
