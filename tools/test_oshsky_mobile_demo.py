@@ -17,11 +17,14 @@ class Package(unittest.TestCase):
         self.assertNotIn("<script src=", html)
         self.assertIn("Учебные данные", html)
         self.assertIn('data-demo="true"', html)
+        self.assertNotIn('id="probe"', html)
 
 
 @unittest.skipUnless(shutil.which("chromium") and importlib.util.find_spec("playwright"),
                      "Chromium and Playwright required")
-class Phone(unittest.TestCase):
+class ViewerTest(unittest.TestCase):
+    guided = False
+
     @classmethod
     def setUpClass(cls):
         from playwright.sync_api import sync_playwright
@@ -41,13 +44,46 @@ class Phone(unittest.TestCase):
         # Keep host scheduling out of the one-second publication boundary.
         page.clock.install(time="2026-12-27T08:00:00Z")
         page.clock.pause_at("2026-12-27T08:00:01Z")
-        page.set_content(build())
+        page.set_content(build(check=self.guided))
         page.clock.run_for(2200)
         self.assertTrue(page.locator("#live").is_visible())
 
     def tearDown(self):
         self.assertEqual(self.errors, [])
 
+
+class GuidedCheck(ViewerTest):
+    guided = True
+
+    def test_guided_offline_check(self):
+        p = self.page
+        p.tap("#check")
+        p.clock.run_for(3200)
+        self.assertEqual("2 из 3 · Пробный обрыв", p.inner_text("#result"))
+        self.assertEqual("", p.text_content("#live"))
+        self.assertIn("4G", p.inner_text("#radio"))
+        p.clock.run_for(2000)
+        self.assertIn("Первая проба", p.inner_text("#step"))
+        self.assertFalse(p.is_visible("#live"))
+        p.clock.run_for(1000)
+        self.assertEqual("Тест пройден", p.inner_text("#result"))
+        self.assertTrue(p.is_visible("#live"))
+        p.locator("nav button").nth(3).tap()
+        self.assertTrue(p.is_visible("#plot"))
+        p.tap("#check")
+        p.clock.run_for(6500)
+        self.assertEqual("Тест пройден", p.inner_text("#result"))
+
+    def test_guided_check_cannot_pass_when_updates_stop(self):
+        p = self.page
+        p.tap("#check")
+        p.evaluate("document.getElementById('scenario').value='pause'")
+        p.clock.run_for(12500)
+        self.assertEqual("Тест прерван", p.inner_text("#result"))
+        self.assertTrue(p.is_enabled("#check"))
+
+
+class Phone(ViewerTest):
     def scenario(self, value, ms=1200):
         self.page.select_option("#scenario", value)
         self.page.clock.run_for(ms)
