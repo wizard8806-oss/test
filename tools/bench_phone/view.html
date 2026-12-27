@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-__HASH__'; connect-src __CONNECT__; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#091522">
+<title>Стенд · Только просмотр</title>
+<style>
+:root{color-scheme:dark;--muted:#afc4d3;--ok:#61e2c3;--gold:#ffce88;--line:#284154;font:16px/1.4 system-ui,Arial,sans-serif;background:#091522;color:#edf7ff}
+*{box-sizing:border-box}body{margin:auto;max-width:610px;padding:max(14px,env(safe-area-inset-top)) 14px 28px;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}header,.row,article,.mark{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{margin-bottom:17px}h1,h2,p{margin:0}h1{font-size:1.35em;letter-spacing:-.03em}h2{font-size:1.04em}
+svg{color:var(--ok);flex:none}header small{font-size:.8em;color:var(--muted)}
+section,article{border-radius:14px;background:#112437;padding:16px;margin:12px 0}
+#state{font-size:.91em;border-left:3px solid var(--gold);border-radius:3px 10px 10px 3px;background:#282622;padding:12px 14px}
+#state b{color:var(--gold);font-size:1.04em}
+#state.on{background:#103130;border-color:var(--ok)}#state.on b{color:var(--ok)}
+small,p,label{color:var(--muted);font-size:.88em}p{margin-top:5px}
+article{margin-top:14px}article div:last-child{text-align:right}
+#count{display:block;font-size:2.05em;letter-spacing:-.03em;line-height:1.23;color:var(--ok)}
+#moment{display:block;font-size:1.14em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid section{margin:0;padding:12px 14px}
+#pressure,#target{display:block;font-size:clamp(1.45rem,7.7vw,2rem);margin-top:4px;font-weight:600;letter-spacing:-.025em;color:#77cffa}
+#target{color:var(--ok)}.unit{font-size:.48em;font-weight:400}
+#pressure.na,#target.na,.na{font-size:.95em;color:var(--muted);letter-spacing:normal;font-weight:400}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.pump{display:grid;grid-template-columns:1fr 1.25fr;align-items:center;min-height:46px;border-top:1px solid var(--line);margin-top:4px;gap:4px}
+.pump span:last-child{text-align:right}.pump:first-of-type{margin-top:12px}
+table{width:100%;border-collapse:collapse;margin-top:8px}td,th{padding:7px 0;border-top:1px solid var(--line);text-align:left;font-size:.91em}
+th{color:var(--muted);font-weight:400}td:last-child,th:last-child{text-align:right}
+input,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;padding:10px;min-height:46px;width:100%;margin-top:10px}
+button{background:var(--ok);color:#09231f;font-weight:650;cursor:pointer}#leave{background:#142b40;color:var(--muted)}
+input{background:#091522;font-family:monospace}footer{color:var(--muted);font-size:.8em;line-height:1.55}
+@media(max-width:352px){section,article,.grid section{padding:10px}body{padding-left:10px;padding-right:10px}header small{font-size:.73em}}
+</style>
+<header><div class="mark"><svg width="28" height="36" viewBox="0 0 30 38" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M15 2C11 9 2 17 2 23a13 13 0 0 0 26 0c0-6-9-14-13-21Z"/><path d="M3 23q6-5 12 0t12 0M8 28q4 5 10 3"/></svg><h1>Стенд</h1></div><small>Только просмотр</small></header>
+<div id="state" role="status"><b id="title">Запуск просмотра</b><p id="detail">Откройте этот файл в Chrome с поддержкой JavaScript.</p></div>
+<main id="data" hidden>
+<article><div><small>Счётчик ПЛК</small><strong id="count"></strong></div><div><small>Время на ПК</small><strong id="moment"></strong></div></article>
+<div class="grid">
+<section><small>Давление</small><span id="pressure"></span></section>
+<section><small>Уставка</small><span id="target"></span></section>
+</div>
+<section><h2>Частота приводов</h2><div id="pumps"></div><p id="quality"></p></section>
+<section><h2>Последние пробы ПЛК</h2><table><thead><tr><th>Часы ПК</th><th>Счётчик</th></tr></thead><tbody id="rows"></tbody></table></section>
+</main>
+__CONTROLS__
+<footer id="source"></footer>
+<script>__SCRIPT__</script>
+</html>
