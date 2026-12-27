@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Ошский и Стенд · Эскизы для согласования</title>
+<style>
+:root{color-scheme:dark;--bg:#0b141f;--box:#142232;--sub:#1a2c3f;--rule:#2e4256;--muted:#afc2d3;--ink:#eef5fc;--teal:#60e0c6;--blue:#75cdff;--amber:#ffd080;--red:#ff8c86;--ok:#7de2b1;--gray:#8da6bb;--violet:#b0b4ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:#07111b;color:var(--ink);font:16px/1.3 "Segoe UI","Open Sans",Arial,sans-serif;font-variant-numeric:tabular-nums}
+#frame{width:1366px;height:768px;background:var(--bg);transform-origin:top left;display:grid;grid-template-rows:48px 674px 46px;position:absolute;left:0;top:0}
+body{overflow:hidden}
+button{font:inherit;background:transparent;border:none;color:inherit;padding:0;cursor:pointer}
+button:disabled{color:#92a3b5;cursor:default}
+button:focus-visible,svg:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+button:not(:disabled):hover{background-color:#23394b}
+h1,h2,h3,p{margin:0;font-weight:400}
+h1{font-size:27px;line-height:1.1;font-weight:600;letter-spacing:-.65px}
+h2{font-size:18px;font-weight:600;letter-spacing:-.25px}
+h3{font-size:16px;font-weight:600}
+b,strong{font-weight:600}
+small,.hint{font-size:14px;color:var(--muted)}
+.num{letter-spacing:-.6px;font-weight:600}
+.row,.between,.tag,.action,nav,nav button,footer,.seg,header,.title,.readout,.symbol,.note{display:flex;align-items:center}
+.between,header,footer{justify-content:space-between}
+.row,.title{gap:12px}
+.title{gap:16px}
+.icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--red)}.warm{color:var(--amber)}.teal{color:var(--teal)}.pv{color:var(--blue)}.violet{color:var(--violet)}
+.tag,.action,.note{gap:8px}
+.tag{font-size:15px;font-weight:600;white-space:nowrap}
+.dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+.action{color:var(--teal);padding:6px 9px;font-size:15px;font-weight:600;border-radius:4px}
+.action .icon{width:16px;height:16px}
+.sep{height:22px;border-left:1px solid #405264;margin:0 4px}
+.panel{background:var(--box);border:1px solid #27394a;border-radius:6px}
+nav{background:#1d2a39;border-bottom:1px solid var(--rule);padding:0 18px;gap:1px}
+nav button{justify-content:center;gap:8px;height:47px;padding:2px 17px 0;color:#c7d4e1;font-size:15px;white-space:nowrap;font-weight:600;border-bottom:3px solid transparent}
+nav button[aria-current]{border-color:var(--teal);background:#243f48;color:#9cf5e4}
+nav button:disabled{padding:0 12px;border-bottom:0;font-weight:400}
+nav .lock{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
+nav .lock .icon{width:16px}
+main{padding:0 26px 16px}
+header{height:74px}
+header .hint{font-size:15px}
+header .row{gap:20px}
+.summary{display:flex;align-items:center;gap:24px;color:var(--muted);font-size:15px}
+.summary b{font-size:20px;margin-left:6px}
+.summary .icon{width:18px}
+.summary span{display:flex;align-items:center;gap:8px}
+.seg{background:#0c1825;border:1px solid #354b60;border-radius:5px;overflow:hidden;flex:none}
+.seg button{height:38px;font-size:15px;color:#bed0e2;padding:0 19px;border-left:1px solid var(--rule);font-weight:600}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:#1c4548;color:#84edd8}
+footer{background:#182738;border-top:1px solid #344655;padding:0 26px;font-size:14px;color:var(--muted)}
+footer b{color:var(--amber);font-size:14px;letter-spacing:.4px}
+footer .seg button{height:30px;font-size:14px;padding:0 13px}
+footer .seg button[aria-pressed=true]{color:#fff3da;background:#514332}
+footer .icon{width:17px;height:17px}
+.overview{display:grid;grid-template-rows:158px 158px 236px;gap:16px}
+.site{display:grid;grid-template-columns:258px 254px 295px 258px 1fr;text-align:left;align-items:center;position:relative;padding:0 18px 0 22px;width:100%;overflow:hidden}
+.site:hover{border-color:#469c9b}
+.site:before{content:"";position:absolute;background:var(--teal);height:100%;width:4px;top:0;left:0}
+.site.off:before{background:var(--amber)}.site.fault:before{background:var(--red)}
+.site .site-name{font-weight:600;font-size:23px;letter-spacing:-.6px;display:flex;align-items:center;gap:12px}
+.site .site-name .icon{width:26px;height:26px}
+.site .mode{font-size:15px;color:#c3d4e1;margin:10px 0 15px}
+.site .age{font-size:14px;color:var(--muted);font-weight:400}
+.site .chunk{display:flex;flex-direction:column;justify-content:space-between;min-height:100px;padding:0 22px;border-left:1px solid var(--rule)}
+.site .chunk:last-child{padding-right:0}
+.site .chunk small{font-size:14px}
+.head-pv{display:flex;align-items:baseline;gap:6px}
+.head-pv strong{font-size:35px;line-height:1.18}
+.head-pv span{font-size:15px}
+.minipumps{display:flex;gap:7px}
+.mini{flex:1;text-align:center;background:#1c3043;color:#c5d5e6;padding:6px 0;border-radius:4px;border:1px solid transparent}
+.mini.work{background:#12403c;color:var(--teal);border-color:#22625b}
+.mini.wait{background:#463822;color:var(--amber);border-color:#675634}
+.mini.trip{background:#472a34;color:var(--red);border-color:#754451}
+.mini span{display:block;font-size:13px}
+.mini b{font-size:17px}
+.spark{width:100%;height:72px;display:block;overflow:visible}
+.alarm-part{position:relative}
+.alarm-part b{font-size:15px}
+.alarm-part .tag{font-size:15px}
+.alarm-part .open{display:flex;align-items:center;justify-content:space-between;color:var(--teal);margin-top:10px;font-weight:600;font-size:15px}
+.section-head{height:53px;display:flex;justify-content:space-between;align-items:center;padding:0 17px}
+.logrow{border-top:1px solid var(--rule);display:grid;grid-template-columns:115px 215px 180px 1fr 32px;align-items:center;text-align:left;width:100%;padding:0 19px;height:45px;font-size:15px}
+.logrow time{color:#b8cce0}
+.logrow .icon{width:17px}
+.logrow>:last-child{justify-self:end}
+.logrow .tag{font-size:14px}
+.readout{height:100px;padding:0 22px;margin-bottom:14px}
+.readout>div{flex:1;border-left:1px solid var(--rule);padding:0 24px}
+.readout>div:first-child{padding:0;border:none}
+.readout>div:last-child{padding-right:0}
+.readout small,.reading small{display:block;font-size:15px}
+.readout strong{display:inline-block;font-size:33px;line-height:1.16;margin-top:5px;letter-spacing:-.8px}
+.readout .suffix{font-size:17px;color:var(--muted);margin-left:7px}
+.pumps{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:14px}
+.pump{height:237px;padding:15px 18px 11px;border-top:3px solid #455b70}
+.pump.work{border-top-color:var(--teal);background:#142c34}
+.pump.trip{border-top-color:var(--red);background:#30232f}
+.pump.wait{border-top-color:var(--amber)}
+.pump h2{font-size:20px;display:flex;align-items:center;gap:10px}
+.pump h2 svg{width:23px;height:23px}
+.role{font-size:14px;color:#b7cada}
+.state{font-size:15px;line-height:21px;min-height:39px;padding-top:8px}
+.reading{display:grid;grid-template-columns:50% 50%;padding:11px 0 12px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.reading strong{display:block;font-size:26px;line-height:1.2;letter-spacing:-.5px;margin-top:4px}
+.reading .absent{font-size:16px;color:#a8becf;font-weight:400;line-height:31px}
+.properties{font-size:14px;padding:7px 0 0}.properties div{line-height:24px}.properties b{font-size:15px}
+.ribbon{display:flex;align-items:center;gap:20px;padding:0 16px;height:49px;font-size:15px;margin-bottom:14px}
+.ribbon .frozen{color:#b0c0cf;display:flex;align-items:center;gap:8px;padding:6px 11px;margin-left:auto;border:1px solid #41546b;border-radius:4px}
+.frozen .icon{width:16px;height:16px}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:14px;height:156px}
+.lower .section-head{height:43px}
+.lower .logrow{grid-template-columns:90px 1fr 23px;font-size:14px;height:37px;padding:0 15px}
+.lower .spark{width:calc(100% - 34px);height:82px;margin:0 17px}
+.lower .timeline{margin:0 17px;font-size:12px;color:var(--muted)}
+.key{display:inline-flex;gap:7px;align-items:center;font-size:14px}
+.key i{width:17px;border-top:3px solid currentColor}
+.key i.dash{border-top-style:dashed}
+.key span{color:#c3d3e3}
+
+.chartgrid{display:grid;grid-template-rows:244px 244px;gap:12px}
+.plot-panel{display:grid;grid-template-columns:minmax(0,1fr) 240px;padding:15px 18px;position:relative}
+.plot-head{padding-left:4px;font-size:16px;margin-bottom:6px}
+.plot-head h2{font-size:17px}
+.chart-body{min-width:0;padding-right:14px}
+.plot-panel svg.plot{display:block;width:100%;height:182px;cursor:crosshair;touch-action:pan-y}
+.legend{border-left:1px solid var(--rule);padding:0 0 0 20px;display:flex;flex-direction:column}
+.legend h3{margin-bottom:8px;color:#d2e0ec;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.legend h3 time{font-weight:600;font-size:16px}
+.line-val{display:flex;align-items:center;justify-content:space-between;width:100%;height:38px;border-bottom:1px solid var(--rule)}
+.line-val .key span{font-size:15px;color:var(--ink)}
+.line-val b{font-size:18px}
+.line-val[aria-pressed=false]{opacity:.57;text-decoration:line-through}
+.line-val[aria-pressed=false] i{border-top:1px solid}
+.gapnote{display:flex;align-items:center;gap:8px;color:var(--amber);margin-top:auto;font-size:14px}
+.plot-foot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;padding:0 2px;font-size:14px;color:var(--muted)}
+.rangePicker{display:flex;align-items:center;height:46px;gap:22px;margin-bottom:6px}
+.rangePicker .seg button{height:33px;padding:0 16px}
+.rangePicker small{margin-left:auto}
+.gapkey{display:inline-block;background:repeating-linear-gradient(-55deg,#8e744d 0 1px,#3c362e 1px 5px);width:18px;height:14px;border:1px solid #726445}
+.alert-summary{height:79px;display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.alert-summary button{display:flex;justify-content:space-between;align-items:center;padding:0 18px;text-align:left}
+.alert-summary .row{gap:24px}
+.alert-summary h2{margin-bottom:5px}
+.alert-summary .tag{font-size:16px}
+.alarm-bar{height:44px;margin-bottom:12px}
+.alarm-bar .seg button{padding:0 17px;height:35px}
+.event-table{height:373px;overflow:hidden}
+.entry{display:grid;grid-template-columns:146px 169px 158px minmax(0,1fr) 119px 152px 33px;width:100%;padding:0 19px;align-items:center;text-align:left;border-bottom:1px solid var(--rule);height:46px;font-size:15px}
+.entry.col{font-size:14px;background:#1c3043;height:45px;color:#bcd1df}
+.entry .tag{font-size:14px}
+.entry svg{width:18px;height:18px}
+.entry .date{font-size:13px;margin-right:7px;color:var(--muted)}
+.entry .text{padding-right:10px}
+.entry.active{box-shadow:inset 3px 0 var(--red)}
+.empty{padding:58px 20px;text-align:center;color:var(--muted)}
+.caption{margin-top:16px;font-size:14px;color:var(--muted)}
+.diagnostics{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.diagnostics .panel{padding:18px}
+.diagnostics h2{font-size:21px}
+.data-pair{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);height:37px;color:#bacddd}
+.data-pair b{color:var(--ink);font-size:16px}
+.diagnostics h3{margin:16px 0 8px;color:var(--teal)}
+.quality{display:grid;grid-template-columns:repeat(60,1fr);height:36px;gap:3px;margin:12px 0 6px}
+.quality i{background:#298579}
+.quality i.weak{background:#d6a352}
+.diagnostics .between.time{font-size:13px;color:var(--muted);margin-bottom:18px}
+.diagnostics .note{margin-top:12px;font-size:15px}
+.diagnostics .jump{margin-top:12px;margin-left:-9px}
+@media print{body{overflow:visible}#frame{transform:none!important;position:relative}}
+</style>
+</head>
+<body>
+<div id="frame"><nav aria-label="Вкладки Simple-SCADA"></nav><main></main><footer></footer></div>
+<script>
+'use strict';
+// A local design review. All numbers below are illustrative and deterministic.
+const frame=document.getElementById('frame');
+const main=document.querySelector('main');
+const icons={
+  all:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  kut:'<path d="M12 2C9 6 4.5 11 4.5 15a7.5 7.5 0 0 0 15 0C19.5 11 15 6 12 2ZM8 15a4 4 0 0 0 4 4"/>',
+  bench:'<path d="M8 3h8m-6 0v6L4 18q-1 3 2 3h12q3 0 2-3L14 9V3M7 14h10"/>',
+  charts:'<path d="M3 3v17h18M6 15l5-6 4 3 6-8"/>',
+  diag:'<path d="M2 13h5l3-8 4 14 3-9 2 3h3"/>',
+  alarms:'<path d="M12 3a6 6 0 0 0-6 6c0 5-2 6-3 8h18c-1-2-3-3-3-8a6 6 0 0 0-6-6ZM10 20q2 3 4 0"/>',
+  arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
+  next:'<path d="m9 5 7 7-7 7"/>',
+  warn:'<path d="M10.6 4q1.4-2.4 2.8 0l8.1 14.5q1 2-1.5 2H4q-2.2 0-1.5-2ZM12 9v5m0 3v.2"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/>',
+  pump:'<circle cx="11" cy="12" r="8"/><circle cx="11" cy="12" r="2"/><path d="M11 4h10v4h-3M5 21h13M9 12Q7 11 7 8m5 6q1 2 4 2m-4-6q.8-2.3 3-2.5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+  draft:'<path d="M4 16 17 3l4 4L8 20l-5 1Zm11-11 4 4"/>',
+  ok:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'
+};
+function icon(k){return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${icons[k]}</svg>`;}
+const titles={kut:'Кут «Ошский»',bench:'Стенд'};
+const objects=Object.keys(titles);
+const tabs={all:'Все станции',kut:'Ошский',bench:'Стенд',diag:'Диагностика',alarms:'Аварии',charts:'Графики'};
+const modes={normal:'Обычный опрос',idle:'RUN при 0 Гц',gap:'Обрыв на Ошском',partial:'Стенд без части данных',fault:'Пример аварии Стенда'};
+const colors=['#75cdff','#5de0bf','#c2d1e4','#ffb45b','#db9ff5','#829dfa'];
+const names=['Давление','Уставка','ПЧ 1','ПЧ 2','ПЧ 3','ПЧ 4'];
+let view='all', mode='normal', scope='all', filter='all', hours=1, compare='pressure';
+let instant=0, muted=new Set();
+function button(action,text,cls='',attributes=''){
+  return `<button type="button" data-do="${action}" class="${cls}" ${attributes}>${text}</button>`;
+}
+function segment(kind,values,pick,label){
+  return `<div role="group" class="seg" aria-label="${label}">${Object.entries(values).map(([k,t])=>button(kind+':'+k,t,'','aria-pressed="'+(k===String(pick))+'"')).join('')}</div>`;
+}
+const tag=(text,cls='ok',mark='')=>`<span class="tag ${cls}">${mark?icon(mark):'<i class="dot"></i>'}${text}</span>`;
+const go=(action,text)=>button(action,text+icon('arrow'),'action');
+const key=(i,text=names[i])=>`<span class="key" style="color:${colors[i]}"><i class="${i===1?'dash':''}"></i><span>${text}</span></span>`;
+const num=(n,d=1)=>n==null?'—':n.toFixed(d).replace('.',',');
+const finalTime=Date.UTC(2026,11,27,15);
+const time=(ago,long=false)=>{
+ const d=new Date(finalTime-ago*1000);
+ return (long?String(d.getUTCDate()).padStart(2,'0')+'.12 ':'')+d.toISOString().slice(11,19);
+};
+const live=id=>!(mode==='gap' && id==='kut');
+const benchFault=id=>mode==='fault' && id==='bench';
+function station(id){
+  const test=id==='bench',lost=!live(id),idle=!test && mode==='idle',fault=benchFault(id);
+  const partial=test && mode==='partial';
+  const work=!lost&&!idle&&!fault&&!partial;
+  return {
+    id,test,lost,fault,idle,work,partial,name:titles[id],age:test?4:2,counter:test?'21 840':'14 270',
+    pressure:lost||partial?null:test?fault?2.18:4.12:idle?2.47:2.86,target:lost?null:test?4.3:3,
+    hz:lost||partial?null:work?test?35:34.2:0, lead:test?1:2,
+    run:lost?null:fault||partial?0:1, mode:lost?'Нет данных':partial?'Режим не выбран':test?'Ручной':'Автоматический',
+    hours:test?[18.2,21.6,15.1,12.4]:[235.5,243.3,224.7,.2]
+  };
+}
+const status=s=>s.lost?tag('Нет данных ПЛК','warm','warn'):tag('ПЛК на связи');
+const alarm=s=>s.lost?tag('Нет данных','warm','warn'):s.fault?tag('Авария ПЧ 1','bad','warn'):s.test?tag('Нет тегов аварий','warm','warn'):tag('Аварий нет','ok','ok');
+const textClass=s=>s.lost?'off':s.fault?'fault':'';
+function pump(s,i){
+  const chosen=s.lead===i;
+  const state=s.lost||s.partial?'':!chosen?'':s.fault?'trip':s.idle?'wait':'work';
+  return {state,hz:s.lost||s.partial?null:chosen?s.hz:0,role:s.lost||s.partial?'—':s.test?'Ручной':chosen?'Ведущий':'Вне АВТО',
+    color:state==='work'?'teal':state==='wait'?'warm':state==='trip'?'bad':'muted',
+    note:s.lost?'Нет данных ПЛК':s.partial?'Нет RUN · частота неизвестна':!chosen?'Нет RUN · 0 Гц':s.fault?'Авария · код 9':s.idle?'RUN выдан · 0 Гц':'RUN выдан · есть частота'};
+}
+function records(){
+  // Time is expressed as seconds before the common demo clock.
+  const rows=[
+    ['kut',345,323,'link','Перерыв в показаниях ПЛК'],
+    ['bench',690,663,'link','Счётчик ПЛК не менялся'],
+    ['kut',1210,1181,'link','Нет подтверждения от ПЛК'],
+    ['kut',1910,1882,'link','Перерыв в показаниях ПЛК'],
+    ['bench',2570,2548,'link','Перерыв в показаниях ПЛК'],
+    ['kut',3290,3269,'drive','ПЧ 2 · подтверждён код 9']
+  ];
+  if(mode==='gap')rows.unshift(['kut',51,null,'link','Нет свежих данных ПЛК']);
+  if(mode==='fault')rows.unshift(['bench',118,null,'drive','ПЧ 1 · подтверждён код 9']);
+  return rows;
+}
+const gaps=id=>records().filter(r=>r[0]===id && r[3]==='link').map(r=>[r[1],r[2]??0]);
+function reading(id,ago){
+  if(gaps(id).some(([a,b])=>ago<=a && (ago>b || b===0)))return Array(6).fill(null);
+  const s=station(id),k=ago/60,phase=s.test?1.1:0;
+  const wave=Math.sin(k*.58+phase)*.075+Math.sin(k*1.65)*.018+Math.sin(k*6.43)*.007;
+  const base=s.test?4.12:2.86;
+  const p=base+wave-.36*Math.pow(Math.max(0,Math.sin(k*.28-phase)),4);
+  const f=(s.test?35:34.2)+2.7*Math.sin(k*.42+phase*3)+.55*Math.cos(k*1.53);
+  const resting=k>3 && Math.sin(k*.32+phase)>.69;
+  const pastTrip=id==='kut' && ago<=3290 && ago>3269;
+  const hz=(resting || pastTrip || (s.idle && k<4) || (s.fault && ago<=118))?0:f;
+  const v=[p,s.test?4.3:3,0,0,0,0];
+  v[s.lead+1]=hz;
+  if((s.idle && k<4) || (s.fault && ago<118))v[0]=s.pressure+(base-s.pressure)*k/(s.idle?4:118/60);
+  if(s.partial && ago<=240)return [null,4.3,null,null,null,null];
+  if(ago===0){v[0]=s.pressure;v[s.lead+1]=s.hz;}
+  return v;
+}
+
+function spark(id,width=212,height=72){
+  const samples=Array.from({length:361},(_,i)=>reading(id,3600-10*i));
+  const target=id==='kut'?3:4.3;
+  const y=n=>((target+.15-n)/(id==='bench'&&mode==='fault'?2.55:1.02))*(height-6)+2;
+  const x=i=>i*width/360;
+  function curve(index){
+    let d='',pen=false;
+    samples.forEach((v,i)=>{
+      if(v[index]==null){pen=false;return;}
+      d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v[index]).toFixed(1);
+      pen=true;
+    });
+    return d;
+  }
+  return `<svg class="spark" role="img" aria-label="Давление и уставка за последний час для ${titles[id]}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+    ${[.3,.6,.9].map(k=>`<path d="M0 ${k*height}h${width}" stroke="#2a4052"/>`).join('')}
+    ${gaps(id).map(([a,b])=>`<rect x="${width*(1-a/3600)}" width="${Math.max(2,width*(a-b)/3600)}" height="${height}" fill="#ffc36e" opacity=".26"/>`).join('')}
+    <path d="${curve(1)}" fill="none" stroke="${colors[1]}" stroke-width="1.5" stroke-dasharray="6 5" opacity=".85"/>
+    <path d="${curve(0)}" fill="none" stroke="${colors[0]}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+function rowOfEvent([id,start,stop,kind,note],brief=false){
+  const flag=stop==null, cls=flag?(kind==='drive'?'bad':'warm'):'muted';
+  return button('event:'+id+':'+start,
+    `<time>${time(start)}</time>${brief?'':`<b>${titles[id]}</b>${tag(kind==='drive'?'Авария ПЧ':'Связь с ПЛК',cls)}`}
+      <span class="${flag?cls:''}">${note}${flag?'':' · '+(start-stop)+' с'}</span>${icon('next')}`,'logrow','title="Показать время события на графике"');
+}
+function site(s){
+  return button('view:'+s.id,`
+    <div><span class="site-name"><span class="${s.test?'violet':'teal'} row">${icon(s.id)}</span>${s.name}</span>
+      <div class="mode">${s.mode}</div>
+      <div class="row">${status(s)}<span class="age">${s.lost?'51 с':s.age+' с назад'}</span></div>
+    </div>
+    <div class="chunk">
+      <small>Давление</small>
+      <div class="head-pv pv"><strong class="num">${num(s.pressure,2)}</strong><span>бар</span></div>
+      <div>Уставка &nbsp; <b class="teal">${num(s.target,2)} бар</b></div>
+    </div>
+    <div class="chunk">
+      <div class="between"><small>Частота ПЧ, Гц</small><small>RUN &nbsp;${s.run??'—'} / 4</small></div>
+      <div class="minipumps">${[1,2,3,4].map(i=>{
+        const p=pump(s,i);return `<div class="mini ${p.state}"><span>ПЧ ${i}</span><b>${num(p.hz)}</b></div>`;}).join('')}</div>
+    </div>
+    <div class="chunk"><div class="between"><small>Давление за час</small><small>бар</small></div>${spark(s.id)}</div>
+    <div class="chunk alarm-part"><small>Аварии приводов</small>${alarm(s)}
+      <span class="open">Открыть станцию ${icon('arrow')}</span></div>`,
+    'site panel '+textClass(s),'aria-label="Открыть '+s.name+'"');
+}
+function allPage(){
+  const count=objects.filter(live).length;
+  return `<header><div class="title"><h1>Все станции</h1><span class="hint">2 объекта</span></div>
+    <div class="summary"><span>${icon('diag')}ПЛК на связи <b class="${count===2?'ok':'warm'}">${count} из 2</b></span>
+    <span>${icon('pump')}ПЧ с частотой выше нуля <b>${objects.filter(id=>station(id).work).length}</b></span>
+    <span>${icon('clock')}27 декабря · 15:00:00</span></div></header>
+    <div class="overview">${objects.map(id=>site(station(id))).join('')}
+      <section class="panel"><div class="section-head"><h2>Последние события</h2>
+       ${go('alarms:all','Все аварии и события')}</div>
+       ${records().slice(0,4).map(r=>rowOfEvent(r)).join('')}</section></div>`;
+}
+function pumpPanel(s,i){
+  const p=pump(s,i);
+  const current=s.lost?'—':s.test?'Нет тега':num(s.work && i===s.lead?19.3:0);
+  const code=s.lost?'—':s.test&&!s.fault?'Нет тега':s.fault&&i===s.lead?'9':'0';
+  return `<article class="pump panel ${p.state}"><div class="between">
+    <h2><span class="row ${p.color}">${icon('pump')}</span>Насос ${i}</h2><span class="role">${p.role}</span></div>
+    <div class="state ${p.color}">${p.note}</div>
+    <div class="reading"><div><small>Частота, Гц</small><strong class="${p.state?p.color:''}">${num(p.hz)}</strong></div>
+    <div><small>Ток, А</small><strong class="${s.test?'absent':''}">${current}</strong></div></div>
+    <div class="properties"><div class="between"><span class="muted">Наработка, ч</span><b>${s.lost?'—':num(s.hours[i-1])}</b></div>
+    <div class="between"><span class="muted">Код ПЧ</span><b class="${code==='9'?'bad':code==='Нет тега'?'muted':''}">${code}</b></div></div></article>`;
+}
+function stationPage(s){
+  function metric(k,value,unit='',cls=''){
+    return `<div><small>${k}</small><strong class="${cls}">${value??'—'}</strong><span class="suffix">${unit}</span></div>`;
+  }
+  return `<header><div class="title"><h1>${s.name}</h1><span class="sep"></span><span>${s.mode}</span></div>
+    <div class="row">${button('view:diag',status(s),'action')}<span class="muted">${s.lost?'Последняя проба 14:59:09':s.age+' с назад'}</span>
+    <span class="sep"></span>${button('alarms:'+s.id,alarm(s),'action')}</div></header>
+    <section class="readout panel">
+      ${metric('Давление',num(s.pressure,2),'бар','pv')}
+      ${metric('Уставка ПЛК',num(s.target,2),'бар','teal')}
+      ${metric('Команды RUN',s.run,'из 4')}
+      ${metric('Частота выше нуля',s.lost||s.partial?null:+s.work,'из 4')}
+      ${metric('Счётчик ПЛК',s.lost?null:s.counter)}
+    </section>
+    <section class="pumps">${[1,2,3,4].map(i=>pumpPanel(s,i)).join('')}</section>
+    <section class="ribbon panel">
+      ${s.lost?`<span class="note warm">${icon('warn')}Данные ПЛК не поступают 51 с. Состояние насосов и аварий неизвестно.</span>`:
+      s.test?`<span class="note warm">${icon('warn')}${s.partial?'Счётчик и уставка доступны. Нет подтверждения давления и частот ПЧ.':s.fault?'Пример после добавления тегов аварий ПЧ. Токи пока недоступны.':'Для токов и аварий ПЧ нужны дополнительные теги Стенда.'}</span>`:
+      `<span class="muted">Ротация &nbsp; <b style="color:var(--ink)">2,7 из 24 ч</b></span><i class="sep"></i>
+      <span>Ведущий &nbsp; <b>№ 2</b></span><i class="sep"></i><span class="muted">Задание ведомых &nbsp; <b style="color:var(--ink)">30,0 Гц</b></span>`}
+      <button class="frozen" disabled>${icon('lock')}Изменить уставку</button>
+    </section>
+    <section class="lower">
+      <div class="panel"><div class="section-head"><div class="row">${key(0,'Давление, бар')}${key(1)}</div>${go('chart:'+s.id,'Графики')}</div>
+      ${spark(s.id,614,82)}<div class="timeline between"><span>14:00</span><span>14:30</span><span>15:00</span></div></div>
+      <div class="panel"><div class="section-head"><h2>Последние события</h2>${go('alarms:'+s.id,'Аварии и события')}</div>
+      ${records().filter(r=>r[0]===s.id).slice(0,3).map(r=>rowOfEvent(r,true)).join('')}</div>
+    </section>`;
+}
+
+function plot(id,indexes,heading,graph){
+  const duration=hours*3600, freq=indexes[0]>1;
+  const low=freq?0:id==='kut'?2:mode==='fault'?1.5:3.5;
+  const high=freq?50:id==='kut'?3.25:4.5;
+  const ticks=freq?5:low===2?5:4;
+  const W=1020,H=182,L=48,R=995,T=10,B=151;
+  const x=t=>L+(R-L)*(1-t/duration);
+  const y=v=>T+(B-T)*(high-v)/(high-low);
+  const windows=gaps(id);
+  const grid=[],zones=[],lines=[],legend=[];
+  for(let i=0;i<=ticks;i++){
+    const v=low+(high-low)*i/ticks;
+    grid.push(`<path d="M${L} ${y(v)}H${R}" stroke="#314659"/>
+       <text x="37" y="${y(v)+5}" text-anchor="end">${num(v,freq?0:2)}</text>`);
+  }
+  for(let i=0;i<=6;i++){
+    const t=duration*(6-i)/6;
+    grid.push(`<path d="M${x(t)} ${T}V${B}" stroke="#2a3e50"/>
+    <text x="${x(t)}" y="175" text-anchor="${i===6?'end':i===0?'start':'middle'}">${time(t,hours>=24).slice(0,-3)}</text>`);
+  }
+  for(const [a,b] of windows)zones.push(`<rect x="${x(a)}" y="${T}" width="${Math.max(2,x(b)-x(a))}" height="${B-T}" fill="url(#shade${graph})"/>`);
+  const data=Array.from({length:951},(_,i)=>[duration*(950-i)/950]);
+  for(const point of data)point.push(reading(id,point[0]));
+  for(const i of indexes){
+    const visible=!muted.has(i);
+    let d='',pen=false;
+    for(const [t,v] of data){
+      if(v[i]==null){pen=false;continue;}
+      if(pen && windows.some(([a,b])=>t<=b && t+duration/950>a))pen=false;
+      d+=(pen?'L':'M')+x(t).toFixed(1)+' '+y(v[i]).toFixed(1);
+      pen=true;
+    }
+    const moving=freq && i===station(id).lead+1;
+    if(visible)lines.push(`<path d="${d}" stroke="${colors[i]}" stroke-width="${moving || i===0?2.5:1.9}" fill="none" stroke-linejoin="round" ${i===1?'stroke-dasharray="8 6"':freq&&!moving?'stroke-dasharray="5 13" stroke-dashoffset="'+(i*6)+'"':''}/>`);
+    legend.push(button('line:'+i,`${key(i)}<b data-read="${i}" style="color:${colors[i]}"></b>`,'line-val',`aria-pressed="${visible}" aria-label="Линия ${names[i]}"`));
+  }
+  return `<article class="plot-panel panel" data-source="${id}">
+  <div class="chart-body">
+    <div class="plot-head between"><h2>${heading}</h2><small>${freq?'Гц':'бар'}</small></div>
+    <svg tabindex="0" role="slider" aria-label="Время просмотра · ${heading}" aria-valuemin="0" aria-valuemax="${duration}" class="plot" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <defs><pattern id="shade${graph}" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#4b402c"/><path d="M-1 5L5 -1M1 7L7 1" stroke="#96784b"/></pattern></defs>
+      <g font-size="13" fill="#bacfdf">${grid.join('')}</g>${zones.join('')}${lines.join('')}
+      <g class="cursor" pointer-events="none"></g>
+    </svg>
+  </div><aside class="legend"><h3>Курсор <time></time></h3>${legend.join('')}
+  <div class="gapnote"></div></aside>
+  </article>`;
+}
+function showAt(ago){
+  instant=Math.max(0,Math.min(hours*3600,Math.round(ago)));
+  document.querySelectorAll('.plot-panel').forEach(el=>{
+    const id=el.dataset.source, vals=reading(id,instant);
+    const svg=el.querySelector('.plot');
+    const pos=48+947*(1-instant/(hours*3600));
+    const gap=vals[1]===null;
+    const t=time(instant,hours>=24);
+    svg.setAttribute('aria-valuenow',hours*3600-instant);
+    svg.setAttribute('aria-valuetext',t);
+    el.querySelector('.cursor').innerHTML=`<path d="M${pos} 9V153" stroke="${gap?'#ffcf71':'#effbff'}" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M${pos-5} 6h10l-5 6Z" fill="#effbff"/>`;
+    el.querySelector('time').textContent=t;
+    el.querySelectorAll('[data-read]').forEach(field=>{
+      const i=Number(field.dataset.read);
+      field.textContent=num(vals[i],i<2?2:1);
+    });
+    el.querySelector('.gapnote').innerHTML=gap?icon('warn')+'Нет данных ПЛК':vals[0]===null?icon('warn')+'Неполные данные':`<span class="muted">${id==='kut'?'Ошский':'Стенд'} · ${hours} ч</span>`;
+  });
+}
+function charts(){
+  const both=scope==='all';
+  const byHz=both && compare==='frequency';
+  return `<header><div class="title"><h1>Графики</h1><span class="hint">Архив</span></div>
+    ${segment('scope',{...titles,all:'Сравнить'},scope,'Источник графика')}</header>
+    <div class="rangePicker">
+    ${segment('hours',{1:'1 ч',6:'6 ч',24:'24 ч',48:'48 ч'},hours,'Период графика')}
+    <span class="note">${icon('clock')}${time(hours*3600,true).slice(0,-3)} — ${time(0,true).slice(0,-3)}</span>
+    ${both?segment('compare',{pressure:'Давление',frequency:'Частоты'},compare,'Показатель для сравнения'):''}
+    <small class="row"><i class="gapkey"></i>Перерыв в показаниях</small></div>
+    <div class="chartgrid">
+      ${both?objects.map((id,i)=>byHz?plot(id,[2,3,4,5],titles[id]+' · частота приводов',i):plot(id,[0,1],titles[id]+' · давление и уставка',i)).join(''):
+        plot(scope,[0,1],'Давление и уставка',0)+plot(scope,[2,3,4,5],'Частота приводов',1)}
+    </div><div class="plot-foot"><span>Выберите время на графике. Нажмите на название линии, чтобы скрыть её.</span>
+    ${go('alarms:'+scope,'Аварии и события')}</div>`;
+}
+function alarms(){
+  const all=records().filter(r=>scope==='all'||scope===r[0]);
+  const shown=all.filter(r=>filter==='all'||(filter==='open' && r[2]==null)||(filter==='closed'&&r[2]!=null));
+  const cells=shown.map(([id,start,end,type,detail])=>{
+    const ongoing=end==null;
+    const secs=start-(end??0);
+    const duration=secs>=60?Math.floor(secs/60)+' мин '+secs%60+' с':secs+' с';
+    return button('event:'+id+':'+start,`<span><span class="date">27.12</span>${time(start)}</span>
+      <b>${titles[id]}</b>${type==='drive'?tag('Авария ПЧ',ongoing?'bad':'muted','warn'):tag('Связь с ПЛК',ongoing?'warm':'muted','diag')}
+      <span class="text">${detail}</span><span>${duration}</span>
+      <span class="${ongoing?type==='drive'?'bad':'warm':'muted'}">${ongoing?'Активно':time(end)}</span>${icon('charts')}`,
+      'entry '+(ongoing?'active':''),'title="Открыть график в момент события"');
+  });
+  return `<header><div class="title"><h1>Аварии и события</h1></div>
+      ${segment('scope',{all:'Все станции',...titles},scope,'Источник событий')}</header>
+    <div class="alert-summary">${objects.map(id=>{
+      const s=station(id);
+      return button('scope:'+id,`<span><h2>${s.name}</h2><small>${s.lost?'Состояние приводов неизвестно':s.fault?'Пример с подключёнными авариями':s.test?'Доступны события связи':'Контроль аварий четырёх ПЧ'}</small></span>
+        <span class="row">${status(s)}${alarm(s)}</span>`,'panel');
+    }).join('')}</div>
+    <div class="alarm-bar between">${segment('filter',{all:'Все события',open:'Активные',closed:'Завершённые'},filter,'Состояние события')}
+    <span class="hint">Последний час &nbsp;·&nbsp; Записей &nbsp;<b>${shown.length}</b></span></div>
+    <section class="event-table panel">
+    <div class="entry col"><span>Начало ↓</span><span>Станция</span><span>Тип</span><span>Событие</span><span>Длительность</span><span>Завершение</span><span></span></div>
+    ${cells.join('')||'<div class="empty">По выбранному фильтру записей нет.</div>'}
+    </section>
+    <p class="caption note">${icon('charts')}Выберите строку, чтобы открыть график этой станции в момент события.</p>`;
+}
+
+function diagnostics(){
+  const pair=(key,value)=>`<div class="data-pair"><span>${key}</span><b>${value}</b></div>`;
+  return `<header><div class="title"><h1>Диагностика связи</h1><span class="hint">Обе станции</span></div>
+    ${go('chart:all','Сравнить графики')}</header>
+    <section class="diagnostics">${objects.map(id=>{
+      const s=station(id);
+      const blocks=Array.from({length:60},(_,i)=>gaps(id).some(([a,b])=>a>60*(59-i)&&b<60*(60-i)));
+      return `<article class="panel"><div class="between"><h2>${s.name}</h2>${status(s)}</div>
+        <h3>Показания ПЛК через MasterOPC</h3>
+        ${pair('Качество OPC · счётчик',s.lost?'<span class="warm">BAD</span>':'<span class="ok">GOOD</span>')}
+        ${pair('Последняя принятая проба',time(s.lost?51:s.age))}
+        ${pair('Счётчик ПЛК',s.lost?'—':s.counter)}
+        ${pair('Время с обновления',s.lost?'51 с':s.age+' с')}
+        <h3>Связь за последний час</h3>
+        <div class="quality">${blocks.map(g=>`<i class="${g?'weak':''}"></i>`).join('')}</div>
+        <div class="between time"><span>14:00</span><span>14:30</span><span>15:00</span></div>
+        ${pair('Перерывы за час',gaps(id).length)}
+        ${pair('Самый долгий перерыв',Math.max(...gaps(id).map(([a,b])=>a-b))+' с')}
+        <p class="note muted">${icon('diag')}${id==='kut'?'Модем TELEOFIS · опрос 3 с назад · 4G · сигнал 30':'Показания модема Стенда не подключены'}</p>
+        <div class="between jump">${go('view:'+id,'Открыть станцию')}${go('alarms:'+id,'К событиям')}</div></article>`;
+    }).join('')}</section>
+    <p class="caption row">${tag('Минута без пропусков','ok')}${tag('Был перерыв','warm')}<i class="sep"></i>Показания модема и обмен с ПЛК проверяются раздельно.</p>`;
+}
+function draw(){
+  const nav=document.querySelector('nav');
+  nav.innerHTML=Object.entries(tabs).map(([k,t])=>button('view:'+k,icon(k)+t,'',view===k?'aria-current="page"':'')).join('')+
+    '<span class="sep"></span><button disabled>Настройки</button><button disabled>Насосы и каскад</button><button disabled>Пуск / Стоп</button><div class="lock">'+icon('lock')+'Просмотр</div>';
+  main.innerHTML=view==='all'?allPage():view==='charts'?charts():view==='alarms'?alarms():
+    view==='diag'?diagnostics():stationPage(station(view));
+  document.querySelector('footer').innerHTML=`<div class="note"><b class="row">${icon('draft')}ЭСКИЗ</b><span class="sep"></span>Условные показания · без управления</div>
+    <div class="row"><span>Сценарий</span>${segment('mode',modes,mode,'Примеры состояний')}</div>`;
+  if(view==='charts'){
+    showAt(instant);
+    document.querySelectorAll('.plot').forEach(svg=>{
+      const hit=e=>{
+        const box=svg.getBoundingClientRect();
+        const px=(e.clientX-box.left)*1020/box.width;
+        showAt(hours*3600*(995-px)/947);
+      };
+      svg.onpointerdown=hit;
+      svg.onpointermove=e=>{if(e.buttons)hit(e);};
+      svg.onkeydown=e=>{
+        if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+        e.preventDefault();
+        showAt(instant+(e.key==='ArrowLeft'?1:-1)*Math.max(1,hours*4));
+      };
+    });
+  }
+}
+frame.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-do]');
+  if(!b)return;
+  const [key,val,point]=b.dataset.do.split(':');
+  if(key==='view'){
+    if(val==='alarms'||val==='charts'){
+      scope=objects.includes(view)?view:view==='all'||view==='diag'?'all':scope;
+      filter='all';muted.clear();instant=0;
+    }
+    view=val;
+  }
+  if(key==='mode')mode=val;
+  if(key==='filter')filter=val;
+  if(key==='hours'){hours=Number(val);instant=0;}
+  if(key==='compare'){compare=val;muted.clear();}
+  if(key==='line'){
+    const i=Number(val);
+    if(muted.has(i))muted.delete(i);
+    else if((i<2?[0,1]:[2,3,4,5]).some(j=>i!==j&&!muted.has(j)))muted.add(i);
+  }
+  if(['scope','alarms','event','chart'].includes(key)){
+    scope=val;
+    filter='all';muted.clear();
+    if(key==='alarms')view='alarms';
+    if(key==='event'||key==='chart'){
+      view='charts';hours=1;instant=Number(point||0);
+    }
+  }
+  const restore=document.activeElement===b?b.dataset.do:null;
+  draw();
+  if(restore)frame.querySelector('[data-do="'+restore+'"]')?.focus({preventScroll:true});
+});
+function resize(){
+  const scale=Math.min(innerWidth/1366,innerHeight/768);
+  frame.style.transform='scale('+scale+')';
+  frame.style.left=(innerWidth-scale*1366)/2+'px';
+  frame.style.top=(innerHeight-scale*768)/2+'px';
+}
+window.addEventListener('resize',resize);
+draw();
+resize();
+</script>
+</body>
+</html>
