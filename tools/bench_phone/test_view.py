@@ -127,6 +127,26 @@ class Phone(unittest.TestCase):
         self.assertEqual(p.text_content("#count"),"")
         self.assertEqual(p.input_value("#key"),"")
 
+    def test_network_switch(self):
+        p = self.p
+        self.emit(1, 50)
+        self.emit(2, 56, step=100)
+        self.assertEqual(p.inner_text("#count"), "56")
+        p.evaluate("window.oldStream=window.feed")
+        p.context.set_offline(True)
+        p.get_by_text("Телефон без сети", exact=True).wait_for(timeout=3000)
+        self.assertTrue(p.evaluate("window.oldStream.closed"))
+        self.assertTrue(p.is_hidden("#data"))
+        p.context.set_offline(False)
+        p.get_by_text("Подключение", exact=True).wait_for(timeout=3000)
+        p.evaluate("msg=>window.oldStream.onmessage({data:JSON.stringify(msg)})",
+                   generate(self.key, 3, 62, step=200))
+        self.emit(4, 68, step=300)
+        self.assertTrue(p.is_hidden("#data"))
+        self.emit(5, 74, step=400)
+        self.assertEqual(p.inner_text("#count"), "74")
+        self.assertTrue(p.is_visible("#data"))
+
 
 if __name__=='__main__':
     unittest.main()
