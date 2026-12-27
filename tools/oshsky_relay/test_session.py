@@ -388,6 +388,29 @@ class Delivery(ExchangeFixture):
         self.assertIn("Resume.cmd", log.getvalue())
         self.assertEqual(len(self.runs), 1)
 
+    def test_wait_distinguishes_queue_from_history_without_disclosing_task(self):
+        jid = "desk-0332"
+        self.cloud.submit(jid, SOURCE, dict(SPEC, mode="manual", task="PRIVATE_TASK"))
+        self.step()
+
+        def waiting():
+            with patch("sys.stdout", new_callable=io.StringIO) as log:
+                s.deliver(self.desk, self.root, CHAT, Mock())
+            output = log.getvalue()
+            self.assertIn(jid, output)
+            for sensitive in ("PRIVATE_TASK", "PRIVATE_PROGRESS", CHAT, "PRIVATE_REPLY"):
+                self.assertNotIn(sensitive, output)
+            self.assertEqual(len(self.runs), 1)
+            self.assertNotIn(jid + ".report", self.desk.box.files)
+            return output
+
+        self.assertIn("добавление в очередь", waiting())
+        row = turn(self.runs[0], "PRIVATE_REPLY", status="interrupted")
+        self.turns.append(row)
+        self.assertIn("видно в истории", waiting())
+        row["items"].append(row["items"][0])
+        self.assertIn("нет отдельного хода", waiting())
+
     def test_only_signed_desk_manual_inline_with_no_private_file_instruction(self):
         spec = dict(SPEC, mode="manual", task='PRIVATE_COMMAND & $(other.exe)')
         self.cloud.submit("office-999", SOURCE, spec)
@@ -543,7 +566,9 @@ class Delivery(ExchangeFixture):
         with patch.object(s, "queue_message", side_effect=lost), self.assertRaises(r.Error):
             s.deliver(self.desk, self.root, CHAT)
         self.desk = self.listener()
-        self.step()
+        with patch("sys.stdout", new_callable=io.StringIO) as log:
+            self.step()
+        self.assertIn("desk-0001 Постановка в очередь не подтверждена", log.getvalue())
         self.assertEqual(len(self.runs), 1)
         with self.assertRaises(r.Error):
             s.deliver(self.desk, self.root, OTHER)

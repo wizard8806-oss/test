@@ -174,15 +174,18 @@ def instruction(job, *, legacy=False):
             "и последняя ровно [/desk]. Публикацию отчёта выполнит приёмник."), marker
 
 
+def matching_turn(turn, message):
+    inputs = [item for item in turn.get("items", []) if item.get("type") == "userMessage"]
+    if len(inputs) != 1:
+        return False
+    parts = inputs[0].get("content", [])
+    return len(parts) == 1 and parts[0].get("type") == "text" and parts[0].get("text") == message
+
+
 def extract(turns, message, marker):
     """Return the delimited answer to our exact input, or a local failure code."""
     for turn in turns:
-        items = turn.get("items", [])
-        inputs = [item for item in items if item.get("type") == "userMessage"]
-        if len(inputs) != 1:
-            continue
-        parts = inputs[0].get("content", [])
-        if len(parts) != 1 or parts[0].get("type") != "text" or parts[0].get("text") != message:
+        if not matching_turn(turn, message):
             continue
         # A separate app-server in CLI 0.179 can see a still-running TUI turn
         # as interrupted. Only an actual cancellation has a completion time.
@@ -192,7 +195,7 @@ def extract(turns, message, marker):
             return None, "turn_interrupted"
         if turn.get("status") != "completed" or turn.get("error"):
             return None
-        last = items[-1]
+        last = turn["items"][-1]
         if last.get("type") != "agentMessage" or last.get("phase") not in (None, "final_answer"):
             return None, "no_final_answer"
         lines = last["text"].strip().splitlines()
@@ -230,6 +233,15 @@ def finish(client, project, tid, path):
             "threadId": tid, "limit": 8, "sortDirection": "desc", "itemsView": "summary"})
         matched = extract(turns, expected, marker)
         if matched is None:
+            # Reuse the local snapshot. Queue acceptance alone says nothing about execution.
+            if any(matching_turn(turn, expected) for turn in turns):
+                detail = "Поручение видно в истории чата. Ожидаю итоговый ответ."
+            elif state.get("status") == "queued":
+                detail = ("Codex подтвердил добавление в очередь. "
+                          "Среди последних 8 ходов нет отдельного хода с этим поручением.")
+            else:
+                detail = "Постановка в очередь не подтверждена. Повторной отправки не будет."
+            print(jid, detail, flush=True)
             return False
         note, error = matched
         # Stable opaque label for comparing deliveries. The local UUID stays on this PC.
@@ -253,8 +265,8 @@ def deliver(client, project, tid, chat=None):
     r.check(client.worker and THREAD.fullmatch(tid), "Нужен локальный диалог Codex")
     marker = client.home / "inflight.json"
     if marker.exists() and not finish(client, project, tid, marker):
-        hint = " Если он закрыт, откройте Resume.cmd." if chat is None else ""
-        print("Ожидаю ответ в выбранном чате." + hint, flush=True)
+        if chat is None:
+            print("Если выбранный чат закрыт, откройте Resume.cmd.", flush=True)
         return
     candidates = []
     for name in client.box.files:
