@@ -207,6 +207,22 @@ begin
   Put('Vfd2CurrentSnapshotRaw',193); Put('Vfd2NativeState',1); Tick;
   if (P30Hz2.Text<>'34.8') or (P30Amps2.Text<>'19.3') or (P30Line2.Color<>PairTeal)
     or (P3OHz02.FontColor<>PairTeal) or (P30Hint1.Text<>'В каскаде') then Halt(10);
+  { The bench keeps reporting while Kut stops updating during a positive Hz sample.
+    Keep rendering each second so this tests the PLC clock, not a stalled UI. }
+  for I:=1 to 15 do begin
+    Seconds:=Seconds+1; Inc(Counter); PairTick;
+    if (P3OCount1.Text<>IntToStr(Counter)) or (P3OSP1.Text<>'4.3') then Halt(140);
+    if (I<15) and ((P3OHz02.Text<>'34.8') or (P3OPV0.Text<>'1.80')) then Halt(141);
+  end;
+  if (P3OHz02.Text<>'—') or (P3OPV0.Text<>'—') or (P3ORun0.Text<>'—')
+    or (P3OCount0.Text<>'—') or (P3OAlarm0.Text<>'Аварии неизвестны') then Halt(142);
+  Tick;
+  if (P3OPV0.Text<>'1.80') or (P3OHz02.Text<>'34.8') then Halt(143);
+  { Losing only the drive sample must not hide pressure or invent a stop. }
+  Put('Vfd2FreqState',0); Tick;
+  if (P3OHz02.Text<>'—') or (P3OPV0.Text<>'1.80')
+    or (P3OLinks.Text<>'Обе станции на связи') then Halt(144);
+  Put('Vfd2FreqState',2); Tick;
   Put('Vfd2FaultConfirmed',9); Tick;
   if (P30Alarm.FontColor<>PairRed) or (P30State2.FontColor<>PairRed) or (P30Code2.Text<>'9') then Halt(11);
   Put('Vfd2FaultOwnFresh',0); Tick;
