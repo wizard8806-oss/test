@@ -29,7 +29,7 @@ var
   RemoteDraftClient,BenchRemoteDraftClient,BenchSpOwner,SpDraftClient,SpDraftUserLabel,SpControlText:string;
   RemoteDraftCode,RemoteDraftUser,BenchRemoteDraftCode,BenchRemoteDraftUser,SpDraftRaw,SpDraftBase,
   BenchSpBase,BenchSpTarget,BenchSpMode,BenchSpUser,SpDraftUser,Actual,TestValue:Int64;
-  SpControlStage,Counter,Chose,Applied,Confirmed,GroupID,Changes:Integer;
+  SpControlStage,Counter,Chose,Applied,Confirmed,GroupID,Changes,BenchChose,BenchConfirmed:Integer;
   Selected:TM_TrendGroup;
   I:Integer;
   WritePhase:Int64;
@@ -109,18 +109,28 @@ begin
   Actual:=BenchSpTarget; Inc(Applied); BenchCancelDraft;
 end;
 procedure RemoteForget;begin RemoteDraftCode:=0; RemoteConfirmButton.Enabled:=False; end;
-procedure BenchRemoteForget;begin BenchRemoteDraftCode:=0; end;
+procedure BenchRemoteForget;begin BenchRemoteDraftCode:=0; BenchRemoteConfirmButton.Enabled:=False; end;
 function RemoteCodeValid(Action:Integer):Boolean;
-begin Result:=(Action=1) or (Action=2) or (Action=12) or (Action=22);end;
+begin
+  Result:=(Action=1) or (Action=2) or ((Action>=11) and (Action<=14))
+    or ((Action>=21) and (Action<=24));
+end;
 procedure OshRemotePrepare(Action:Integer;const C,U:string;ID:Int64);
 begin
   RemoteDraftCode:=Action; RemoteDraftClient:=C; RemoteDraftUser:=ID;
   RemoteDraftAt:=Seconds; Inc(Chose);
 end;
 procedure BenchOshRemotePrepare(Action:Integer;const C,U:string;ID:Int64);
-begin Halt(111); end;
+begin
+  BenchRemoteDraftCode:=Action; BenchRemoteDraftClient:=C; BenchRemoteDraftUser:=ID;
+  BenchRemoteDraftAt:=Seconds; Inc(BenchChose);
+end;
 procedure OshRemoteConfirm(const C,U:string;ID:Int64); begin Inc(Confirmed); RemoteForget; end;
-procedure BenchOshRemoteConfirm(const C,U:string;ID:Int64); begin Halt(112); end;
+procedure BenchOshRemoteConfirm(const C,U:string;ID:Int64); begin
+  if (BenchRemoteDraftClient<>C) or (BenchRemoteDraftUser<>ID) or not BenchRemoteConfirmButton.Enabled
+    then Halt(112);
+  Inc(BenchConfirmed); BenchRemoteForget;
+end;
 procedure ShowMessageClient(const C,Title,Txt:string);begin end;
 @@CODE@@
 procedure Tick;
@@ -345,6 +355,49 @@ begin
   if P3OPoint0_59.Visible then Halt(169);
   Put('PressureSourceOK',1);for I:=1 to 10 do Tick;
   if not P3OPoint0_59.Visible or P3OPoint0_58.Visible then Halt(170);
+  { Manual and AUTO routes for all four drives. A different client, a
+    different page, a missing reply, and a duplicate click never confirm. }
+  if (BenchChose<>0) or (BenchConfirmed<>0) then Halt(171);
+  Stand('StationMode',20);Tick;
+  for I:=1 to 4 do begin
+    PairChoose(1,10+I,'B','Operator',123);
+    PairDecide(1,True,'B','Operator',123);
+    if (BenchConfirmed<>2*(I-1)) or (BenchRemoteDraftCode<>10+I) then Halt(172);
+    BenchRemoteConfirmButton.Enabled:=True; Tick;
+    PairDecide(1,True,'A','Operator',123);
+    PairAutoDecide(1,True,'B','Operator',123);
+    if BenchConfirmed<>2*(I-1) then Halt(173);
+    PairDecide(1,True,'B','Operator',123);PairDecide(1,True,'B','Operator',123);
+    if BenchConfirmed<>2*I-1 then Halt(174);
+    Tick;PairChoose(1,20+I,'B','Operator',123);
+    BenchRemoteConfirmButton.Enabled:=True; Tick;
+    PairDecide(1,True,'B','Operator',123);
+    if (BenchConfirmed<>2*I) or (Confirmed<>1) then Halt(175);
+  end;
+  Stand('StationMode',10);Tick;
+  for I:=1 to 2 do begin
+    PairChoose(1,I,'B','Operator',123);BenchRemoteConfirmButton.Enabled:=True;Tick;
+    PairDecide(1,True,'B','Operator',123);
+    if not P3RChoice13.Visible or P31Accept.Visible or (BenchConfirmed<>7+I) then Halt(176);
+    PairAutoDecide(1,True,'B','Operator',123);
+    if BenchConfirmed<>8+I then Halt(177);
+  end;
+  { Concurrent clients on different branches cannot confirm one another's edits. }
+  Stand('FollowersFrequencyRaw',350); Put('StationMode',20); Tick;
+  PairEdit(1,5,'37.1','B','Operator',123);
+  PairEdit(0,4,'23.4','A','Name',123);
+  PairDecide(1,True,'A','Name',123);PairDecide(0,True,'B','Operator',123);
+  if not P30Accept.Visible or not P31Accept.Visible then Halt(178);
+  PairDecide(1,True,'B','Operator',123);PairDecide(0,True,'A','Name',123);
+  if (GetVariableByAddress(ProcessItemPrefix+'Pump4ManualFrequencyViewRaw').Value<>234)
+    or (GetVariableByAddress('Стенд.Device1.FollowersFrequencyRaw').Value<>371) then Halt(179);
+  Stand('FollowersFrequencyRaw',371);Tick;
+  if (PairWaitSlot[1]<>0) or (PairWaitSlot[0]<>4) then Halt(180);
+  { A pending frequency readback may not suppress the regular STOP path. }
+  PairChoose(0,24,'A','Name',123);RemoteConfirmButton.Enabled:=True;Tick;
+  if not P30Accept.Visible or (RemoteDraftCode<>24) then Halt(181);
+  PairDecide(0,True,'A','Name',123);
+  if Confirmed<>2 then Halt(182);
   Seconds:=Seconds+16; PairTick;
   if (P30Count.Text<>'—') or (P31SP.Text<>'—') then Halt(34);
   WriteLn('Pair native OK');

@@ -91,14 +91,18 @@ def grouped_size(parts, silence):
     return size
 
 
-def positions():
+def cycle_map():
     source = Path(__file__).resolve().parents[1] / "oshsky-antenna-50684ff/replay/fc03.csv"
     with source.open(encoding="utf-8", newline="") as stream:
         rows = [(int(r["pdu"]), int(r["words"])) for r in csv.DictReader(stream)
                 if r["scheme"] == "base"]
     cycle = rows[:18]
     assert rows == cycle * 3 and cycle[12][0] == 2840
-    lengths = [5 + 2 * n for _, n in cycle]
+    return cycle
+
+
+def positions():
+    lengths = [5 + 2 * n for _, n in cycle_map()]
     result = []
     for event, (prefix, portion, wait, resume) in zip(EVENTS, PREFIXES, strict=True):
         assert event[-1] - event[0] == wait + resume
