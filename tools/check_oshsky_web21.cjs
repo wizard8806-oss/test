@@ -49,3 +49,25 @@ for(const [n,stamp,dt] of [[1,run,-1000],[2,'20261220235959',0],[3,'202612210002
  assert.equal(reconnect.valid(t+dt,dt+1000),n===2||n===4,'require second fresh frame after silence');
 }
 console.log('PASS same-run recovery after 123s');
+
+const {ModemGuard}=require(path.join(base,'GUARD.JS'));
+const service={station:'kut',source:'SERVICE',sampled:t,published:t,state:0,signal:30,network:'4G',mv:11675};
+const m=new ModemGuard();
+m.accept(service,t,0);
+assert.equal(m.remaining(t+14000,14000),1000);
+m.accept({...service,published:t+14000},t+14000,14000);
+assert.equal(m.remaining(t+15000,15000),0,'repeat must not prolong a measurement');
+assert.equal(m.remaining(t+14000,16000),0,'clock went back');
+m.reset();m.accept(service,t+100,100);
+assert(!m.probe,'no replay on visibility reset');
+for(const patch of [{station:'bench'},{source:'MAIN'},{sampled:t+1},{published:t+1},
+                    {sampled:t-15000},{published:t-20000},{state:2},{network:'4GS'},
+                    {signal:33},{mv:-1},{signal:'30'},{sampled:NaN}]){
+ const invalid=new ModemGuard();
+ invalid.accept({...service,...patch},t,0);
+ assert(!invalid.probe,JSON.stringify(patch));
+}
+m.accept({...service,published:t+16000,sampled:t+15900},t+16000,16000);
+assert.equal(m.remaining(t+16000,16000),14900);
+m.accept(null,t+16001,16001);assert(!m.probe);
+console.log('PASS: independent SERVICE source, time, values, replay, explicit loss and recovery');
