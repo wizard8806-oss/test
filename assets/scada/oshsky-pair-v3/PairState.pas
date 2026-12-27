@@ -121,7 +121,7 @@ begin
   J:=Site*3;
   PairRow[J+2]:=PairRow[J+1]; PairRow[J+1]:=PairRow[J];
   PairInk[J+2]:=PairInk[J+1]; PairInk[J+1]:=PairInk[J];
-  PairRow[J]:=FormatDateTime('hh:nn:ss',Now)+'    '+Caption; PairInk[J]:=Ink;
+  PairRow[J]:=TimeToStr(Now)+'    '+Caption; PairInk[J]:=Ink;
   Msg:=PairName(Site)+' · '+Caption;
   try
     if Alarm then AddMessageToGroup(Now,mkAlarm,PairGroup(Site),Msg,True,False)

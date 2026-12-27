@@ -1,9 +1,8 @@
-{ Same seven bit conditions as the saved station message catalogue.
-  A communication alarm is not a drive fault code or a cascade exclusion. }
+{ PLC 95.A010..017 and 95.W010..017 export readiness and link independently. }
 function PairDriveAlarm(Lo: Int64; N: Integer): string;
 begin
   Result:='';
-  if (Lo<0) or (N<2) or (N>4) then Exit;
+  if (Lo<0) or (N<1) or (N>4) then Exit;
   if (Lo and (1 shl (8+N)))<>0 then Result:='Нет связи или ожидание опроса'
   else if (Lo and (1 shl (4+N)))<>0 then Result:='Нет готовности';
 end;
@@ -12,7 +11,7 @@ function PairMaskText(Lo, Hi: Int64): string;
 var N: Integer; Reason: string;
 begin
   Result:='';
-  for N:=2 to 4 do begin
+  for N:=1 to 4 do begin
     Reason:=PairDriveAlarm(Lo,N);
     if (Result='') and (Reason<>'') then Result:='ПЧ'+IntToStr(N)+' · '+Reason;
   end;

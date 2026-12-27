@@ -195,7 +195,7 @@ begin
   Put('AlarmLo',0); Put('AlarmHi',0); Tick;
   if (Changes<>I+5) or (P30Alarm.FontColor<>PairGreen) then Halt(90);
   if Pos('Давление недостоверно',PairMaskText(8,0))<>1 then Halt(93);
-  for I:=2 to 4 do begin
+  for I:=1 to 4 do begin
     if Pos('ПЧ'+IntToStr(I)+' · Нет готовности',PairMaskText(1 shl (I+4),0))<>1 then Halt(94);
     if Pos('ПЧ'+IntToStr(I)+' · Нет связи',PairMaskText(1 shl (I+8),0))<>1 then Halt(95);
   end;

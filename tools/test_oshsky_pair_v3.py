@@ -125,6 +125,9 @@ class Native(unittest.TestCase):
             "INIT": "\n".join(f"  {key}:={kind}.Create;" for kind, names in groups.items() for key in names),
         }.items():
             code = code.replace("@@" + k + "@@", part)
+        # Simple-Editor accepts TimeToStr(Now) but not all of SysUtils.
+        self.assertNotIn("formatdatetime(", code.lower())
+        self.assertIn("TimeToStr(Now)", code)
         compiler = fpc()
         with tempfile.TemporaryDirectory() as path:
             src = Path(path) / "check.pas"
