@@ -1,9 +1,12 @@
-"""Exercise the synthetic phone view. No listening socket, station or VM."""
+"""Exercise the phone demo and the offline reader against archived lab rows. No listening socket, station or VM."""
+import csv
 import importlib.util
+import json
 import shutil
 import unittest
+from pathlib import Path
 
-from build_oshsky_mobile_demo import build
+from build_oshsky_mobile_demo import ASSETS, build
 
 
 class Package(unittest.TestCase):
@@ -35,7 +38,9 @@ class Phone(unittest.TestCase):
         page.on("pageerror", lambda err: self.errors.append(str(err)))
         page.on("request", lambda req: self.errors.append(req.resource_type))
         page.route("**/*", lambda route: route.abort())
-        page.clock.install()
+        # Keep host scheduling out of the one-second publication boundary.
+        page.clock.install(time="2026-12-27T08:00:00Z")
+        page.clock.pause_at("2026-12-27T08:00:01Z")
         page.set_content(build())
         page.clock.run_for(2200)
         self.assertTrue(page.locator("#live").is_visible())
@@ -116,6 +121,154 @@ class Phone(unittest.TestCase):
         p.locator("#events .card").nth(1).click()
         self.assertIn("Нет замера", p.inner_text("#values"))
         self.assertIn("Неполная минута", p.inner_text("#minute"))
+
+    def test_graph_without_events_and_pinned_time(self):
+        p = self.page
+        p.evaluate("feed=[]")
+        p.locator("nav button").nth(3).tap()
+        self.assertTrue(p.locator("#eventActions").is_hidden())
+        self.assertTrue(p.locator("#point").is_enabled())
+        self.assertEqual(1, p.evaluate("$('drive').selectedIndex"))
+        self.assertEqual(3, p.locator("#legend strong").count())
+        self.assertIn("3,0", p.locator("#legend strong").nth(1).inner_text())
+        first = p.evaluate("pos")
+        p.clock.run_for(6100)
+        self.assertGreater(p.evaluate("pos"), first)
+        p.locator("#plot").tap(position={"x": 185, "y": 80})
+        chosen = p.evaluate("pos")
+        self.assertLess(chosen, first)
+        self.assertIn("0,0", p.locator("#legend strong").last.inner_text())
+        self.assertFalse(p.text_content("#gapNotice"))
+        self.assertAlmostEqual(chosen, p.evaluate("center"), delta=2000)
+        p.clock.run_for(6200)
+        self.assertEqual(p.evaluate("pos"), chosen)
+        p.select_option("#drive", index=0)
+        self.assertEqual(p.evaluate("pos"), chosen)
+        self.assertIn("0,0", p.locator("#legend strong").last.inner_text())
+        p.click("#recent")
+        self.assertEqual(p.evaluate("pos"), p.evaluate("rows.at(-1)[0]"))
+        p.evaluate("() => {feed=[]; rows=[]; graph()}")
+        self.assertIn("Нет записей", p.inner_text("#episode"))
+        self.assertFalse(p.text_content("#legend"))
+        self.assertFalse(p.text_content("#values"))
+
+    def test_gaps_are_local_to_each_signal(self):
+        p = self.page
+        p.locator("nav button").nth(3).tap()
+        p.select_option("#period", "1800")
+        self.assertEqual(3, p.locator("#gaps option").count())
+        p.select_option("#gaps", index=1)
+        self.assertIn("Нет проб · 23 с", p.inner_text("#gapNotice"))
+        self.assertIn("Нет замера", p.inner_text("#values"))
+        self.assertEqual(3, p.inner_text("#legend").count("—"))
+        p.select_option("#gaps", index=2)
+        self.assertIn("Нет частоты · 9 с", p.inner_text("#gapNotice"))
+        self.assertEqual(1, p.inner_text("#legend").count("—"))
+        p.select_option("#drive", index=2)
+        self.assertIn("0,0", p.locator("#legend strong").last.inner_text())
+        self.assertFalse(p.text_content("#gapNotice"))
+        self.assertEqual(2, p.locator("#gaps option").count())
+        p.select_option("#channel", index=2)
+        self.assertEqual(1, p.locator("#legend strong").count())
+        p.select_option("#period", "120")
+        self.assertTrue(p.locator("#gaps").is_hidden())
+
+    def test_same_second_and_evicted_event(self):
+        p = self.page
+        p.locator("#live .pump").nth(1).tap()
+        p.locator("#events .card").first.tap()
+        p.evaluate("""() => {
+          const clone=rows.find(r=>r[3]===2&&r[0]===pos).slice();
+          clone[2]+=10000;clone[4]=42.7;
+          rows.push(clone);graph();
+        }""")
+        p.select_option("#number", index=1)
+        self.assertIn("42,7", p.inner_text("#legend"))
+        p.evaluate("rows.pop();graph()")
+        self.assertIn("отсутствует", p.inner_text("#info"))
+        self.assertEqual(3, p.inner_text("#legend").count("—"))
+        p.evaluate("feed=[];graph()")
+        self.assertIn("Событие отсутствует", p.inner_text("#episode"))
+        self.assertFalse(p.text_content("#values"))
+        p.click("#recent")
+        self.assertIn("Последняя запись", p.inner_text("#episode"))
+
+    def test_shared_time_and_discontinuities(self):
+        p = self.page
+        result = p.evaluate("""() => {
+          const row=(t,run,id,hz=0)=>[t*1000,run,id,2,hz,0,2.6,3];
+          const a=row(1,1,1),b=row(2,1,2),c=row(2,1,3,null);
+          return [consecutive(a,b),consecutive(b,c),consecutive(a,row(3,1,2)),
+                  consecutive(a,row(2,2,2)),consecutive(a,row(2,1,5)),
+                  missingRanges([a,b,c],[4]),missingRanges([a,row(3,2,1)],[4])];
+        }""")
+        self.assertEqual(result, [True, False, False, False, False, [], []])
+
+    def test_lab_excerpt_with_empty_events(self):
+        folder = Path(__file__).resolve().parents[1] / "docs/reports/oshsky-phone-view-21"
+        rows = []
+        for drive in range(1, 5):
+            with (folder / f"drive{drive}.csv").open(encoding="utf-8-sig") as stream:
+                for record in csv.DictReader(stream):
+                    rows.append([int(record[k]) for k in ("observed_ms", "run_id", "seq", "drive")] +
+                                [float(record[k]) if record[k] else None for k in
+                                 ("hz", "amps", "pressure_bar", "accepted_bar")])
+        # Use the lab's actual script callbacks, including asynchronous loading
+        # of a PAST.JS with no events and a silent NOW.JS. Fulfil in memory.
+        lab = "https://phone21.invalid/"
+        sources = {lab + name: (ASSETS / name).read_text(encoding="utf-8")
+                   for name in ("INDEX.HTM", "GUARD.JS", "VIEW.JS")}
+        sources[lab + "NOW.JS"] = ""
+        sources[lab + "PAST.JS"] = (
+            "snapshot({at:1797794712000,events:[],rows:" + json.dumps(rows) + "});")
+        seen = set()
+
+        def fixture(route):
+            url = route.request.url.partition("?")[0]
+            if url not in sources:
+                self.errors.append("unexpected request")
+                route.abort()
+                return
+            seen.add(url)
+            mime = "text/html" if url.endswith(".HTM") else "application/javascript"
+            route.fulfill(body=sources[url], content_type=mime + "; charset=utf-8")
+
+        p = self.browser.new_page(viewport={"width": 360, "height": 640},
+                                  is_mobile=True, has_touch=True)
+        self.addCleanup(p.close)
+        p.on("pageerror", lambda error: self.errors.append(str(error)))
+        p.route("**/*", fixture)
+        p.goto(lab + "INDEX.HTM")
+        p.wait_for_function("rows.length > 0", timeout=4000)
+        p.locator("nav button").nth(3).tap()
+        self.assertEqual(set(sources), seen)
+        self.assertEqual(68, p.evaluate("rows.length"))
+        self.assertIn("Нет обновлений", p.inner_text("#recent"))
+        self.assertFalse(p.locator("#live").is_visible())
+        self.assertTrue(p.locator("#eventActions").is_hidden())
+
+        def at(seq, drive):
+            p.select_option("#drive", index=drive-1)
+            p.evaluate("id => move(rows.find(r=>r[2]===id)[0])", seq)
+
+        def display():
+            return [item.replace(chr(160), " ") for item in
+                    p.locator("#legend strong").all_text_contents()]
+
+        at(915, 4)
+        self.assertEqual(display(), ["3,8 бар", "4,3 бар", "— Гц"])
+        selected = p.evaluate("pos")
+        p.select_option("#drive", index=2)
+        self.assertEqual(display()[-1], "0,0 Гц")
+        self.assertEqual(p.evaluate("pos"), selected)
+        at(930, 4)
+        self.assertEqual(display()[-1], "0,0 Гц")
+        at(932, 4)
+        self.assertEqual(display(), ["— бар", "4,3 бар", "35,0 Гц"])
+        at(1545, 4)
+        p.evaluate("move(pos+7000)")
+        self.assertIn("Нет замера", p.inner_text("#values"))
+        self.assertEqual(display(), ["— бар", "— бар", "— Гц"])
 
     def test_phone_sizes(self):
         p = self.page

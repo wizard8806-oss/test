@@ -73,6 +73,26 @@ section,.card{margin-bottom:10px}
 @media(min-width:580px){nav button{display:flex;align-items:center;justify-content:center;gap:7px;font-size:.92em}.pumps{grid-template-columns:repeat(4,minmax(0,1fr))}.lineplot{height:86px}#plot{height:186px}}
 @media(max-width:375px){:root{--pad:10px}header{padding:6px 0}h1{font-size:1.1em}.metrics strong{font-size:1.6em}.pump{padding:9px}.lineplot{height:48px}#sample{font-size:.78em}.grid{gap:6px}}
 @media(max-height:450px){nav button{min-height:44px}.logo{width:24px}header{padding:4px 0}#plot{height:105px}}
+.chartTools{display:grid;grid-template-columns:1fr 1.8fr 1.2fr;gap:5px;margin:8px 0}
+.chartTools select{padding:5px;font-size:.95em}
+#recent{font-size:.9em;color:var(--blue)}
+#episode{font-size:.93em;line-height:1.45}#episode small{display:block}
+#legend{display:flex;gap:4px;align-items:start;padding:7px 0 0;font-size:.89em}
+#legend>div{flex:1}
+#legend strong{display:block;font-size:1.27em;line-height:1.4}
+#gapNotice:not(:empty){color:var(--loss);font-size:.92em;margin:8px 0 1px}
+#plot{cursor:crosshair}
+#recent:disabled{color:var(--muted);opacity:1;background:none;border-color:transparent}#recent.bad{color:var(--warm)}
+#legend span{display:inline-flex;align-items:center;gap:5px}
+#legend span:before{content:'';width:14px;height:0;border-top:3px solid}
+#legend .dashed:before{border-top-style:dashed}
+#axis{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#plot{height:clamp(158px,47vw,280px);margin:9px 0 4px}
+#history #gaps{margin-top:10px;color:var(--warm)}#history #info{margin:0 0 8px}
+#history #values{font-variant-numeric:tabular-nums}
+#history .caption{margin:4px 0}
+@media(max-width:374px){.chartTools{grid-template-columns:1.1fr 2fr}.chartTools #period{grid-column:span 2}}
+@media(max-height:440px){#plot{height:150px}}
 </style>
 </head>
 <body>
@@ -91,13 +111,18 @@ section,.card{margin-bottom:10px}
 <div id="frame"><div id="warning" role="status">Ожидание данных ПЛК</div><div id="live" hidden></div></div>
 <div id="radio" hidden></div>
 <div id="events" hidden></div>
-<section id="history" hidden><b>Архив · МСК</b><div id="episode"></div>
-<div class="grid"><button id="backEvents">К событиям</button><button id="atEvent">К событию</button></div>
-<div class="grid"><select id="drive" aria-label="Привод"><option>ПЧ1</option><option>ПЧ2</option><option>ПЧ3</option><option selected>ПЧ4</option></select>
-<select id="channel" aria-label="Канал"><option>Частота, Гц</option><option>Ток, А</option><option>Давление, бар</option><option>Уставка, бар</option></select></div>
-<select id="period" aria-label="Период"><option value="120">±60 с</option><option value="300">±150 с</option><option value="1800">±15 мин</option></select>
-<canvas id="plot" width="700" height="260"></canvas><div id="axis"></div><input id="point" aria-label="Секунда" type="range"><div class="grid"><button id="prev">−1 с</button><button id="next">+1 с</button></div>
-<div id="info"></div><select id="number" aria-label="Номер пробы"></select><div id="values"></div><div id="minute"></div></section>
+<section id="history" hidden>
+<div class="split"><b>Архив · МСК</b><button id="recent">К последней пробе</button></div>
+<div id="episode"></div>
+<div class="grid" id="eventActions"><button id="backEvents">К событиям</button><button id="atEvent">К событию</button></div>
+<div class="chartTools"><select id="drive" aria-label="Привод"><option>ПЧ1</option><option selected>ПЧ2</option><option>ПЧ3</option><option>ПЧ4</option></select>
+<select id="channel" aria-label="Канал"><option>Частота, Гц</option><option>Ток, А</option><option>Давление, бар</option><option>Уставка, бар</option><option selected>Давление и Гц</option></select>
+<select id="period" aria-label="Период"><option value="120">2 мин</option><option value="300" selected>5 мин</option><option value="1800">30 мин</option></select></div>
+<div id="legend"></div>
+<canvas id="plot" width="700" height="380" aria-label="Архив показаний. Выберите время касанием или ползунком."></canvas><div id="axis"></div><div id="gapNotice" role="status"></div><input id="point" aria-label="Секунда" type="range"><div class="grid"><button id="prev">−1 с</button><button id="next">+1 с</button></div>
+<div id="info"></div><select id="number" aria-label="Номер пробы"></select><div id="values"></div><div id="minute"></div>
+<select id="gaps" aria-label="Перейти к пропуску" hidden></select>
+</section>
 </main>
 <footer><span>Automatika_KG</span><span id="status">Архив · ожидание</span></footer>
 <script src="GUARD.JS"></script><script src="VIEW.JS"></script></body></html>

@@ -9,8 +9,13 @@
               FAULT4:[4,'FAULT',9],LINK4:[4,'NO_REPLY',0]};
  function reading(ms){
   const t=(ms-start)/1000;
-  const pressure=2.84+.105*Math.sin(t/15)+.033*Math.sin(t/5)+.009*Math.cos(t/1.4);
-  const hz=35-2.7*Math.sin(t/15)+1.3*Math.cos(t/4);
+  // A recorded zero and a missing value must look different. This synthetic
+  // stop and ramp deliberately do not coincide with either telemetry gap.
+  const normal=2.92+.055*Math.sin(t/15)+.018*Math.sin(t/5)+.005*Math.cos(t/1.4);
+  const fraction=Math.min(1,Math.max(0,(1585-t)/9,(t-1700)/12));
+  const slack=Math.min(1,Math.max(0,Math.min((t-1585)/115,(1740-t)/40)));
+  const pressure=normal-.36*slack;
+  const hz=fraction*(35-2.7*Math.sin(t/15)+1.3*Math.cos(t/4));
   return {seq:1+t,pressure:+pressure.toFixed(2),hz:+hz.toFixed(1),amps:+(hz*.55).toFixed(1)};
  }
  function append(ms,mode){
@@ -49,8 +54,9 @@
   }
   const dec=n=>n.toFixed(1).replace('.',',');
   const flag=['FAULT4','LINK4','PRESS'].includes(mode)?mode:'OK';
+  const status=hz>0?'Работа\n'+dec(hz)+' Гц · '+dec(amps)+' А':'Остановлен';
   const plc=mode==='plc'?null:[run,String(seq),stamp(ms),'OK',pressure.toFixed(2),'300','AUTO','99',
-    'Остановлен','Работа\n'+dec(hz)+' Гц · '+dec(amps)+' А','Остановлен','Остановлен',flag,'END'+run+'/'+seq];
+    'Остановлен',status,'Остановлен','Остановлен',flag,'END'+run+'/'+seq];
   const service=mode==='radio'?null:{station:'kut',source:'SERVICE',sampled:ms,published:ms,state:0,signal:30,network:'4G',mv:11675};
   append(ms,mode);
   while(initial.length&&initial[0][0]<ms-2400000)initial.splice(0,4);

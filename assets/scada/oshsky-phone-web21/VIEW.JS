@@ -197,74 +197,210 @@ function list(){
   const b=box(target,'','card','button');
   box(b,(e[1]?'ПЧ'+e[1]:'Станция')+' · '+kind(e),'','strong');
   box(b,date(e[4])+' · ID '+e[0]);box(b,resolution(e));box(b,ack(e),'','small');
-  b.onclick=()=>{selection=e[0];if(e[1]>=1&&e[1]<=4)$('drive').selectedIndex=e[1]-1;center=pos=Math.floor(e[4]/1000)*1000;selectedKey=null;openPage(3)};
+  b.onclick=()=>{follow=false;selection=e[0];if(e[1]>=1&&e[1]<=4)$('drive').selectedIndex=e[1]-1;center=pos=Math.floor(e[4]/1000)*1000;selectedKey=null;openPage(3)};
  }
 }
+// A moving right edge is used only in the latest view. Any cursor action pins
+// the visible interval. An event ID stays selected even when it is evicted.
+let follow=true;
+const chartColors={4:'#ffbf70',5:'#cca7ff',6:'#68c7ff',7:'#5be2bf'};
+const units=['Гц','А','бар','бар'];
+const seconds=ms=>Math.floor(ms/1000)*1000;
+function latest(){
+ selection=null;selectedKey=null;follow=true;center=pos=null;
+ openPage(3);
+}
+$('recent').onclick=latest;
 $('backEvents').onclick=()=>openPage(2);
 $('atEvent').onclick=()=>{
  const ev=feed.find(e=>e[0]===selection);
  if(!ev)return;
  if(ev[1]>=1&&ev[1]<=4)$('drive').selectedIndex=ev[1]-1;
- center=Math.floor(ev[4]/1000)*1000;move(center);
+ center=seconds(ev[4]);move(center);
 };
+function emptyGraph(message){
+ $('episode').textContent=message;
+ for(const id of ['point','prev','next','atEvent'])$(id).disabled=true;
+ for(const id of ['legend','axis','info','values','number','minute','gaps','gapNotice'])$(id).replaceChildren();
+ $('number').hidden=$('gaps').hidden=true;
+ const plot=$('plot');
+ plot.getContext('2d').clearRect(0,0,plot.width,plot.height);
+}
+function consecutive(a,b){
+ return a&&a[1]===b[1]&&a[2]+1===b[2]&&b[0]>a[0]&&b[0]-a[0]<2000;
+}
+// Only mark bounded missing seconds. A valid zero, the time outside the
+// captured series and the transition between two series are not outages.
+function missingRanges(data,columns){
+ const gaps=[];
+ let previous,missing;
+ for(let i=0;i<data.length;i++){
+  const r=data[i];
+  if(previous&&previous[1]===r[1]&&r[0]>previous[0]){
+   if(r[0]-previous[0]>=2000){
+    gaps.push({start:previous[0]+1000,end:r[0]-1000,label:'Нет проб'});
+    missing=null;
+   }
+  }else missing=null;
+  const duplicate=data[i-1]?.[0]===r[0]||data[i+1]?.[0]===r[0];
+  const absent=columns.filter(ch=>r[ch]==null);
+  if(absent.length&&!duplicate){
+   const label='Нет '+absent.map(ch=>['частоты','тока','давления','уставки'][ch-4]).join(', ');
+   if(missing&&missing.label===label&&consecutive(previous,r))missing.end=r[0];
+   else{missing={start:r[0],end:r[0],label};gaps.push(missing)}
+  }else missing=null;
+  previous=r;
+ }
+ return gaps;
+}
+function plotValue(value,column){
+ if(value==null)return '—';
+ const places=column>=6&&Math.round(value*100)%10!==0?2:1;
+ return value.toFixed(places);
+}
+function drawPlot(data,lo,hi,columns,event,selected){
+ const plot=$('plot'),ctx=plot.getContext('2d'),legend=$('legend');
+ const pair=columns.length>1;
+ legend.replaceChildren();
+ for(const ch of columns){
+  const card=box(legend,'');
+  card.style.color=chartColors[ch];
+  box(card,['Частота','Ток','Давление','Уставка'][ch-4],ch===7?'dashed':'','span');
+  box(card,plotValue(selected?.[ch],ch).replace('.',',')+' '+units[ch-4],'','strong');
+ }
+ const w=plot.width,h=plot.height,left=76,right=w-12;
+ const x=t=>left+(right-left)*(t-lo)/(hi-lo);
+ const gaps=missingRanges(data,columns);
+ ctx.clearRect(0,0,w,h);
+ ctx.fillStyle='#4c3436';
+ for(const gap of gaps){
+  const a=x(gap.start-500),b=x(gap.end+500);
+  ctx.fillRect(Math.max(a,left),0,Math.max(2,Math.min(right,b)-Math.max(a,left)),h);
+ }
+ function lane(channels,top,bottom){
+  let low=Infinity,high=-Infinity;
+  for(const row of data)for(const ch of channels){
+   if(Number.isFinite(row[ch])){
+    low=Math.min(low,row[ch]);high=Math.max(high,row[ch]);
+   }
+  }
+  if(!Number.isFinite(low))low=high=0;
+  const pressure=channels[0]>=6;
+  const step=pressure ? .1 : 5;
+  const min=pressure?Math.max(0,Math.floor(low/step-1)*step):0;
+  const max=Math.max(min+step,Math.ceil(high/step+(pressure?1:0))*step);
+  const y=v=>bottom-(v-min)/(max-min)*(bottom-top);
+  ctx.font='23px Arial';ctx.textAlign='right';ctx.textBaseline='middle';
+  ctx.strokeStyle='#2a4356';ctx.lineWidth=1.5;
+  for(const tick of [min,(min+max)/2,max]){
+   ctx.beginPath();ctx.moveTo(left,y(tick));ctx.lineTo(right,y(tick));ctx.stroke();
+  }
+  ctx.fillStyle='#bfd0db';
+  const fmt=n=>n.toFixed(pressure?1:0).replace('.',',');
+  ctx.fillText(fmt(max),left-12,top);ctx.fillText(fmt(min),left-12,bottom);
+  ctx.fillText(units[channels[0]-4],left-12,(bottom+top)/2);
+  for(const ch of channels){
+   ctx.beginPath();ctx.strokeStyle=ctx.fillStyle=chartColors[ch];
+   ctx.lineWidth=ch===7?3:4;ctx.lineJoin='round';
+   if(ch===7)ctx.setLineDash([13,8]);
+   let prev;
+   for(const r of data){
+    if(!Number.isFinite(r[ch])){prev=null;continue}
+    if(consecutive(prev,r))ctx.lineTo(x(r[0]),y(r[ch]));
+    else{
+     ctx.moveTo(x(r[0]),y(r[ch]));
+     ctx.fillRect(x(r[0])-2,y(r[ch])-2,4,4);
+    }
+    prev=r;
+   }
+   ctx.stroke();ctx.setLineDash([]);
+  }
+ }
+ if(pair){lane([6,7],23,174);lane([4],220,h-23)}
+ else lane(columns,25,h-25);
+ if(event&&lo<=event[4]&&event[4]<=hi){
+  ctx.fillStyle='#ff8675';ctx.fillRect(x(event[4])-6,0,12,18);
+ }
+ ctx.fillStyle='#fafafa';ctx.fillRect(x(pos)-1.5,0,3,h);
+ const axis=$('axis');axis.replaceChildren();
+ box(axis,date(lo).slice(11,19),'','span');
+ if(gaps.length)box(axis,'Есть пропуски','loss','span');
+ box(axis,date(hi).slice(11,19),'','span');
+ const activeGap=gaps.find(g=>g.start<=pos&&pos<=g.end);
+ $('gapNotice').textContent=activeGap?activeGap.label+' · '+((activeGap.end-activeGap.start)/1000+1)+' с в этом интервале':'';
+ const picker=$('gaps');
+ picker.hidden=!gaps.length;
+ picker.replaceChildren(new Option('Перейти к пропуску · '+gaps.length,''));
+ for(const {start,end,label} of gaps){
+  picker.add(new Option(date(start).slice(11,19)+' · '+label+' · '+((end-start)/1000+1)+' с',String(start)));
+ }
+}
 function graph(){
- const ev=selection==null?feed[0]:feed.find(e=>e[0]===selection);
+ const ev=selection==null?null:feed.find(e=>e[0]===selection);
+ $('eventActions').hidden=selection==null;
+ $('recent').disabled=follow&&selection==null;
+ const recent=$('recent');
+ recent.textContent=recent.disabled?(archiveFresh?'Конец архива':'Нет обновлений'):'К последней пробе';
+ recent.classList.toggle('bad',recent.disabled&&!archiveFresh);
+ if(selection!=null&&!ev)return emptyGraph('Событие отсутствует в выборке');
+ if(!ev&&!rows.length)return emptyGraph(revision?'Нет записей за период':'Ожидание архива');
  $('atEvent').disabled=!ev;
- if(!ev){$('point').disabled=true;$('episode').textContent=selection==null?'Ожидание архива':'Событие отсутствует в выборке';$('plot').getContext('2d').clearRect(0,0,700,260);for(const id of ['axis','info','values','number','minute'])$(id).replaceChildren();return}
- if(selection==null&&ev[1]>=1&&ev[1]<=4)$('drive').selectedIndex=ev[1]-1;
- selection=ev[0];if(pos==null)pos=center=Math.floor(ev[4]/1000)*1000;
- $('episode').textContent=(ev[1]?'ПЧ'+ev[1]:'Станция')+' · ID '+selection+' · '+date(ev[4])+' МСК · график ПЧ'+($('drive').selectedIndex+1);
+ const pump=$('drive').selectedIndex+1;
+ const combo=$('channel').selectedIndex===4;
+ const ch=combo?4:$('channel').selectedIndex+4;
+ const span=Number($('period').value)*500;
+ if(!ev&&follow){
+  pos=seconds(rows.at(-1)[0]);center=pos-span;
+ }
+ const lo=center-span,hi=center+span;
  const details=$('episode');
- box(details,kind(ev)+' · '+resolution(ev));box(details,ack(ev),'','small');
- box(details,archiveCheck(),archiveFresh?'good':'bad','div');
- const span=Number($('period').value)*500,lo=center-span,hi=center+span;
- const pump=$('drive').selectedIndex+1, ch=$('channel').selectedIndex+4;
+ if(ev){
+  details.className='';
+  details.textContent=(ev[1]?'ПЧ'+ev[1]:'Станция')+' · ID '+selection+' · '+date(ev[4])+' МСК · график ПЧ'+pump;
+  box(details,kind(ev)+' · '+resolution(ev));box(details,ack(ev),'','small');
+  box(details,archiveCheck(),archiveFresh?'good':'bad','div');
+ }else{
+  details.textContent=(follow?'Последняя запись · ':'Выбрано время · ')+date(pos).slice(0,19);
+  details.className='caption';
+ }
  const data=rows.filter(r=>r[3]===pump&&r[0]>=lo&&r[0]<=hi);
  const scale=$('point');scale.disabled=false;scale.min=lo/1000;scale.max=hi/1000;scale.value=pos/1000;
- const ctx=$('plot').getContext('2d'),x=t=>700*(t-lo)/(hi-lo);
- ctx.clearRect(0,0,700,260);
- let prior=null,max=data.reduce((a,r)=>Math.max(a,r[ch]||0),1);
- ctx.strokeStyle='#25405a';ctx.lineWidth=1;
- for(let j=0;j<=4;j++){
-  ctx.beginPath();ctx.moveTo(0,240-j*52.5);ctx.lineTo(700,240-j*52.5);ctx.stroke();
- }
- ctx.strokeStyle='#86dcff';ctx.lineWidth=3;ctx.fillStyle='#86dcff';
- for(const r of data){
-  if(r[ch]==null){prior=null;continue}
-  const y=240-r[ch]*210/max;
-  if(prior&&prior[1]===r[1]&&prior[2]+1===r[2]&&r[0]>prior[0]&&r[0]-prior[0]<2000){
-   ctx.beginPath();ctx.moveTo(x(prior[0]),240-prior[ch]*210/max);ctx.lineTo(x(r[0]),y);ctx.stroke();
-  }
-  ctx.fillRect(x(r[0])-2,y-2,4,4);prior=r;
- }
- $('axis').textContent=date(lo).slice(11,19)+' — '+date(hi).slice(11,19)+' · '+$('channel').selectedOptions[0].text+' · 0–'+max+(ev[4]>=lo&&ev[4]<=hi?' · событие красным':' · событие за пределами окна');
- if(ev[4]>=lo&&ev[4]<=hi){ctx.fillStyle='#ff7272';ctx.fillRect(x(ev[4])-2,0,4,26)}
- ctx.fillStyle='#ffb458';ctx.fillRect(x(pos),28,3,232);
+ $('prev').disabled=false;$('next').disabled=follow;
+ const exact=cursor(data,pos);
+ const chosen=selectedKey?exact.find(r=>r[1]+'/'+r[2]===selectedKey):exact[0];
+ drawPlot(data,lo,hi,combo?[6,7,4]:[ch],ev,chosen);
  const minute=Math.floor(pos/60000)*60000;
  const bucket=rows.filter(r=>r[3]===pump&&r[0]>=minute&&r[0]<minute+60000);
  const values=bucket.filter(r=>r[ch]!=null);
  const complete=values.length===60&&values.every((r,i)=>r[0]===minute+1000*i&&r[1]===values[0][1]&&r[2]===values[0][2]+i);
  $('minute').textContent=date(minute).slice(11,16)+' · '+(complete?'Полная минута':'Неполная минута')+
-  ' · максимум '+(values.length?values.reduce((a,r)=>Math.max(a,r[ch]),-Infinity)+' '+['Гц','А','бар','бар'][ch-4]:'—');
- const exact=cursor(data,pos),sel=$('number');sel.replaceChildren();sel.hidden=!exact.length;
+  ' · максимум '+(combo?'частоты ':'')+(values.length?values.reduce((a,r)=>Math.max(a,r[ch]),-Infinity)+' '+['Гц','А','бар','бар'][ch-4]:'—');
+ const sel=$('number');sel.replaceChildren();sel.hidden=!exact.length||(exact.length===1&&!!chosen);
  for(const r of exact){const o=new Option('№'+r[2]+' · '+r[1],r[1]+'/'+r[2]);sel.add(o);if(o.value===selectedKey)sel.value=o.value}
- if(selectedKey && !exact.some(r=>r[1]+'/'+r[2]===selectedKey)){
+ if(selectedKey&&!chosen){
   sel.selectedIndex=-1;
   $('info').textContent='Выбранная проба отсутствует · '+date(pos);
   $('values').textContent='Выберите другую пробу';return;
  }
- $('info').textContent='Курсор '+date(pos)+' · '+exact.length+' проб';
- const r=exact[sel.selectedIndex],nearest=rows.filter(r=>r[3]===pump&&r[ch]!=null).reduce((a,b)=>!a||Math.abs(b[0]-pos)<Math.abs(a[0]-pos)?b:a,null);
- const units=['Гц','А','бар','бар'];
- $('values').textContent=r?'ПЧ'+pump+' · '+date(r[0])+' · '+r.slice(4).map((v,i)=>(v==null?'—':v.toFixed(1))+' '+units[i]).join(' / '):
+ $('info').textContent='Курсор · '+date(pos).slice(11,19)+' МСК'+(exact.length>1?' · '+exact.length+' проб':chosen?' · №'+chosen[2]:'');
+ const r=chosen,nearest=!r&&rows.filter(r=>r[3]===pump&&r[ch]!=null).reduce((a,b)=>!a||Math.abs(b[0]-pos)<Math.abs(a[0]-pos)?b:a,null);
+
+ $('values').textContent=r?'ПЧ'+pump+' · '+date(r[0])+' · '+r.slice(4).map((v,i)=>plotValue(v,i+4)+' '+units[i]).join(' / '):
  'Нет замера'+(nearest?' · Ближайшая №'+nearest[2]+' в '+date(nearest[0]):'');
 }
-function move(ms){pos=ms;selectedKey=null;if(Math.abs(pos-center)>Number($('period').value)*500)center=pos;graph()}
+function move(ms){follow=false;pos=ms;selectedKey=null;if(Math.abs(pos-center)>Number($('period').value)*500)center=pos;graph()}
 $('number').onchange=e=>{selectedKey=e.target.value;graph()};
+$('gaps').onchange=e=>{if(e.target.value)move(Number(e.target.value))};
 $('drive').onchange=$('channel').onchange=graph;$('period').onchange=()=>{center=pos;graph()};
 $('prev').onclick=()=>move(pos-1000);$('next').onclick=()=>move(pos+1000);
 $('point').oninput=e=>move(+e.target.value*1000);
-$('plot').onclick=e=>move(center+Math.round((e.offsetX/e.target.clientWidth-.5)*Number($('period').value))*1000);
+$('plot').onclick=e=>{
+ if($('point').disabled)return;
+ const rect=e.currentTarget.getBoundingClientRect();
+ const px=(e.clientX-rect.left)/rect.width*e.currentTarget.width;
+ const ratio=Math.min(1,Math.max(0,(px-76)/(e.currentTarget.width-88)));
+ move(center+Math.round((ratio-.5)*Number($('period').value))*1000);
+};
 // Only immutable local snapshots. Each tab owns the cursor. No command transport.
 function poll(file,delay,receive){
  let pending=null;
