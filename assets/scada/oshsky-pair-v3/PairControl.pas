@@ -48,7 +48,7 @@ begin
     if Site=0 then RemoteForget else BenchRemoteForget;
   end;
   PairOwner[Site]:=''; PairAction[Site]:=0; PairSlot[Site]:=-1;
-  PairNote[Site]:=Reason; PairShow[Site]:=0;
+  PairNote[Site]:=Reason; PairNoteAt[Site]:=SpControlSeconds; PairShow[Site]:=0;
 end;
 
 procedure PairConnect;
@@ -77,16 +77,29 @@ begin
   Display:=Actual;
   if (PairOwner[Site]<>'') and (PairAction[Site]=0) and (Slot=PairSlot[Site]) then
     Display:=PairValue(Slot,PairWanted[Site])
-  else if (Slot=0) or (Slot=5) then Display:='Изменить';
+  else if Slot=0 then Display:='Ввод'
+  else if Slot=5 then Display:='Черновик';
   if Buffer.AsStr<>Display then Buffer.Value:=Display;
 end;
 
 procedure PairRibbon(Site: Integer; Live: Boolean; Mode: Int64);
-var Accept, Cancel, Info: TM_Text; LabelText, Prompt: string; Ink: Integer; Pending, Ready: Boolean;
+var Accept, Cancel, Info, AutoAccept, AutoCancel, AutoInfo: TM_Text;
+    LabelText, Prompt, Status: string; Ink: Integer; Pending, Ready, AutoSelection: Boolean;
 begin
   if Site=0 then begin Accept:=P30Accept; Cancel:=P30Cancel; Info:=P30Info; end
   else begin Accept:=P31Accept; Cancel:=P31Cancel; Info:=P31Info; end;
+  if Site=0 then begin
+    AutoAccept:=P3RChoice03; AutoCancel:=P3RChoice04; AutoInfo:=P3RResult0; Status:=RemoteStatus.Text;
+  end
+  else begin
+    AutoAccept:=P3RChoice13; AutoCancel:=P3RChoice14; AutoInfo:=P3RResult1; Status:=BenchRemoteStatus.Text;
+  end;
   Pending:=PairOwner[Site]<>'';
+  if not Pending and ((PairSelectedMode[Site]<>Mode) or (SpControlSeconds<PairNoteAt[Site])
+    or (SpControlSeconds-PairNoteAt[Site]>30.0)) then begin
+    PairShow[Site]:=0; PairNote[Site]:='';
+  end;
+  if not Pending then PairSelectedMode[Site]:=Mode;
   if Pending and (not Live or not PairStill(Site,Mode)) then
   begin
     PairClear(Site,'Выбор отменён. Проверьте режим, связь и задание.');
@@ -121,8 +134,18 @@ begin
     else if PairMode(Mode)=2 then LabelText:='Задания ПЧ в Гц · только чтение. Выберите насос и подтвердите действие.'
     else LabelText:='Проверьте положение переключателя на шкафу.';
   end;
-  Accept.Text:=Prompt; Accept.Enabled:=Ready; Accept.Visible:=Ready;
-  Cancel.Visible:=Pending; PairLabel(Info,LabelText,Ink);
+  AutoSelection:=Pending and ((PairAction[Site]=1) or (PairAction[Site]=2));
+  if not Live then Status:='Нет свежих данных ПЛК'
+  else if PairMode(Mode)<>1 then Status:='Для команд станции нужен режим АВТО на шкафу.'
+  else if AutoSelection then Status:=LabelText
+  else if Pending then Status:='На странице станции есть незавершённый ввод.'
+  else if PairShow[Site]<>2 then Status:='Выберите пуск или останов станции.';
+  if AutoSelection then PairLabel(AutoInfo,Status,Ink) else PairLabel(AutoInfo,Status,PairGrey);
+  AutoAccept.Visible:=AutoSelection and Ready; AutoAccept.Enabled:=AutoAccept.Visible;
+  AutoCancel.Visible:=AutoSelection;
+  if AutoSelection then LabelText:=LabelText+' · вкладка «Пуск / Стоп»';
+  Accept.Text:=Prompt; Accept.Enabled:=Ready and not AutoSelection; Accept.Visible:=Accept.Enabled;
+  Cancel.Visible:=Pending and not AutoSelection; PairLabel(Info,LabelText,Ink);
 end;
 
 procedure PairEdit(Site, Slot: Integer; const Input, Client, UserLabel: string; UserID: Int64);
@@ -194,11 +217,12 @@ begin
   PairRibbon(Site,True,Mode);
 end;
 
-procedure PairDecide(Site: Integer; Accept: Boolean; const Client, UserLabel: string; UserID: Int64);
+procedure PairFinish(Site: Integer; AutoPage: Boolean; Accept: Boolean; const Client, UserLabel: string; UserID: Int64);
 var Mode, Working, Target, CheckMode: Int64; Why: string; Command: TM_Variable;
 begin
   if (Site<0) or (Site>1) then Exit;
   if not SpControlActor(Client,UserID,Why) or not PairOwn(Site,Client,UserID) then Exit;
+  if AutoPage<>((PairAction[Site]=1) or (PairAction[Site]=2)) then Exit;
   if not Accept then begin PairClear(Site,'Выбор отменён.'); Exit; end;
   if not PairLive(Site) or not PairWord(Site,'StationMode',Mode) or not PairStill(Site,Mode) then
   begin PairClear(Site,'Условия изменились. Повторите выбор.'); Exit; end;
@@ -237,4 +261,14 @@ begin
     PairShow[Site]:=1;
   end;
   PairRibbon(Site,True,Mode);
+end;
+
+procedure PairDecide(Site: Integer; Accept: Boolean; const Client, UserLabel: string; UserID: Int64);
+begin
+  PairFinish(Site,False,Accept,Client,UserLabel,UserID);
+end;
+
+procedure PairAutoDecide(Site: Integer; Accept: Boolean; const Client, UserLabel: string; UserID: Int64);
+begin
+  PairFinish(Site,True,Accept,Client,UserLabel,UserID);
 end;

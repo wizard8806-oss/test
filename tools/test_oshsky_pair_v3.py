@@ -186,3 +186,45 @@ class Native(unittest.TestCase):
             v.transform(files, altered)
         with self.assertRaises(ValueError):
             sc.direct_draft(SP_SRC.read_text("utf-8-sig").replace("SpControlGate(", "OtherGate("))
+
+    def test_no_cross_station_events(self):
+        panels = v.layout()
+        controls = {t.name: t for row in panels.values() for t in row if t.action}
+        self.assertEqual(len(controls), sum(bool(t.action) for row in panels.values() for t in row))
+        for site in (0, 1):
+            for tile in panels[v.PAGES[site]]:
+                if tile.operator:
+                    self.assertTrue(tile.hidden)
+                    self.assertIn("(" + str(site) + ",", tile.action)
+                self.assertNotIn("АВТО", tile.caption if tile.operator else "")
+            self.assertEqual(len([t for t in panels[v.PAGES[site]] if t.field]), 6)
+            for n in range(1, 5):
+                for event, prefix in (("Start", 10), ("Stop", 20)):
+                    self.assertIn(f"PairChoose({site},{prefix + n},", controls[f"P3{site}{event}{n}"].action)
+            self.assertIn(f"PairAutoDecide({site},True,", controls[f"P3RChoice{site}3"].action)
+            self.assertIn(f"PairDecide({site},True,", controls[f"P3{site}Accept"].action)
+            chart = [t for t in panels["PageUiCharts"] if t.name.startswith(f"P3GHours{site}")]
+            self.assertEqual([t.caption for t in chart], ["1 ч", "6 ч", "24 ч", "48 ч"])
+            self.assertTrue(all(f"PairTrend({site}," in t.action for t in chart))
+        for tile in controls.values():
+            if any(x in tile.action for x in ("PairChoose(", "PairDecide(", "PairAutoDecide(", "PairEdit(")):
+                self.assertTrue(tile.hidden and tile.operator)
+                self.assertIn("GetClientName,GetUserName,GetUserID", tile.action)
+
+    def test_package_hashes_and_isolation(self):
+        from io import BytesIO
+        from zipfile import ZipFile
+
+        import package_oshsky_pair_v3 as package
+
+        content = package.kit()
+        with ZipFile(BytesIO(content)) as z:
+            self.assertIsNone(z.testzip())
+            self.assertFalse(
+                any(
+                    Path(n).suffix.lower() in (".mbp", ".spr", ".ssc", ".srx", ".ssr", ".svr", ".swn")
+                    for n in z.namelist()
+                )
+            )
+            for key, body in package.sources().items():
+                self.assertEqual(z.read("Kut-Stand-V3-Office/" + key), body)

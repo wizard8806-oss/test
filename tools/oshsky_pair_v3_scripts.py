@@ -16,6 +16,7 @@ procedure PairJournal(Site: Integer; const Client: string);
 procedure PairTrend(Site, Hours: Integer; const Client: string);
 procedure PairEdit(Site, Slot: Integer; const Input, Client, UserLabel: string; UserID: Int64);
 procedure PairChoose(Site, Action: Integer; const Client, UserLabel: string; UserID: Int64);
+procedure PairAutoDecide(Site: Integer; Accept: Boolean; const Client, UserLabel: string; UserID: Int64);
 procedure PairDecide(Site: Integer; Accept: Boolean; const Client, UserLabel: string; UserID: Int64);"""
 GLOBALS = """var
   PairTeal, PairGreen, PairRed, PairAmber, PairGrey, PairBlue, PairText, PairPurple: Integer;
@@ -26,6 +27,7 @@ GLOBALS = """var
   PairKnown: array[0..31] of Boolean;
   PairBefore: array[0..31] of Int64;
   PairOwner, PairNote: array[0..1] of string;
+  PairNoteAt: array[0..1] of Double;
   PairAt: array[0..1] of Double;
   PairUser, PairSelectedMode, PairBase, PairWanted: array[0..1] of Int64;
   PairAction, PairSlot, PairShow: array[0..1] of Integer;
@@ -106,8 +108,10 @@ def objects():
                     "ChartValues": "P3GValues" + s,
                     "AlarmLink": "P3ALink" + s,
                     "AlarmStatus": "P3AStatus" + s,
-                    "AutoStart": p + "Auto1",
-                    "AutoStop": p + "Auto2",
+                    "AutoStart": "P3RChoice" + s + "1",
+                    "AutoStop": "P3RChoice" + s + "2",
+                    "AutoMode": "P3RMode" + s,
+                    "AutoState": "P3RState" + s,
                     "SPField": p + "SPIn",
                     "SPBuffer": p + "SPInBuf",
                     "FollowField": p + "FollowIn",

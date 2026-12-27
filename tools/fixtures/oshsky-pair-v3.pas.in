@@ -216,6 +216,12 @@ begin
   PairJournal(0,'A'); if GroupID<>6 then Halt(31);
   PairTrend(1,48,'A'); if GroupID<>42 then Halt(32);
   PairTrend(0,24,'A'); if GroupID<>41 then Halt(33);
+  Put('StationMode',10); Tick;
+  PairChoose(0,1,'A','Name',123); RemoteConfirmButton.Enabled:=True; Tick;
+  if P30Accept.Visible or not P3RChoice03.Visible or P30Start2.Visible then Halt(36);
+  PairDecide(0,True,'A','Name',123); if Confirmed<>1 then Halt(37);
+  PairAutoDecide(0,False,'A','Name',123); Tick;
+  if P3RChoice03.Visible or (RemoteDraftCode<>0) then Halt(38);
   Seconds:=Seconds+16; PairTick;
   if (P30Count.Text<>'—') or (P31SP.Text<>'—') then Halt(34);
   WriteLn('Pair native OK');

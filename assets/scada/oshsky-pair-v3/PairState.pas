@@ -135,7 +135,11 @@ procedure PairChange(Site, Key: Integer; Value: Int64; const LabelText: string; 
 var I: Integer;
 begin
   I:=Site*16+Key;
-  if Value<0 then begin PairKnown[I]:=False; Exit; end;
+  if Value<0 then begin
+    { Do not duplicate a continuing alarm when the link returns. }
+    if (Key>4) and (Key<>14) then PairKnown[I]:=False;
+    Exit;
+  end;
   if PairKnown[I] then begin
     if PairBefore[I]<>Value then PairEvent(Site,Ink,LabelText,Alarm);
   end

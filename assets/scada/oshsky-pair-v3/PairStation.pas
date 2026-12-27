@@ -6,7 +6,7 @@ var Live, CurrentGood, FaultGood, Missing, Faulted, Auto, GoodMask, GoodAlarms: 
     ModeLabel, LinkLabel, AlarmLabel, PVLabel, SPLabel, FollowLabel, RunLabel, CountLabel,
     RotationLabel, OverviewMode, OverviewLink, OverviewAlarm, OverviewPV, OverviewSP,
     OverviewFollow, OverviewRun, OverviewCount, OverviewLast, ChartLink, ChartValues,
-    AlarmLink, AlarmStatus, AutoStart, AutoStop, First, Second, Third, FirstA, SecondA, ThirdA: TM_Text;
+    AlarmLink, AlarmStatus, AutoStart, AutoStop, AutoMode, AutoState, First, Second, Third, FirstA, SecondA, ThirdA: TM_Text;
     SPField, FollowField: TM_Field; SPBuffer, FollowBuffer: TM_Variable;
 begin
   case Site of
@@ -67,6 +67,7 @@ __STATION_OBJECTS__
   OverviewRun.Text:=Run; OverviewCount.Text:=Counter;
   RotationLabel.Text:=Rotation;
   PairField(Site,0,SPField,SPBuffer,Auto,SP); PairField(Site,5,FollowField,FollowBuffer,Auto,Follow);
+  PairLabel(AutoMode,Caption,ModeInk); PairLabel(AutoState,Link,LinkInk);
   AutoStart.Visible:=Auto; AutoStop.Visible:=Auto;
   Summary:='Давление   '+PV+' бар      Уставка   '+SP+' бар     ·     Гц';
   Missing:=not GoodAlarms; Faulted:=False;

@@ -190,26 +190,52 @@ def layout():
         ui("Charts", "Графики  →", 1300, 838, 200, 48, 0.96, PANEL, GREEN, trend(site))
         ui("Journal", "Аварии и события  →", 1516, 838, 348, 48, 0.96, PANEL, GREEN, archive(site))
         for j in range(3):
-            ui("Row" + str(j), "—", 58, 888 + j * 41, 1380, 40, 0.9, PANEL, SUB, archive(site))
+            ui("Row" + str(j), "—", 58, 888 + j * 41, 1800, 40, 0.9, PANEL, SUB, archive(site))
 
-        for k, label, ink, fill in (
-            (1, "Пуск АВТО", 0x97F5E0, 0x15504A),
-            (2, "Стоп АВТО", 0xFFB2AD, 0x452732),
+    remote = page("PageRemoteControl", "P3R")
+    remote("Header", "Пуск и останов в АВТО", 38, 84, 950, 68, 1.48, BG)
+    remote(
+        "Note",
+        "Ручной пуск доступен в карточке насоса на странице станции.",
+        38,
+        163,
+        1830,
+        52,
+        0.98,
+        BG,
+        SUB,
+    )
+    for site, title in enumerate(SITES):
+        n = str(site)
+        top = 242 + 344 * site
+        remote("Panel" + n, "", 38, top, 1844, 316, panel=True)
+        remote("Title" + n, title + "  →", 66, top + 22, 540, 58, 1.24, PANEL, GREEN, navigate(site))
+        remote("Mode" + n, "Нет данных ПЛК", 640, top + 22, 600, 58, 1.02, PANEL, SUB)
+        remote("State" + n, "—", 1260, top + 22, 590, 58, 0.99, PANEL, SUB)
+        remote("Result" + n, "—", 66, top + 100, 1780, 70, 0.96, PANEL, TEXT)
+        for k, label, x, w, fg, bg in (
+            (1, "Пуск АВТО", 66, 340, 0x97F5E0, 0x15504A),
+            (2, "Стоп АВТО", 430, 340, 0xFFB2AD, 0x452732),
+            (3, "Подтвердить", 1040, 400, GREEN, STRIP),
+            (4, "Отмена", 1460, 382, TEXT, STRIP),
         ):
-            ui(
-                "Auto" + str(k),
-                label,
-                1450 + 202 * (k - 1),
-                931,
-                192,
-                56,
-                0.88,
-                fill,
-                ink,
-                f"PairChoose({site},{k},{actor});",
-                op=True,
-                hidden=True,
+            call = (
+                f"PairChoose({site},{k},{actor});" if k < 3 else f"PairAutoDecide({site},{k == 3},{actor});"
             )
+            remote(
+                "Choice" + n + str(k), label, x, top + 205, w, 72, 1.02, bg, fg, call, op=True, hidden=True
+            )
+    remote(
+        "Hint",
+        "Сначала выберите действие. После ответа ПЛК проверьте станцию и команду перед подтверждением.",
+        38,
+        934,
+        1840,
+        72,
+        0.94,
+        BG,
+        SUB,
+    )
 
     overview = page("PageUiOverview", "P3O")
     overview("Header", "Все станции", 38, 84, 740, 68, 1.5, BG)

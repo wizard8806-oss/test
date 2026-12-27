@@ -106,8 +106,9 @@ footer .icon{width:17px;height:17px}
 .pump h2{font-size:20px;display:flex;align-items:center;gap:10px}
 .pump h2 svg{width:23px;height:23px}
 .role{font-size:14px;color:#b7cada}
-.state{font-size:15px;line-height:21px;min-height:39px;padding-top:8px}
-.reading{display:grid;grid-template-columns:50% 50%;padding:11px 0 12px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.state{font-size:15px;line-height:19px;padding-top:2px}
+.membership{font-size:14px;line-height:18px;margin-bottom:5px}
+.reading{display:grid;grid-template-columns:50% 50%;padding:8px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .reading strong{display:block;font-size:26px;line-height:1.2;letter-spacing:-.5px;margin-top:4px}
 .reading .absent{font-size:16px;color:#a8becf;font-weight:400;line-height:31px}
 .properties{font-size:14px;padding:7px 0 0}.properties div{line-height:24px}.properties b{font-size:15px}
@@ -276,7 +277,8 @@ function station(id){
   const partial=test && mode==='partial',manual=!lost && (mode==='manual' || fault);
   const work=!lost&&!idle&&!fault&&!partial;
   return {
-    id,test,lost,fault,idle,work,partial,manual,name:titles[id],age:test?4:2,counter:test?'21 840':'14 270',
+    id,test,lost,fault,idle,work,partial,manual,name:titles[id],
+    members:lost||partial?[null,null,null,null]:test?[1,1,0,0]:[0,manual?0:1,0,0],age:test?4:2,counter:test?'21 840':'14 270',
     pressure:lost||partial?null:test?fault?2.18:4.12:idle?2.47:2.86,target:lost?null:examples[id].target,
     followers:lost||partial?null:examples[id].followers,
     hz:lost||partial?null:work?test||manual?35:34.2:0, lead:test?1:2,
@@ -288,9 +290,9 @@ const status=s=>s.lost?tag('Нет данных ПЛК','warm','warn'):tag('ПЛ
 const alarm=s=>s.lost?tag('Нет данных','warm','warn'):s.fault?tag('Авария ПЧ 1','bad','warn'):s.test?tag('Нет тегов аварий','warm','warn'):tag('Аварий нет','ok','ok');
 const textClass=s=>s.lost?'off':s.fault?'fault':'';
 function pump(s,i){
-  const chosen=s.lead===i;
+  const chosen=s.lead===i, member=s.members[i-1];
   const state=s.lost||s.partial?'':!chosen?'':s.fault?'trip':s.idle?'wait':'work';
-  return {state,hz:s.lost||s.partial?null:chosen?s.hz:0,role:s.lost||s.partial?'—':s.manual?'Ручной':s.test?'—':chosen?'Ведущий':'Вне АВТО',
+  return {state,member,hz:s.lost||s.partial?null:chosen?s.hz:0,role:s.lost||s.partial?'—':s.manual?'Ручной':!member?'—':chosen?'Ведущий':'Резерв',
     color:state==='work'?'teal':state==='wait'?'warm':state==='trip'?'bad':'muted',
     note:s.lost?'Нет данных ПЛК':s.partial?'Нет RUN · частота неизвестна':!chosen?'Нет RUN · 0 Гц':s.fault?'Авария · код 9':s.idle?'RUN выдан · 0 Гц':'RUN выдан'};
 }
@@ -511,6 +513,7 @@ function pumpPanel(s,i){
   return `<article class="pump panel ${p.state}"><div class="between">
     <h2><span class="row ${p.color}">${icon('pump')}</span>Насос ${i}</h2><span class="role">${p.role}</span></div>
     <div class="state ${p.color}">${p.note}</div>
+    <div class="membership ${p.member===0?'violet':p.member===1?'teal':'muted'}">${p.member===0?'Исключён из каскада':p.member===1?'В каскаде':'Участие в каскаде неизвестно'}</div>
     <div class="reading"><div><small>Частота, Гц</small><strong class="${p.state?p.color:''}">${num(p.hz)}</strong></div>
     <div><small>Ток, А</small><strong class="${s.test?'absent':''}">${current}</strong></div></div>
     <div class="properties"><div class="between"><span class="muted">Наработка, ч</span><b>${s.lost?'—':num(s.hours[i-1])}</b></div>

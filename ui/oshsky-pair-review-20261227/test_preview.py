@@ -113,6 +113,19 @@ class PairReview(unittest.TestCase):
         self.click("view:charts")
         self.assertEqual(self.texts("[data-read]"), ["—", "4,30"] + ["—"] * 4)
 
+    def test_membership_is_independent_of_running_and_link(self):
+        off = "Исключён из каскада"
+        self.assertEqual(self.texts(".membership"), [off, "В каскаде", off, off])
+        self.click("mode:idle")
+        self.assertEqual(self.texts(".membership")[1], "В каскаде")
+        self.click("mode:manual")
+        self.assertEqual(self.texts(".membership.violet"), [off] * 4)
+        self.assertEqual(self.texts(".work .reading strong")[0], "35,0")
+        self.click("mode:gap")
+        self.assertEqual(self.texts(".membership.muted"), ["Участие в каскаде неизвестно"] * 4)
+        self.click("view:bench", "mode:normal")
+        self.assertEqual(self.texts(".membership"), ["В каскаде", "В каскаде", off, off])
+
     def test_manual_controls_visible_only_in_operator_manual_example(self):
         for site in ("kut", "bench"):
             self.click("view:" + site, "mode:manual")
