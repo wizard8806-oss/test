@@ -44,12 +44,12 @@ class PairReview(unittest.TestCase):
         )
 
     def test_layout_and_disabled_controls(self):
-        for mode in ("normal", "idle", "gap", "partial", "fault"):
+        for mode in ("normal", "manual", "idle", "gap", "partial", "fault"):
             self.click("mode:" + mode)
             for tab in ("all", "kut", "bench", "charts", "alarms", "diag"):
                 with self.subTest(mode=mode, tab=tab):
                     self.click("view:" + tab)
-                    self.assertEqual(self.page.locator("nav button:disabled").count(), 3)
+                    self.assertEqual(self.page.locator("nav button:disabled").count(), 2)
                     self.assertEqual(self.page.locator("button:enabled:not([data-do])").count(), 0)
                     self.assertIn("ЭСКИЗ", self.page.locator("footer").inner_text())
                     clipped = self.page.evaluate("""() =>
@@ -100,13 +100,69 @@ class PairReview(unittest.TestCase):
 
     def test_unknowns_and_confirmed_zero_are_distinct(self):
         self.click("view:kut", "mode:idle")
-        self.assertEqual(self.texts(".readout strong")[2:4], ["1", "0"])
+        self.assertEqual(self.texts(".readout > div:nth-child(3) strong,.readout > div:nth-child(4) strong"), ["1", "0"])
         self.assertIn("RUN выдан · 0 Гц", self.texts(".state")[1])
         self.click("view:bench", "mode:partial")
-        self.assertEqual(self.texts(".readout strong")[:4], ["—", "4,30", "0", "—"])
+        self.assertEqual(self.texts(".readout strong")[:4], ["—", "4,3", "0", "—"])
         self.assertNotIn("Аварий нет", self.page.locator("main").inner_text())
         self.click("view:charts")
         self.assertEqual(self.texts("[data-read]"), ["—", "4,30"] + ["—"] * 4)
+
+    def test_manual_controls_visible_only_in_operator_manual_example(self):
+        for site in ("kut", "bench"):
+            self.click("view:" + site, "mode:manual")
+            self.assertEqual(len(self.texts(".btn-run")), 4)
+            self.assertEqual(len(self.texts(".btn-halt")), 4)
+            self.assertEqual(self.page.locator(".pump input").count(), 4)
+            self.assertEqual(self.page.locator(".readout input").count(), 0)
+            self.assertEqual(self.page.locator('[data-do^="hours:"]').count(), 0)
+            self.click("role:viewer")
+            self.assertEqual(self.page.locator("input,.pump-line").count(), 0)
+            self.click("role:operator", "mode:normal")
+            self.assertEqual(self.page.locator(".pump-line").count(), 0)
+            self.assertEqual(self.page.locator(".readout input").count(), 1)
+        self.click("view:kut", "mode:manual", "run:4")
+        self.assertIn("Пуск насоса 4", self.page.locator(".ribbon").inner_text())
+        self.click("mode:gap")
+        self.assertEqual(self.page.locator("input,.pump-line,.decision").count(), 0)
+        self.click("mode:manual")
+        self.assertEqual(self.page.locator(".decision").count(), 0)
+
+    def test_inline_inputs_and_no_command_side_effect(self):
+        self.click("view:kut")
+        pressure = self.page.locator('[data-set="0"]')
+        ok = self.page.locator('[data-do="decide:ok"]')
+        for bad in ("-1", "0", "12", "4,24", "NaN", "2e0"):
+            pressure.fill(bad)
+            self.assertTrue(ok.is_disabled())
+        pressure.fill("3,2")
+        pressure.press("Escape")
+        self.assertEqual(pressure.input_value(), "3,0")
+        pressure.fill("3.2")
+        pressure.press("Enter")
+        self.assertEqual(pressure.input_value(), "3,2")
+        self.click("view:bench")
+        self.assertEqual(pressure.input_value(), "4,3")
+        self.click("view:kut", "mode:manual")
+        before = self.texts(".reading strong")
+        hz = self.page.locator('[data-set="4"]')
+        hz.fill("51")
+        self.assertTrue(ok.is_disabled())
+        self.click("run:4")
+        self.assertFalse(self.texts(".requested"))
+        hz.fill("33,5")
+        self.click("decide:ok", "run:4")
+        self.assertIn("33,5 Гц", self.page.locator(".ribbon").inner_text())
+        self.click("decide:cancel")
+        self.assertFalse(self.texts(".requested"))
+        self.click("run:4", "decide:ok")
+        self.assertIn("ничего не отправлено", self.page.locator(".ribbon").inner_text())
+        self.click("halt:2")
+        self.assertIn("Остановка насоса 2", self.page.locator(".ribbon").inner_text())
+        self.click("decide:ok")
+        self.assertEqual(before, self.texts(".reading strong"))
+        self.click("view:bench")
+        self.assertEqual(hz.input_value(), "35,0")
 
     def test_alarm_sources_and_event_time(self):
         self.click("view:bench", "view:alarms")

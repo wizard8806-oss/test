@@ -112,13 +112,6 @@ footer .icon{width:17px;height:17px}
 .reading .absent{font-size:16px;color:#a8becf;font-weight:400;line-height:31px}
 .properties{font-size:14px;padding:7px 0 0}.properties div{line-height:24px}.properties b{font-size:15px}
 .ribbon{display:flex;align-items:center;gap:20px;padding:0 16px;height:49px;font-size:15px;margin-bottom:14px}
-.ribbon .frozen{color:#b0c0cf;display:flex;align-items:center;gap:8px;padding:6px 11px;margin-left:auto;border:1px solid #41546b;border-radius:4px}
-.frozen .icon{width:16px;height:16px}
-.lower{display:grid;grid-template-columns:1fr 1fr;gap:14px;height:156px}
-.lower .section-head{height:43px}
-.lower .logrow{grid-template-columns:90px 1fr 23px;font-size:14px;height:37px;padding:0 15px}
-.lower .spark{width:calc(100% - 34px);height:82px;margin:0 17px}
-.lower .timeline{margin:0 17px;font-size:12px;color:var(--muted)}
 .key{display:inline-flex;gap:7px;align-items:center;font-size:14px}
 .key i{width:17px;border-top:3px solid currentColor}
 .key i.dash{border-top-style:dashed}
@@ -173,6 +166,45 @@ footer .icon{width:17px;height:17px}
 .diagnostics .between.time{font-size:13px;color:var(--muted);margin-bottom:18px}
 .diagnostics .note{margin-top:12px;font-size:15px}
 .diagnostics .jump{margin-top:12px;margin-left:-9px}
+/* Operator preview. The controls below have no connection to a field device. */
+nav .lock{font-size:14px}
+footer .seg button{padding:0 10px}
+footer .seg.role-pick button[aria-pressed=true]{background:#1c4548;color:#84edd8}
+.rack-manual .pump{height:288px}
+.rack-manual .properties{padding-top:6px}
+.rack-manual .properties div{line-height:22px}
+.lower{display:block;height:auto}
+.lower .section-head{height:41px}
+.lower .logrow{grid-template-columns:110px 210px 182px 1fr 28px;height:37px;font-size:15px}
+.rack-manual .lower .section-head{height:36px}
+.rack-manual .lower .logrow{height:32px}
+.pump-line{display:grid;grid-template-columns:1.17fr 1fr 1fr;align-items:end;gap:8px;margin-top:6px}
+.hz-input{display:block;font-size:13px;color:#b6c9d9}
+.entry-box{cursor:text;display:flex;align-items:center;justify-content:space-between;gap:4px;border-radius:4px;background:#0c1c2a;border:1px solid #548b9b;padding:0 8px;height:37px;margin-top:4px}
+.entry-box .icon{width:16px;height:16px;color:var(--teal)}
+.entry-box:focus-within{outline:2px solid var(--teal);outline-offset:1px}
+.entry-box input{font:600 18px/1.25 "Segoe UI","Open Sans",Arial,sans-serif;letter-spacing:-.4px;font-variant-numeric:tabular-nums;outline:0;color:var(--teal);width:100%;min-width:0;border:0;padding:0;background:transparent}
+.entry-box input[aria-invalid=true]{color:var(--red)}
+.entry-box:has([aria-invalid=true]){border-color:var(--red)}
+.readout .sp-box{display:flex;align-items:center;gap:10px}
+.sp-box .entry-box{height:45px;width:133px;padding:0 11px}
+.sp-box input{font-size:30px}
+.sp-box .suffix{margin-left:0}
+.btn-run,.btn-halt,.decision{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:4px;font-size:15px;font-weight:600;height:37px}
+.btn-run,.decision.primary{background:#15504a;color:#97f5e0;border:1px solid #358e81}
+.btn-halt,.decision.stop{background:#452732;color:#ffb2ad;border:1px solid #995359}
+.btn-run:not(:disabled):hover,.decision.primary:hover{background:#17685d}
+.btn-halt:not(:disabled):hover,.decision.stop:hover{background:#703640}
+.btn-run:disabled,.btn-halt:disabled{border:1px solid #344c5c;color:#8195a9;background:#1c2b39}
+.pump-line .icon{width:15px;height:15px}
+.decision{padding:0 18px;height:34px}
+.decision.cancel{border:1px solid #47637b;color:#e1ecf6}
+.ribbon .push{margin-left:auto}
+.ribbon .choices{display:flex;gap:12px;margin-left:auto}
+.ribbon:has(.choices){background:#182d3b;border-color:#457d8a}
+.requested{outline:2px solid var(--amber);outline-offset:-2px}
+.ribbon [role=status]{display:flex;align-items:center;gap:9px}
+.ribbon .message{flex:1}
 @media print{body{overflow:visible}#frame{transform:none!important;position:relative}}
 </style>
 </head>
@@ -197,17 +229,23 @@ const icons={
   pump:'<circle cx="11" cy="12" r="8"/><circle cx="11" cy="12" r="2"/><path d="M11 4h10v4h-3M5 21h13M9 12Q7 11 7 8m5 6q1 2 4 2m-4-6q.8-2.3 3-2.5"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
   draft:'<path d="M4 16 17 3l4 4L8 20l-5 1Zm11-11 4 4"/>',
+  play:'<path fill="currentColor" d="M6 4l13 8L6 20Z"/>',
+  stop:'<rect fill="currentColor" x="5" y="5" width="14" height="14" rx="1"/>',
   ok:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'
 };
 function icon(k){return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${icons[k]}</svg>`;}
 const titles={kut:'Кут «Ошский»',bench:'Стенд'};
 const objects=Object.keys(titles);
 const tabs={all:'Все станции',kut:'Ошский',bench:'Стенд',diag:'Диагностика',alarms:'Аварии',charts:'Графики'};
-const modes={normal:'Обычный опрос',idle:'RUN при 0 Гц',gap:'Обрыв на Ошском',partial:'Стенд без части данных',fault:'Пример аварии Стенда'};
+const modes={normal:'Авто',manual:'Ручной',idle:'RUN при 0 Гц',gap:'Обрыв Ошского',partial:'Стенд · нет части данных',fault:'Авария Стенда'};
 const colors=['#75cdff','#5de0bf','#c2d1e4','#ffb45b','#db9ff5','#829dfa'];
 const names=['Давление','Уставка','ПЧ 1','ПЧ 2','ПЧ 3','ПЧ 4'];
 let view='all', mode='normal', scope='all', filter='all', hours=1, compare='pressure';
-let instant=0, muted=new Set();
+let instant=0, muted=new Set(), role='operator';
+let pending=null;
+const examples={kut:[3,35,35,35,35],bench:[4.3,35,35,35,35]};
+function canEdit(s){return role==='operator' && !s.lost && !s.partial;}
+
 function button(action,text,cls='',attributes=''){
   return `<button type="button" data-do="${action}" class="${cls}" ${attributes}>${text}</button>`;
 }
@@ -227,13 +265,13 @@ const live=id=>!(mode==='gap' && id==='kut');
 const benchFault=id=>mode==='fault' && id==='bench';
 function station(id){
   const test=id==='bench',lost=!live(id),idle=!test && mode==='idle',fault=benchFault(id);
-  const partial=test && mode==='partial';
+  const partial=test && mode==='partial',manual=!lost && (mode==='manual' || fault);
   const work=!lost&&!idle&&!fault&&!partial;
   return {
-    id,test,lost,fault,idle,work,partial,name:titles[id],age:test?4:2,counter:test?'21 840':'14 270',
-    pressure:lost||partial?null:test?fault?2.18:4.12:idle?2.47:2.86,target:lost?null:test?4.3:3,
-    hz:lost||partial?null:work?test?35:34.2:0, lead:test?1:2,
-    run:lost?null:fault||partial?0:1, mode:lost?'Нет данных':partial?'Режим не выбран':test?'Ручной':'Автоматический',
+    id,test,lost,fault,idle,work,partial,manual,name:titles[id],age:test?4:2,counter:test?'21 840':'14 270',
+    pressure:lost||partial?null:test?fault?2.18:4.12:idle?2.47:2.86,target:lost?null:examples[id][0],
+    hz:lost||partial?null:work?test||manual?35:34.2:0, lead:test?1:2,
+    run:lost?null:fault||partial?0:1, mode:lost?'Нет данных':partial?'Режим не выбран':manual?'Ручной':'Автоматический',
     hours:test?[18.2,21.6,15.1,12.4]:[235.5,243.3,224.7,.2]
   };
 }
@@ -243,7 +281,7 @@ const textClass=s=>s.lost?'off':s.fault?'fault':'';
 function pump(s,i){
   const chosen=s.lead===i;
   const state=s.lost||s.partial?'':!chosen?'':s.fault?'trip':s.idle?'wait':'work';
-  return {state,hz:s.lost||s.partial?null:chosen?s.hz:0,role:s.lost||s.partial?'—':s.test?'Ручной':chosen?'Ведущий':'Вне АВТО',
+  return {state,hz:s.lost||s.partial?null:chosen?s.hz:0,role:s.lost||s.partial?'—':s.manual?'Ручной':s.test?'—':chosen?'Ведущий':'Вне АВТО',
     color:state==='work'?'teal':state==='wait'?'warm':state==='trip'?'bad':'muted',
     note:s.lost?'Нет данных ПЛК':s.partial?'Нет RUN · частота неизвестна':!chosen?'Нет RUN · 0 Гц':s.fault?'Авария · код 9':s.idle?'RUN выдан · 0 Гц':'RUN выдан · есть частота'};
 }
@@ -275,15 +313,16 @@ function reading(id,ago){
   const v=[p,s.test?4.3:3,0,0,0,0];
   v[s.lead+1]=hz;
   if((s.idle && k<4) || (s.fault && ago<118))v[0]=s.pressure+(base-s.pressure)*k/(s.idle?4:118/60);
-  if(s.partial && ago<=240)return [null,4.3,null,null,null,null];
-  if(ago===0){v[0]=s.pressure;v[s.lead+1]=s.hz;}
+  if(s.partial && ago<=240)return [null,s.target,null,null,null,null];
+  if(ago===0){v[0]=s.pressure;v[1]=s.target;v[s.lead+1]=s.hz;}
   return v;
 }
 
 function spark(id,width=212,height=72){
   const samples=Array.from({length:361},(_,i)=>reading(id,3600-10*i));
   const target=id==='kut'?3:4.3;
-  const y=n=>((target+.15-n)/(id==='bench'&&mode==='fault'?2.55:1.02))*(height-6)+2;
+  const max=Math.max(target+.15,examples[id][0]),min=Math.min(target+.15-(id==='bench'&&mode==='fault'?2.55:1.02),examples[id][0]);
+  const y=n=>((max-n)/(max-min))*(height-6)+2;
   const x=i=>i*width/360;
   function curve(index){
     let d='',pen=false;
@@ -300,10 +339,10 @@ function spark(id,width=212,height=72){
     <path d="${curve(1)}" fill="none" stroke="${colors[1]}" stroke-width="1.5" stroke-dasharray="6 5" opacity=".85"/>
     <path d="${curve(0)}" fill="none" stroke="${colors[0]}" stroke-width="2" stroke-linejoin="round"/></svg>`;
 }
-function rowOfEvent([id,start,stop,kind,note],brief=false){
+function rowOfEvent([id,start,stop,kind,note]){
   const flag=stop==null, cls=flag?(kind==='drive'?'bad':'warm'):'muted';
   return button('event:'+id+':'+start,
-    `<time>${time(start)}</time>${brief?'':`<b>${titles[id]}</b>${tag(kind==='drive'?'Авария ПЧ':'Связь с ПЛК',cls)}`}
+    `<time>${time(start)}</time><b>${titles[id]}</b>${tag(kind==='drive'?'Авария ПЧ':'Связь с ПЛК',cls)}
       <span class="${flag?cls:''}">${note}${flag?'':' · '+(start-stop)+' с'}</span>${icon('next')}`,'logrow','title="Показать время события на графике"');
 }
 function site(s){
@@ -338,6 +377,114 @@ function allPage(){
        ${go('alarms:all','Все аварии и события')}</div>
        ${records().slice(0,4).map(r=>rowOfEvent(r)).join('')}</section></div>`;
 }
+function editor(s,i){
+  const label=i?'Задание насоса '+i+', Гц':'Уставка АВТО, бар';
+  return `<div class="entry-box"><input data-set="${i}" inputmode="decimal" autocomplete="off" maxlength="6" value="${num(examples[s.id][i])}" aria-label="${label}">${icon('draft')}</div>`;
+}
+function actions(s,i){
+  const busy=i===s.lead && s.run>0;
+  const trip=i===s.lead && s.fault;
+  return `<div class="pump-line">
+    <div class="hz-input">Задание, Гц${editor(s,i)}</div>
+    ${button('run:'+i,icon('play')+'Пуск','btn-run',`aria-label="Пуск насоса ${i}" ${busy||trip?'disabled':''}`)}
+    ${button('halt:'+i,icon('stop')+'Стоп','btn-halt',`aria-label="Стоп насоса ${i}"`)}
+    </div>`;
+}
+function ribbon(s){
+  const note=(t,cls='warm')=>`<span role="status" class="${cls}">${icon('warn')}${t}</span>`;
+  if(s.lost)return note('Нет данных ПЛК 51 с. Состояние насосов и аварий неизвестно.');
+  if(s.partial)return note('Счётчик и уставка доступны. Нет подтверждения давления и частот ПЧ.');
+  if(s.fault)return note('Пример после подключения сигналов аварий. ПЧ 1 · код 9. Токи не подключены.','bad');
+  if(s.test)return note('Токи и аварии ПЧ Стенда не подключены. Ввод частоты показан для согласования.');
+  if(s.manual)return `<span class="note">${icon('pump')}Ручной режим выбран в шкафу</span><i class="sep"></i>
+    <span class="muted">Нажмите на задание насоса, чтобы ввести частоту.</span>`;
+  return `<span>Ротация &nbsp; <b>2,7 из 24 ч</b></span><i class="sep"></i><span>Фаза &nbsp; <b>1</b></span><i class="sep"></i>
+    <span>Ведущий &nbsp; <b>№ 2</b></span><i class="sep"></i><span>Задание ведомых &nbsp; <b>30,0 Гц</b></span>
+    <span class="push muted">Разница наработки &nbsp; <b class="teal">243 ч 6 мин</b></span>`;
+}
+// Drafts and illustrative prompts exist only on this page. No controller state is changed.
+function dialogLine(text,commit,style='primary'){
+  const bar=main.querySelector('.ribbon');
+  const cancel=button('decide:cancel','Отмена','decision cancel');
+  bar.innerHTML=`<span class="message note">${text}</span>
+    <span class="choices">${button('decide:ok',commit,'decision '+style)}${cancel}</span>`;
+}
+function clearDraft(){
+  pending=null;
+  main.querySelectorAll('[data-set]').forEach(input=>{
+    input.value=num(examples[view][Number(input.dataset.set)]);
+    input.removeAttribute('aria-invalid');
+  });
+  main.querySelectorAll('.requested').forEach(el=>el.classList.remove('requested'));
+  main.querySelector('.ribbon').innerHTML=ribbon(station(view));
+}
+function inputPreview(input){
+  const i=Number(input.dataset.set),s=station(view);
+  if(!canEdit(s) || (i>0)!==s.manual)return;
+  if(!pending || pending.input!==input){
+    const value=input.value;
+    clearDraft();
+    input.value=value;
+  }
+  const text=input.value.trim().replace(',','.');
+  const value=Number(text);
+  const valid=/^\d{1,2}(\.\d)?$/.test(text) && value>=(i?10:0.1) && value<=(i?50:11.9);
+  input.setAttribute('aria-invalid',String(!valid));
+  pending={kind:'edit',i,value,input,valid};
+  const who=i?'Насос '+i+' · задание':'Уставка АВТО',unit=i?'Гц':'бар';
+  const details=valid?`<b>${num(examples[view][i])} → ${num(value)} ${unit}</b>`:
+    `<span class="bad">Введите ${i?'10–50 Гц':'0,1–11,9 бар'} с шагом 0,1</span>`;
+  dialogLine(`<span>${titles[view]} · ${who}</span> ${details}`,'Задать');
+  main.querySelector('[data-do="decide:ok"]').disabled=!valid;
+}
+function localAction(key,val){
+  if(!objects.includes(view) || !canEdit(station(view)))return;
+  if(key==='decide'){
+    const request=pending;
+    if(val==='cancel'){clearDraft();return;}
+    if(!request || request.valid===false)return;
+    const {kind,i,value}=request;
+    const summary=kind==='edit'
+      ?(i?'Задание насоса '+i:'Уставка АВТО')+' · '+num(value)+(i?' Гц':' бар')
+      :(kind==='run'?'Пуск':'Стоп')+' насоса '+i;
+    if(kind==='edit')examples[view][i]=value;
+    clearDraft();
+    main.querySelector('.ribbon').innerHTML=`<span class="note">${icon('draft')}<b>${titles[view]} · ${summary}</b></span>
+      <span class="muted">Только пример. На оборудование ничего не отправлено.</span>`;
+    return;
+  }
+  if(!station(view).manual)return;
+  const i=Number(val),start=key==='run';
+  if(start && pending?.kind==='edit'){
+    pending.input.focus();
+    return;
+  }
+  clearDraft();
+  pending={kind:key,i};
+  main.querySelectorAll('.pump')[i-1].classList.add('requested');
+  const what=start?'Пуск':'Остановка';
+  const hz=start?' · задание '+num(examples[view][i])+' Гц':'';
+  dialogLine(`${icon('pump')}<b>${titles[view]} · ${what} насоса ${i}${hz}</b>`,
+    (start?'Пустить №':'Остановить №')+i,start?'primary':'stop');
+}
+main.addEventListener('click',e=>{
+  const input=e.target.closest('.entry-box')?.querySelector('input');
+  if(input && input!==e.target){input.focus();input.select();}
+});
+main.addEventListener('focusin',e=>{
+  if(e.target.matches('input[data-set]'))e.target.select();
+});
+main.addEventListener('input',e=>{
+  if(e.target.matches('input[data-set]'))inputPreview(e.target);
+});
+main.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && pending){e.preventDefault();clearDraft();}
+  if(e.key==='Enter' && pending?.input===e.target && !e.repeat){
+    e.preventDefault();
+    localAction('decide','ok');
+  }
+});
+
 function pumpPanel(s,i){
   const p=pump(s,i);
   const current=s.lost?'—':s.test?'Нет тега':num(s.work && i===s.lead?19.3:0);
@@ -348,42 +495,40 @@ function pumpPanel(s,i){
     <div class="reading"><div><small>Частота, Гц</small><strong class="${p.state?p.color:''}">${num(p.hz)}</strong></div>
     <div><small>Ток, А</small><strong class="${s.test?'absent':''}">${current}</strong></div></div>
     <div class="properties"><div class="between"><span class="muted">Наработка, ч</span><b>${s.lost?'—':num(s.hours[i-1])}</b></div>
-    <div class="between"><span class="muted">Код ПЧ</span><b class="${code==='9'?'bad':code==='Нет тега'?'muted':''}">${code}</b></div></div></article>`;
+    <div class="between"><span class="muted">Код ПЧ</span><b class="${code==='9'?'bad':code==='Нет тега'?'muted':''}">${code}</b></div></div>
+    ${s.manual && canEdit(s)?actions(s,i):''}</article>`;
 }
 function stationPage(s){
   function metric(k,value,unit='',cls=''){
     return `<div><small>${k}</small><strong class="${cls}">${value??'—'}</strong><span class="suffix">${unit}</span></div>`;
   }
-  return `<header><div class="title"><h1>${s.name}</h1><span class="sep"></span><span>${s.mode}</span></div>
+  return `<section class="${s.manual && canEdit(s)?'rack-manual':'rack'}">
+    <header><div class="title"><h1>${s.name}</h1><span class="sep"></span><b class="${s.manual?'warm':s.lost||s.partial?'muted':'teal'}">${s.mode}</b></div>
     <div class="row">${button('view:diag',status(s),'action')}<span class="muted">${s.lost?'Последняя проба 14:59:09':s.age+' с назад'}</span>
     <span class="sep"></span>${button('alarms:'+s.id,alarm(s),'action')}</div></header>
     <section class="readout panel">
       ${metric('Давление',num(s.pressure,2),'бар','pv')}
-      ${metric('Уставка ПЛК',num(s.target,2),'бар','teal')}
+      ${canEdit(s) && !s.manual?
+        `<div><small>Уставка АВТО</small><div class="sp-box">${editor(s,0)}<span class="suffix">бар</span></div></div>`:
+        metric('Уставка АВТО',num(s.target,1),'бар','teal')}
       ${metric('Команды RUN',s.run,'из 4')}
       ${metric('Частота выше нуля',s.lost||s.partial?null:+s.work,'из 4')}
       ${metric('Счётчик ПЛК',s.lost?null:s.counter)}
     </section>
     <section class="pumps">${[1,2,3,4].map(i=>pumpPanel(s,i)).join('')}</section>
-    <section class="ribbon panel">
-      ${s.lost?`<span class="note warm">${icon('warn')}Данные ПЛК не поступают 51 с. Состояние насосов и аварий неизвестно.</span>`:
-      s.test?`<span class="note warm">${icon('warn')}${s.partial?'Счётчик и уставка доступны. Нет подтверждения давления и частот ПЧ.':s.fault?'Пример после добавления тегов аварий ПЧ. Токи пока недоступны.':'Для токов и аварий ПЧ нужны дополнительные теги Стенда.'}</span>`:
-      `<span class="muted">Ротация &nbsp; <b style="color:var(--ink)">2,7 из 24 ч</b></span><i class="sep"></i>
-      <span>Ведущий &nbsp; <b>№ 2</b></span><i class="sep"></i><span class="muted">Задание ведомых &nbsp; <b style="color:var(--ink)">30,0 Гц</b></span>`}
-      <button class="frozen" disabled>${icon('lock')}Изменить уставку</button>
-    </section>
+    <section class="ribbon panel" aria-live="polite">${ribbon(s)}</section>
     <section class="lower">
-      <div class="panel"><div class="section-head"><div class="row">${key(0,'Давление, бар')}${key(1)}</div>${go('chart:'+s.id,'Графики')}</div>
-      ${spark(s.id,614,82)}<div class="timeline between"><span>14:00</span><span>14:30</span><span>15:00</span></div></div>
-      <div class="panel"><div class="section-head"><h2>Последние события</h2>${go('alarms:'+s.id,'Аварии и события')}</div>
-      ${records().filter(r=>r[0]===s.id).slice(0,3).map(r=>rowOfEvent(r,true)).join('')}</div>
-    </section>`;
+      <div class="panel"><div class="section-head"><h2>Последние события</h2>
+        <div class="row">${go('chart:'+s.id,'Графики')}${go('alarms:'+s.id,'Аварии и события')}</div></div>
+      ${records().filter(r=>r[0]===s.id).slice(0,s.manual&&canEdit(s)?2:3).map(r=>rowOfEvent(r)).join('')}</div>
+    </section></section>`;
 }
 
 function plot(id,indexes,heading,graph){
   const duration=hours*3600, freq=indexes[0]>1;
-  const low=freq?0:id==='kut'?2:mode==='fault'?1.5:3.5;
-  const high=freq?50:id==='kut'?3.25:4.5;
+  const floor=id==='kut'?2:mode==='fault'?1.5:3.5;
+  const low=freq?0:Math.min(floor,Math.floor(examples[id][0]));
+  const high=freq?50:Math.max(id==='kut'?3.25:4.5,examples[id][0]);
   const ticks=freq?5:low===2?5:4;
   const W=1020,H=182,L=48,R=995,T=10,B=151;
   const x=t=>L+(R-L)*(1-t/duration);
@@ -518,11 +663,13 @@ function diagnostics(){
 function draw(){
   const nav=document.querySelector('nav');
   nav.innerHTML=Object.entries(tabs).map(([k,t])=>button('view:'+k,icon(k)+t,'',view===k?'aria-current="page"':'')).join('')+
-    '<span class="sep"></span><button disabled>Настройки</button><button disabled>Насосы и каскад</button><button disabled>Пуск / Стоп</button><div class="lock">'+icon('lock')+'Просмотр</div>';
+    '<span class="sep"></span><button disabled>Настройки</button><button disabled>Насосы и каскад</button><div class="lock">'+icon('lock')+'Эскиз без подключения</div>';
   main.innerHTML=view==='all'?allPage():view==='charts'?charts():view==='alarms'?alarms():
     view==='diag'?diagnostics():stationPage(station(view));
-  document.querySelector('footer').innerHTML=`<div class="note"><b class="row">${icon('draft')}ЭСКИЗ</b><span class="sep"></span>Условные показания · без управления</div>
-    <div class="row"><span>Сценарий</span>${segment('mode',modes,mode,'Примеры состояний')}</div>`;
+  document.querySelector('footer').innerHTML=`<div class="note"><b class="row">${icon('draft')}ЭСКИЗ</b><span class="sep"></span>Условные данные</div>
+    ${segment('role',{operator:'Оператор',viewer:'Просмотр'},role,'Пример прав на ПК')}
+    <div class="row"><span>Пример</span>${segment('mode',modes,mode,'Примеры состояний')}</div>`;
+  document.querySelector('footer .seg').classList.add('role-pick');
   if(view==='charts'){
     showAt(instant);
     document.querySelectorAll('.plot').forEach(svg=>{
@@ -545,6 +692,9 @@ frame.addEventListener('click',e=>{
   const b=e.target.closest('button[data-do]');
   if(!b)return;
   const [key,val,point]=b.dataset.do.split(':');
+  if(['decide','run','halt'].includes(key)){localAction(key,val);return;}
+  pending=null;
+  if(key==='role')role=val;
   if(key==='view'){
     if(val==='alarms'||val==='charts'){
       scope=objects.includes(view)?view:view==='all'||view==='diag'?'all':scope;
