@@ -19,7 +19,7 @@ class PairReview(unittest.TestCase):
         cls.addClassCleanup(cls.browser.close)
 
     def setUp(self):
-        self.page = self.browser.new_page(viewport=CANVAS, offline=True)
+        self.page = self.browser.new_page(viewport=CANVAS, offline=True, has_touch=True)
         self.addCleanup(self.page.close)
         self.page.set_default_timeout(4000)
         self.errors, self.requests = [], []
@@ -51,6 +51,9 @@ class PairReview(unittest.TestCase):
                     self.click("view:" + tab)
                     self.assertEqual(self.page.locator("nav button:disabled").count(), 2)
                     self.assertEqual(self.page.locator("button:enabled:not([data-do])").count(), 0)
+                    if tab in ("kut", "bench"):
+                        self.assertEqual(self.page.locator(".readout > div").count(), 4)
+                    self.assertNotIn("выше нуля", self.page.locator("main").inner_text().lower())
                     self.assertIn("ЭСКИЗ", self.page.locator("footer").inner_text())
                     clipped = self.page.evaluate("""() =>
                       [...document.querySelectorAll('main, nav, .panel, .entry, .chunk, .row, .seg, footer, button')]
@@ -66,6 +69,7 @@ class PairReview(unittest.TestCase):
             }""")
 
     def test_station_scope_graph_lines_and_comparison(self):
+        self.click("view:all")
         self.page.locator(".site").nth(1).click()
         self.assertEqual(self.texts("h1"), ["Стенд"])
         self.assertEqual(self.texts(".pump .absent"), ["Нет тега"] * 4)
@@ -86,7 +90,7 @@ class PairReview(unittest.TestCase):
         self.assertEqual(self.texts(".legend time"), ["14:59:56"] * 2)
 
     def test_gap_is_local_and_not_a_zero(self):
-        self.click("mode:gap")
+        self.click("view:all", "mode:gap")
         self.assertEqual(self.texts(".head-pv strong"), ["—", "4,12"])
         self.assertEqual(self.texts(".site.off .mini b"), ["—"] * 4)
         self.click("view:diag")
@@ -95,15 +99,16 @@ class PairReview(unittest.TestCase):
         self.click("chart:all")
         self.assertEqual(self.texts("[data-read]"), ["—", "—", "4,12", "4,30"])
         self.click("view:kut")
-        self.assertEqual(self.texts(".readout strong"), ["—"] * 5)
+        self.assertEqual(self.texts(".readout strong"), ["—"] * 4)
         self.assertEqual(self.texts(".reading strong"), ["—"] * 8)
 
     def test_unknowns_and_confirmed_zero_are_distinct(self):
         self.click("view:kut", "mode:idle")
-        self.assertEqual(self.texts(".readout > div:nth-child(3) strong,.readout > div:nth-child(4) strong"), ["1", "0"])
+        self.assertEqual(self.texts(".readout > div:nth-child(3) strong"), ["1"])
+        self.assertEqual(self.texts(".pump:nth-child(2) .reading strong")[0], "0,0")
         self.assertIn("RUN выдан · 0 Гц", self.texts(".state")[1])
         self.click("view:bench", "mode:partial")
-        self.assertEqual(self.texts(".readout strong")[:4], ["—", "4,3", "0", "—"])
+        self.assertEqual(self.texts(".readout strong")[:3], ["—", "4,3", "0"])
         self.assertNotIn("Аварий нет", self.page.locator("main").inner_text())
         self.click("view:charts")
         self.assertEqual(self.texts("[data-read]"), ["—", "4,30"] + ["—"] * 4)
@@ -127,6 +132,74 @@ class PairReview(unittest.TestCase):
         self.assertEqual(self.page.locator("input,.pump-line,.decision").count(), 0)
         self.click("mode:manual")
         self.assertEqual(self.page.locator(".decision").count(), 0)
+
+    def test_pressure_mouse_and_site_scope(self):
+        self.assertEqual(self.texts("h1"), ["Кут «Ошский»"])
+        pressure = self.page.locator("#target")
+        self.assertEqual(pressure.input_value(), "3,0")
+        self.click("pad:open", "digit:3", "digit:,")
+        self.assertTrue(self.page.locator(".apply").is_disabled())
+        self.assertEqual(self.texts("#sp-status"), ["Сейчас 3,0 бар"])
+        self.click("digit:2", "digit:0")
+        self.assertEqual(pressure.input_value(), "3,20")
+        self.assertEqual(self.texts("#sp-status"), ["Сейчас 3,0 бар"])
+        pad = self.page.locator("#digits").bounding_box()
+        self.assertLess(pad["y"] + pad["height"], self.page.locator(".pumps").bounding_box()["y"])
+        self.click("decide:ok")
+        self.assertEqual(pressure.input_value(), "3,2")
+        self.assertEqual(self.texts("#sp-status"), ["В макете 3,0 → 3,2 бар"])
+        self.assertTrue(self.page.locator("#digits").is_hidden())
+        self.click("view:all")
+        self.assertEqual(self.texts(".site .chunk b.teal"), ["3,20 бар", "4,30 бар"])
+        self.click("view:kut", "chart:kut")
+        self.assertEqual(self.texts('[data-read="1"]'), ["3,20"])
+        self.assertIn("штатных трендов", self.page.locator("main header").inner_text())
+        self.click("view:alarms")
+        self.assertIn("штатного журнала", self.page.locator("main header").inner_text())
+
+    def test_pressure_direct_keyboard_cancel_and_draft_reset(self):
+        pressure = self.page.locator("#target")
+        for typed, expected in (("3.20", "3,2"), ("3,4", "3,4"), ("11,90", "11,9")):
+            pressure.click()
+            self.page.keyboard.type(typed)
+            self.assertEqual(pressure.input_value(), typed)
+            self.assertTrue(pressure.evaluate("el => el.scrollWidth <= el.clientWidth+1"))
+            self.page.keyboard.press("Enter")
+            self.assertEqual(pressure.input_value(), expected)
+        self.click("view:bench")
+        pressure.fill("4.50")
+        pressure.press("Enter")
+        self.assertEqual(pressure.input_value(), "4,5")
+        pressure.fill("3,25")
+        pressure.press("Enter")
+        self.assertTrue(self.page.locator(".apply").is_disabled())
+        self.assertIn("шаг 0,1", self.page.locator("#sp-status").inner_text())
+        pressure.press("Escape")
+        self.assertEqual(pressure.input_value(), "4,5")
+        for away, back in (("view:kut", "view:bench"), ("mode:manual", "mode:normal"),
+                           ("role:viewer", "role:operator")):
+            self.click("pad:open", "digit:2", away, back)
+            self.assertEqual(pressure.input_value(), "4,5")
+            self.assertTrue(self.page.locator("#digits").is_hidden())
+        self.click("view:kut")
+        self.assertEqual(pressure.input_value(), "11,9")
+        self.page.reload()
+        self.page.set_content(HTML)
+        self.assertEqual(pressure.input_value(), "3,0")
+
+    def test_pressure_keypad_taps_and_backspace(self):
+        pressure = self.page.locator("#target")
+        for act in ("pad:toggle", "digit:4", "digit:,", "digit:9", "digit:erase", "digit:2"):
+            self.page.locator(f'[data-do="{act}"]').tap()
+        self.assertEqual(pressure.input_value(), "4,2")
+        self.click("pad:toggle")
+        self.assertTrue(self.page.locator("#digits").is_hidden())
+        self.click("decide:cancel")
+        self.assertEqual(pressure.input_value(), "3,0")
+        self.assertTrue(self.page.locator(".change").is_visible())
+        self.click("pad:open", "digit:4", "digit:,", "digit:1", "pad:toggle")
+        self.page.keyboard.press("Enter")
+        self.assertEqual(self.texts("#sp-status"), ["В макете 3,0 → 4,1 бар"])
 
     def test_inline_inputs_and_no_command_side_effect(self):
         self.click("view:kut")

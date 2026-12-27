@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Ошский и Стенд · Эскизы для согласования</title>
+<title>Ошский и Стенд · Эскизы 2 · Прямой ввод уставки</title>
 <style>
 :root{color-scheme:dark;--bg:#0b141f;--box:#142232;--sub:#1a2c3f;--rule:#2e4256;--muted:#afc2d3;--ink:#eef5fc;--teal:#60e0c6;--blue:#75cdff;--amber:#ffd080;--red:#ff8c86;--ok:#7de2b1;--gray:#8da6bb;--violet:#b0b4ff}
 *{box-sizing:border-box}
@@ -92,7 +92,7 @@ footer .icon{width:17px;height:17px}
 .logrow>:last-child{justify-self:end}
 .logrow .tag{font-size:14px}
 .readout{height:100px;padding:0 22px;margin-bottom:14px}
-.readout>div{flex:1;border-left:1px solid var(--rule);padding:0 24px}
+.readout>div{border-left:1px solid var(--rule);padding:0 24px}
 .readout>div:first-child{padding:0;border:none}
 .readout>div:last-child{padding-right:0}
 .readout small,.reading small{display:block;font-size:15px}
@@ -186,10 +186,36 @@ footer .seg.role-pick button[aria-pressed=true]{background:#1c4548;color:#84edd8
 .entry-box input{font:600 18px/1.25 "Segoe UI","Open Sans",Arial,sans-serif;letter-spacing:-.4px;font-variant-numeric:tabular-nums;outline:0;color:var(--teal);width:100%;min-width:0;border:0;padding:0;background:transparent}
 .entry-box input[aria-invalid=true]{color:var(--red)}
 .entry-box:has([aria-invalid=true]){border-color:var(--red)}
-.readout .sp-box{display:flex;align-items:center;gap:10px}
-.sp-box .entry-box{height:45px;width:133px;padding:0 11px}
-.sp-box input{font-size:30px}
-.sp-box .suffix{margin-left:0}
+/* Keep the draft and its controls in the same column on the station screen. */
+.readout{display:grid;grid-template-columns:1fr 456px 1fr 1fr}
+.readout>div{min-width:0}
+.sp-header{display:flex;align-items:baseline;justify-content:space-between;line-height:20px}
+.sp-status{font-size:14px;font-weight:600;white-space:nowrap}
+.sp-box{display:flex;align-items:center;gap:10px;margin-top:5px}
+.sp-box .entry-box{height:43px;width:142px;margin:0;padding:0 10px;gap:0}
+.sp-box input{font-size:29px}
+.sp-box input::selection{background:#31726e;color:white}
+.sp-box .suffix{margin:0 12px 0 0}
+.sp-box button{height:42px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:15px;font-weight:600}
+.sp-box .keypad-toggle{width:42px;height:41px;flex:none;margin-right:-10px;color:var(--teal)}
+.sp-box .keypad-toggle .icon{width:22px;height:22px}
+.sp-box .keypad-toggle[aria-expanded=true]{background:#205252}
+.sp-box .change{padding:0 21px;color:var(--teal);border:1px solid #3d897e;background:#183b41}
+.sp-box .change:hover{background:#215052}
+.sp-box .apply{background:var(--teal);color:#092b2c;padding:0 23px}
+.sp-box .apply:not(:disabled):hover{background:#8ef3df}
+.sp-box .apply:disabled{background:#2d4654;color:#96acb9}
+.sp-box .cancel{border:1px solid #50687c;padding:0 13px}
+.sp-box [hidden],.sp-box [hidden] *{display:none}
+.digits:not([hidden]){display:grid;grid-template-columns:218px 1fr;align-items:center;height:64px;padding:0 10px 0 22px;margin:-4px 0 10px;background:#192e40;border-color:#406477}
+.digits header{display:block;height:auto;font-size:15px}
+.digits header small{display:block;margin-top:3px}
+.digits-grid{display:grid;gap:7px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.digits-grid button{display:flex;align-items:center;justify-content:center;height:46px;border-radius:4px;font-size:23px;font-weight:600;background:#293f54;border:1px solid #506a81;touch-action:manipulation}
+.digits:not([hidden]) ~ .lower .logrow ~ .logrow{display:none}
+.digits-grid button:hover{background:#345268}
+.digits-grid .function{color:var(--teal);background:#152a39}
+.digits-grid .icon{width:25px;height:25px}
 .btn-run,.btn-halt,.decision{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:4px;font-size:15px;font-weight:600;height:37px}
 .btn-run,.decision.primary{background:#15504a;color:#97f5e0;border:1px solid #358e81}
 .btn-halt,.decision.stop{background:#452732;color:#ffb2ad;border:1px solid #995359}
@@ -229,6 +255,8 @@ const icons={
   pump:'<circle cx="11" cy="12" r="8"/><circle cx="11" cy="12" r="2"/><path d="M11 4h10v4h-3M5 21h13M9 12Q7 11 7 8m5 6q1 2 4 2m-4-6q.8-2.3 3-2.5"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
   draft:'<path d="M4 16 17 3l4 4L8 20l-5 1Zm11-11 4 4"/>',
+  keyboard:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.4M10 9h.4M14 9h.4M18 9h.4M6 12h.4M10 12h.4M14 12h.4M18 12h.4M8 15h8"/>',
+  erase:'<path d="M3 12l6-8h12v16H9ZM11 9l6 6m-6 0 6-6"/>',
   play:'<path fill="currentColor" d="M6 4l13 8L6 20Z"/>',
   stop:'<rect fill="currentColor" x="5" y="5" width="14" height="14" rx="1"/>',
   ok:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'
@@ -240,7 +268,7 @@ const tabs={all:'Все станции',kut:'Ошский',bench:'Стенд',di
 const modes={normal:'Авто',manual:'Ручной',idle:'RUN при 0 Гц',gap:'Обрыв Ошского',partial:'Стенд · нет части данных',fault:'Авария Стенда'};
 const colors=['#75cdff','#5de0bf','#c2d1e4','#ffb45b','#db9ff5','#829dfa'];
 const names=['Давление','Уставка','ПЧ 1','ПЧ 2','ПЧ 3','ПЧ 4'];
-let view='all', mode='normal', scope='all', filter='all', hours=1, compare='pressure';
+let view='kut', mode='normal', scope='all', filter='all', hours=1, compare='pressure';
 let instant=0, muted=new Set(), role='operator';
 let pending=null;
 const examples={kut:[3,35,35,35,35],bench:[4.3,35,35,35,35]};
@@ -283,7 +311,7 @@ function pump(s,i){
   const state=s.lost||s.partial?'':!chosen?'':s.fault?'trip':s.idle?'wait':'work';
   return {state,hz:s.lost||s.partial?null:chosen?s.hz:0,role:s.lost||s.partial?'—':s.manual?'Ручной':s.test?'—':chosen?'Ведущий':'Вне АВТО',
     color:state==='work'?'teal':state==='wait'?'warm':state==='trip'?'bad':'muted',
-    note:s.lost?'Нет данных ПЛК':s.partial?'Нет RUN · частота неизвестна':!chosen?'Нет RUN · 0 Гц':s.fault?'Авария · код 9':s.idle?'RUN выдан · 0 Гц':'RUN выдан · есть частота'};
+    note:s.lost?'Нет данных ПЛК':s.partial?'Нет RUN · частота неизвестна':!chosen?'Нет RUN · 0 Гц':s.fault?'Авария · код 9':s.idle?'RUN выдан · 0 Гц':'RUN выдан'};
 }
 function records(){
   // Time is expressed as seconds before the common demo clock.
@@ -370,22 +398,89 @@ function allPage(){
   const count=objects.filter(live).length;
   return `<header><div class="title"><h1>Все станции</h1><span class="hint">2 объекта</span></div>
     <div class="summary"><span>${icon('diag')}ПЛК на связи <b class="${count===2?'ok':'warm'}">${count} из 2</b></span>
-    <span>${icon('pump')}ПЧ с частотой выше нуля <b>${objects.filter(id=>station(id).work).length}</b></span>
     <span>${icon('clock')}27 декабря · 15:00:00</span></div></header>
     <div class="overview">${objects.map(id=>site(station(id))).join('')}
       <section class="panel"><div class="section-head"><h2>Последние события</h2>
        ${go('alarms:all','Все аварии и события')}</div>
        ${records().slice(0,4).map(r=>rowOfEvent(r)).join('')}</section></div>`;
 }
-function editor(s,i){
-  const label=i?'Задание насоса '+i+', Гц':'Уставка АВТО, бар';
-  return `<div class="entry-box"><input data-set="${i}" inputmode="decimal" autocomplete="off" maxlength="6" value="${num(examples[s.id][i])}" aria-label="${label}">${icon('draft')}</div>`;
+function pressurePad(){
+  const keys=['1','2','3','4','5','6','7','8','9','0',',','erase'];
+  const digits=keys.map(k=>button('digit:'+k,k==='erase'?icon('erase'):k,
+    k===','||k==='erase'?'function':'',k==='erase'?'aria-label="Стереть цифру"':'')).join('');
+  return `<section id="digits" class="digits panel" aria-label="Ввод давления" hidden>
+    <header><b>Уставка, бар</b><small>0,1–11,9 · шаг 0,1</small></header>
+    <div class="digits-grid">${digits}</div>
+  </section>`;
+}
+function pressureEditor(s){
+  return `<div class="sp-editor">
+    <div class="sp-header"><label for="target" class="hint">Уставка АВТО</label>
+      <span id="sp-status" role="status" class="sp-status"></span></div>
+    <div class="sp-box">
+      <div class="entry-box">
+        <input id="target" data-set="0" inputmode="decimal" enterkeyhint="done" autocomplete="off"
+          value="${num(s.target)}" aria-label="Уставка АВТО, бар" aria-describedby="sp-status">
+        ${button('pad:toggle',icon('keyboard'),'keypad-toggle','aria-label="Экранная клавиатура" title="Экранная клавиатура" aria-controls="digits" aria-expanded="false"')}
+      </div>
+      <span class="suffix">бар</span>
+      ${button('pad:open','Изменить','change')}
+      ${button('decide:ok','Задать','apply','hidden')}
+      ${button('decide:cancel','Отмена','cancel','hidden')}
+    </div></div>`;
+}
+function updatePressureEditor(edit,feedback='',tone='muted'){
+  const box=main.querySelector('.sp-editor');
+  if(!box)return;
+  box.querySelector('.change').hidden=edit;
+  box.querySelector('.apply').hidden=!edit;
+  box.querySelector('.cancel').hidden=!edit;
+  const status=box.querySelector('#sp-status');
+  status.className='sp-status '+tone;
+  status.textContent=feedback;
+  if(!edit){
+    box.querySelector('input').inputMode='decimal';
+    main.querySelector('#digits').hidden=true;
+    box.querySelector('.keypad-toggle').setAttribute('aria-expanded','false');
+  }
+}
+function keypad(key,val){
+  const input=main.querySelector('#target');
+  if(!input)return;
+  const panel=main.querySelector('#digits');
+  if(key==='pad'){
+    panel.hidden=val==='toggle' && !panel.hidden;
+    main.querySelector('.keypad-toggle').setAttribute('aria-expanded',String(!panel.hidden));
+    input.inputMode=panel.hidden?'decimal':'none';
+    const {selectionStart,selectionEnd}=input;
+    input.focus();
+    if(!pending){
+      inputPreview(input);
+      input.select();
+    }else{
+      input.setSelectionRange(selectionStart,selectionEnd);
+    }
+    return;
+  }
+  if(panel.hidden)return;
+  let start=input.selectionStart,end=input.selectionEnd;
+  if(val==='erase' && start===end)start=Math.max(0,start-1);
+  const piece=val==='erase'?'':val;
+  const next=input.value.slice(0,start)+piece+input.value.slice(end);
+  if(val!=='erase' && (next.length>6 || /[.,].*[.,]/.test(next)))return;
+  input.setRangeText(piece,start,end,'end');
+  inputPreview(input);
+}
+
+function frequencyEditor(s,i){
+  const label='Задание насоса '+i+', Гц';
+  return `<div class="entry-box"><input data-set="${i}" inputmode="decimal" autocomplete="off" value="${num(examples[s.id][i])}" aria-label="${label}">${icon('draft')}</div>`;
 }
 function actions(s,i){
   const busy=i===s.lead && s.run>0;
   const trip=i===s.lead && s.fault;
   return `<div class="pump-line">
-    <div class="hz-input">Задание, Гц${editor(s,i)}</div>
+    <div class="hz-input">Задание, Гц${frequencyEditor(s,i)}</div>
     ${button('run:'+i,icon('play')+'Пуск','btn-run',`aria-label="Пуск насоса ${i}" ${busy||trip?'disabled':''}`)}
     ${button('halt:'+i,icon('stop')+'Стоп','btn-halt',`aria-label="Стоп насоса ${i}"`)}
     </div>`;
@@ -409,10 +504,11 @@ function dialogLine(text,commit,style='primary'){
   bar.innerHTML=`<span class="message note">${text}</span>
     <span class="choices">${button('decide:ok',commit,'decision '+style)}${cancel}</span>`;
 }
-function clearDraft(){
+function clearDraft(keep){
   pending=null;
+  updatePressureEditor(false);
   main.querySelectorAll('[data-set]').forEach(input=>{
-    input.value=num(examples[view][Number(input.dataset.set)]);
+    if(input!==keep)input.value=num(examples[view][Number(input.dataset.set)]);
     input.removeAttribute('aria-invalid');
   });
   main.querySelectorAll('.requested').forEach(el=>el.classList.remove('requested'));
@@ -421,19 +517,25 @@ function clearDraft(){
 function inputPreview(input){
   const i=Number(input.dataset.set),s=station(view);
   if(!canEdit(s) || (i>0)!==s.manual)return;
-  if(!pending || pending.input!==input){
-    const value=input.value;
-    clearDraft();
-    input.value=value;
-  }
+  if(pending && pending.input!==input)clearDraft(input);
   const text=input.value.trim().replace(',','.');
   const value=Number(text);
-  const valid=/^\d{1,2}(\.\d)?$/.test(text) && value>=(i?10:0.1) && value<=(i?50:11.9);
-  input.setAttribute('aria-invalid',String(!valid));
+  // A trailing zero in 3,20 does not change the step. Never round a value like 3,25.
+  const valid=/^\d{1,2}(\.\d0?)?$/.test(text) && value>=(i?10:0.1) && value<=(i?50:11.9);
+  const incomplete=i===0 && (text==='' || (/^\d{1,2}\.$/.test(text) && value<12));
+  input.setAttribute('aria-invalid',String(!valid && !incomplete));
   pending={kind:'edit',i,value,input,valid};
-  const who=i?'Насос '+i+' · задание':'Уставка АВТО',unit=i?'Гц':'бар';
-  const details=valid?`<b>${num(examples[view][i])} → ${num(value)} ${unit}</b>`:
-    `<span class="bad">Введите ${i?'10–50 Гц':'0,1–11,9 бар'} с шагом 0,1</span>`;
+  if(i===0){
+    const saved=examples[view][0];
+    const error=!valid && !incomplete;
+    const hint=error?'0,1–11,9 бар · шаг 0,1':`Сейчас ${num(saved)} бар`;
+    updatePressureEditor(true,hint,error?'bad':'muted');
+    main.querySelector('.sp-box .apply').disabled=!valid;
+    return;
+  }
+  const who='Насос '+i+' · задание';
+  const details=valid?`<b>${num(examples[view][i])} → ${num(value)} Гц</b>`:
+    '<span class="bad">Введите 10–50 Гц с точностью до 0,1 Гц</span>';
   dialogLine(`<span>${titles[view]} · ${who}</span> ${details}`,'Задать');
   main.querySelector('[data-do="decide:ok"]').disabled=!valid;
 }
@@ -444,8 +546,17 @@ function localAction(key,val){
     if(val==='cancel'){clearDraft();return;}
     if(!request || request.valid===false)return;
     const {kind,i,value}=request;
+    if(kind==='edit' && i===0){
+      const old=examples[view][0];
+      examples[view][0]=value;
+      clearDraft();
+      const note=old===value?'Без изменений':`В макете ${num(old)} → ${num(value)} бар`;
+      updatePressureEditor(false,note,'ok');
+      request.input.blur();
+      return;
+    }
     const summary=kind==='edit'
-      ?(i?'Задание насоса '+i:'Уставка АВТО')+' · '+num(value)+(i?' Гц':' бар')
+      ?'Задание насоса '+i+' · '+num(value)+' Гц'
       :(kind==='run'?'Пуск':'Стоп')+' насоса '+i;
     if(kind==='edit')examples[view][i]=value;
     clearDraft();
@@ -467,7 +578,12 @@ function localAction(key,val){
   dialogLine(`${icon('pump')}<b>${titles[view]} · ${what} насоса ${i}${hz}</b>`,
     (start?'Пустить №':'Остановить №')+i,start?'primary':'stop');
 }
+// Let the physical keyboard keep working after a click on an on-screen digit.
+main.addEventListener('mousedown',e=>{
+  if(e.target.closest('[data-do^="digit:"]'))e.preventDefault();
+});
 main.addEventListener('click',e=>{
+  if(e.target.closest('button'))return;
   const input=e.target.closest('.entry-box')?.querySelector('input');
   if(input && input!==e.target){input.focus();input.select();}
 });
@@ -478,8 +594,8 @@ main.addEventListener('input',e=>{
   if(e.target.matches('input[data-set]'))inputPreview(e.target);
 });
 main.addEventListener('keydown',e=>{
-  if(e.key==='Escape' && pending){e.preventDefault();clearDraft();}
-  if(e.key==='Enter' && pending?.input===e.target && !e.repeat){
+  if(e.key==='Escape' && pending){e.preventDefault();clearDraft();e.target.blur();}
+  if(e.key==='Enter' && pending?.input===e.target && !e.repeat && !e.isComposing){
     e.preventDefault();
     localAction('decide','ok');
   }
@@ -508,13 +624,11 @@ function stationPage(s){
     <span class="sep"></span>${button('alarms:'+s.id,alarm(s),'action')}</div></header>
     <section class="readout panel">
       ${metric('Давление',num(s.pressure,2),'бар','pv')}
-      ${canEdit(s) && !s.manual?
-        `<div><small>Уставка АВТО</small><div class="sp-box">${editor(s,0)}<span class="suffix">бар</span></div></div>`:
-        metric('Уставка АВТО',num(s.target,1),'бар','teal')}
+      ${canEdit(s) && !s.manual?pressureEditor(s):metric('Уставка АВТО',num(s.target),'бар','teal')}
       ${metric('Команды RUN',s.run,'из 4')}
-      ${metric('Частота выше нуля',s.lost||s.partial?null:+s.work,'из 4')}
       ${metric('Счётчик ПЛК',s.lost?null:s.counter)}
     </section>
+    ${canEdit(s) && !s.manual?pressurePad():''}
     <section class="pumps">${[1,2,3,4].map(i=>pumpPanel(s,i)).join('')}</section>
     <section class="ribbon panel" aria-live="polite">${ribbon(s)}</section>
     <section class="lower">
@@ -595,7 +709,7 @@ function showAt(ago){
 function charts(){
   const both=scope==='all';
   const byHz=both && compare==='frequency';
-  return `<header><div class="title"><h1>Графики</h1><span class="hint">Архив</span></div>
+  return `<header><div class="title"><h1>Графики</h1><span class="hint">Эскиз для штатных трендов Simple-SCADA</span></div>
     ${segment('scope',{...titles,all:'Сравнить'},scope,'Источник графика')}</header>
     <div class="rangePicker">
     ${segment('hours',{1:'1 ч',6:'6 ч',24:'24 ч',48:'48 ч'},hours,'Период графика')}
@@ -621,7 +735,7 @@ function alarms(){
       <span class="${ongoing?type==='drive'?'bad':'warm':'muted'}">${ongoing?'Активно':time(end)}</span>${icon('charts')}`,
       'entry '+(ongoing?'active':''),'title="Открыть график в момент события"');
   });
-  return `<header><div class="title"><h1>Аварии и события</h1></div>
+  return `<header><div class="title"><h1>Аварии и события</h1><span class="hint">Эскиз для штатного журнала Simple-SCADA</span></div>
       ${segment('scope',{all:'Все станции',...titles},scope,'Источник событий')}</header>
     <div class="alert-summary">${objects.map(id=>{
       const s=station(id);
@@ -692,6 +806,7 @@ frame.addEventListener('click',e=>{
   const b=e.target.closest('button[data-do]');
   if(!b)return;
   const [key,val,point]=b.dataset.do.split(':');
+  if(key==='digit'||key==='pad'){keypad(key,val);return;}
   if(['decide','run','halt'].includes(key)){localAction(key,val);return;}
   pending=null;
   if(key==='role')role=val;
