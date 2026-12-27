@@ -1,0 +1,25 @@
+<section id="history" hidden>
+ <h2>Архив станции</h2>
+ <div id="periods">
+  <button data-span="hour" aria-pressed="true">1 час</button>
+  <button data-span="day" aria-pressed="false">24 часа</button>
+  <button data-span="days2" aria-pressed="false">48 часов</button>
+ </div>
+ <select id="signal" aria-label="Показатель архива">
+  <option>Давление</option><option>Уставка</option>
+  <option>Частота ПЧ 1</option><option>Частота ПЧ 2</option>
+  <option>Частота ПЧ 3</option><option>Частота ПЧ 4</option>
+ </select>
+ <canvas id="plot" aria-label="Среднее и диапазон значений по интервалам"></canvas>
+ <p id="range" role="status"></p>
+ <p id="histNote">Нажмите на график, чтобы посмотреть отдельные пробы. Время графика указано по часам телефона.</p>
+ <details id="detailBox" hidden>
+  <summary id="detailTitle">Пробы за последние 8 минут</summary>
+  <p id="detailNote"></p>
+  <div class="scroll"><table id="samples" hidden>
+   <thead><tr><th>Время ПК</th><th>Счётчик</th><th id="units"></th></tr></thead>
+   <tbody id="values"></tbody>
+  </table></div>
+ </details>
+ <details><summary id="eventCount">Последние события</summary><div id="events"></div></details>
+</section>

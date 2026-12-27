@@ -1,0 +1,22 @@
+<section id="gate" hidden>
+  <div class="lock" aria-hidden="true">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14v3"/>
+    </svg>
+  </div>
+  <h2>Вход для просмотра</h2>
+  <p>Введите пароль, чтобы открыть доступные станции и архив.</p>
+  <form id="login" method="post">
+    <label for="password">Пароль</label>
+    <div class="field">
+      <input type="password" spellcheck="false" autocomplete="current-password" enterkeyhint="go" id="password" required maxlength="256">
+      <button type="button" id="reveal" aria-label="Показать пароль" aria-pressed="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3.1"/><path id="slash" d="M3 3L21 21" hidden/></svg>
+      </button>
+    </div>
+    <p id="err" role="alert" hidden></p>
+    <button id="enter">Войти</button>
+  </form>
+</section>
+<div id="intervals" hidden><span>Шаг проб ПЛК <b id="sourceStep"></b></span><span>Приём на телефоне <b id="arrival"></b></span></div>
+<button type="button" id="exit" hidden>Выйти</button>
