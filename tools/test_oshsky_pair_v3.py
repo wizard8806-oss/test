@@ -1,0 +1,188 @@
+"""No service, office project or PLC. Native 2.6.15 records plus simulated telemetry."""
+
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+import oshsky_pair_v3_scripts as sc
+import prepare_oshsky_pair_scada as pair
+import prepare_oshsky_pair_v3 as v
+from _runtime import ROOT, fpc, fpc_units
+from prepare_oshsky_pair_117 import match_profile
+from test_oshsky_pair_opc import profile
+from test_oshsky_pair_scada import example_files, native_vars
+
+SP_SRC = ROOT / "artifacts/station-setpoint-click-fix-01/scripts/StationDiagnostics.txt"
+
+
+def example():
+    old = example_files()
+    mbp = profile()
+    raw = native_vars()
+    ref = [r for r in v.Layout(raw).run().records if r["external"]]
+    names = {r["address"] for r in ref}
+    additional = [
+        v.KUT + t["NameInTree"]
+        for t in v.read_nodes(mbp)[0]["device"]["tag"]
+        if v.KUT + t["NameInTree"] not in names
+    ]
+    record = ref[0]
+    pos = record["address_position"] + len(pair.string(record["address"], True))
+    at = record["start"] - 4
+    src = (
+        pair.I64(200)
+        + raw[8:at]
+        + pair.U32(117)
+        + raw[at + 4 : -4]
+        + b"".join(
+            pair.string("Test" + str(i))
+            + pair.I64(i + 100)
+            + pair.U32(i * 4 + 50000)
+            + pair.string(tag, True)
+            + raw[pos : record["end"]]
+            for i, tag in enumerate(additional)
+        )
+        + bytes(4)
+    )
+    initial = pair.variables(src)
+    trends = pair.trends(old[v.TRENDS], initial)
+    converted, events = pair.scripts(old[v.SCRIPT])
+    here = SP_SRC.read_text(encoding="utf-8-sig").split("\nimplementation\n")[1]
+    draft = (
+        "procedure StationSpAdjust("
+        + here.split("procedure StationSpAdjust(")[1].split("procedure StationSpCancel(")[0]
+    )
+    before = next(r[3] for r in pair.parse_scripts(converted) if r[1] == "StationDiagnostics")
+    after = before[:-1] + draft.splitlines() + ["end."]
+    converted = converted.replace(pair.pack(before), pair.pack(after))
+    data = match_profile(initial, mbp, converted, trends)
+    b = v.Builder({"stations": []})
+
+    def page(key, ident):
+        rows = [b.text(key + "Top", "Текст", (0, 64, 500, 40))]
+        if key == "PageUiCharts":
+            rows.append(b"\x0a\x00" + pair.string("TrendViewer1") + bytes(302))
+        return b.page(key, "Выбор", ident, rows)
+
+    base = old[v.PAGES_FILE]
+    base = base[:8] + pair.U32(6) + base[12:] + page("PageUiCharts", 4) + page("PageUiAlarms", 5)
+    pages = pair.pages(base, events, pair.draft_ids(initial))
+    groups = pair.U32(6) + b"".join(
+        pair.U32(i) + pair.string("Группа " + str(i)) + pair.U32(76 if i else 75) + bytes(4) for i in range(6)
+    )
+    files = dict.fromkeys((*v.SOURCES_ONLY, "Archive.sar"), b"fixed")
+    files.update({v.PAGES_FILE: pages, v.SCRIPT: converted, v.SVR: data, v.TRENDS: trends, v.GROUPS: groups})
+    return files, mbp
+
+
+class Native(unittest.TestCase):
+    def test_sources(self):
+        files, mbp = example()
+        built = v.transform(files, mbp)
+        for name in files:
+            self.assertEqual(files[name] != built[name], name in (v.SCRIPT, v.SVR, v.GROUPS, v.PAGES_FILE))
+        before = v.message_groups(files[v.GROUPS])
+        after = v.message_groups(built[v.GROUPS])
+        self.assertEqual([after[i] for i in before], list(before.values()))
+        self.assertEqual(len(after), 8)
+        checked = v.Layout(built[v.SVR]).run().records
+        self.assertEqual(sum(r["external"] for r in checked), 194)
+        for site in (v.KUT, v.PREFIX):
+            for n in range(1, 5):
+                self.assertIn(site + f"Pump{n}AutoMember", {r["address"] for r in checked})
+        for key, items in v.layout().items():
+            _, _, objects = v.page_span(built[v.PAGES_FILE], key)
+            self.assertTrue(all(t.name in objects for t in items))
+        self.assertRaises(ValueError, v.transform, built, mbp)
+
+    def test_runtime(self):
+        groups = {
+            "TM_Text": [
+                "BenchRemoteStatus",
+                "RemoteStatus",
+                "ProcessMainScope",
+                "BenchSpNote",
+                "ProcessSpDraft",
+                "ProcessSpApply",
+                "ProcessSpCancel",
+                "RemoteConfirmButton",
+                "BenchRemoteConfirmButton",
+            ],
+            "TM_Field": [],
+            "TM_Variable": [],
+        }
+        for tiles in v.layout().values():
+            for t in tiles:
+                groups["TM_Field" if t.field else "TM_Text"].append(t.name)
+                if t.field:
+                    groups["TM_Variable"].append(t.name + "Buf")
+        code = (ROOT / "tools/fixtures/oshsky-pair-v3.pas.in").read_text("utf8")
+        for k, part in {
+            "GLOBALS": sc.GLOBALS,
+            "CODE": sc.direct_draft(SP_SRC.read_text("utf-8-sig")) + "\n" + sc.procedures([6, 7]),
+            "OBJECTS": "\n".join(f"  {key}:{kind};" for kind, names in groups.items() for key in names),
+            "INIT": "\n".join(f"  {key}:={kind}.Create;" for kind, names in groups.items() for key in names),
+        }.items():
+            code = code.replace("@@" + k + "@@", part)
+        compiler = fpc()
+        with tempfile.TemporaryDirectory() as path:
+            src = Path(path) / "check.pas"
+            src.write_text(code, encoding="utf8")
+            run = subprocess.run(
+                [
+                    str(compiler),
+                    "-Mdelphi",
+                    "-Cr",
+                    "-Co",
+                    *["-Fu" + str(x) for x in fpc_units(compiler)],
+                    str(src),
+                ],
+                check=False,
+                cwd=path,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            out = subprocess.run(
+                [str(src.with_suffix(""))], check=False, cwd=path, capture_output=True, text=True
+            )
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            self.assertIn("Pair native OK", out.stdout)
+
+    def test_stage(self):
+        files, mbp = example()
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            src = root / "Projects" / "Kut-Stand-Check"
+            (src / "Scripts").mkdir(parents=True)
+            for k, data in files.items():
+                (src / k).write_bytes(data)
+            profile_path = root / "fixture.mbp"
+            profile_path.write_bytes(mbp)
+            out = root / "Kut-Stand-V3"
+            with self.assertRaises(ValueError):
+                v.stage(src, profile_path, src.parent / out.name)
+            bad = root / "bad"
+            bad.symlink_to(src)
+            with self.assertRaises(ValueError):
+                v.stage(bad, profile_path, out)
+            v.stage(src, profile_path, out)
+            self.assertEqual(profile_path.read_bytes(), mbp)
+            self.assertEqual({k: (src / k).read_bytes() for k in files}, files)
+            self.assertEqual({k: (out / k).read_bytes() for k in files}, v.transform(files, mbp))
+            self.assertEqual(list((out / "Scripts" / "Compiled").iterdir()), [])
+            with self.assertRaises(ValueError):
+                v.stage(src, profile_path, out)
+
+    def test_refuses_changed_profile_and_draft(self):
+        files, _ = example()
+        altered = profile(
+            lambda nodes: next(
+                t for t in nodes[1]["device"]["tag"] if t["NameInTree"] == "Pump1AutoMember"
+            ).update(Access="ReadWrite")
+        )
+        with self.assertRaises(ValueError):
+            v.transform(files, altered)
+        with self.assertRaises(ValueError):
+            sc.direct_draft(SP_SRC.read_text("utf-8-sig").replace("SpControlGate(", "OtherGate("))

@@ -1,0 +1,222 @@
+program PairTest;
+uses SysUtils, Classes;
+const
+  ProcessItemPrefix='codex.Device1.'; ProcessOPCHost='host'; ProcessOPCServer='server';
+  mkAlarm=1; mkMessage=0;
+type
+  TM_Text=class
+    Text:string;
+    FontColor,Color:Integer;
+    Visible,Enabled:Boolean;
+  end;
+  TM_Field=class(TM_Text);
+  TM_TrendGroup=class
+    ID:Integer;
+  end;
+  TM_Variable=class
+    Address,OPCServerName,ComputerName,AsStr,Value:string;
+    Outer,IsGoodQuality,Archiving:Boolean;
+    OriginalAsInt:Int64;
+    DecimalOffset:Integer;
+    DecimalMultiplier:Double;
+  end;
+var
+@@OBJECTS@@
+  Data:TStringList;
+  Seconds,RemoteDraftAt,BenchRemoteDraftAt,BenchSpAt,SpDraftTick:Double;
+  SpDraftActive,SpControlPending,SpControlLogLost:Boolean;
+  RemoteDraftClient,BenchRemoteDraftClient,BenchSpOwner,SpDraftClient,SpDraftUserLabel,SpControlText:string;
+  RemoteDraftCode,RemoteDraftUser,BenchRemoteDraftCode,BenchRemoteDraftUser,SpDraftRaw,SpDraftBase,
+  BenchSpBase,BenchSpTarget,BenchSpMode,BenchSpUser,SpDraftUser,Actual,TestValue:Int64;
+  SpControlStage,Counter,Chose,Applied,Confirmed,GroupID,Changes:Integer;
+  Selected:TM_TrendGroup;
+  I:Integer;
+@@GLOBALS@@
+function SpControlSeconds:Double;
+begin Result:=Seconds; end;
+function RGB(R,G,B:Byte):Integer;
+begin Result:=R*65536+G*256+B; end;
+function GetTrendGroupByName(const Title:string):TM_TrendGroup;
+begin
+  Result:=Selected;
+  if Title='UiTrend_station_001' then Selected.ID:=41
+  else if Title='BenchPressureAndHz' then Selected.ID:=42 else Halt(120);
+end;
+procedure GoToTrendsGroupClient(const C:string; K:Integer; A,B:Double);
+begin GroupID:=K; end;
+procedure GoToMessagesGroupClient(const C:string; K:Integer);
+begin GroupID:=K; end;
+procedure AddMessageToGroup(Stamp:Double; Kind,G:Integer; const Msg:string; A,B:Boolean);
+begin
+  if (G<>6) and (G<>7) then Halt(61);
+  if (G=7)<>(Pos('Стенд',Msg)=1) then Halt(62);
+  Inc(Changes);
+end;
+function GetVariableByAddress(const Tag:string):TM_Variable;
+var K:Integer;
+begin
+  K:=Data.IndexOf(Tag);
+  if K<0 then Result:=nil else Result:=TM_Variable(Data.Objects[K]);
+end;
+procedure Put(const Tag:string; Value:Int64);
+var V:TM_Variable;
+begin
+  V:=GetVariableByAddress(ProcessItemPrefix+Tag);
+  if V=nil then begin
+    V:=TM_Variable.Create; V.Address:=ProcessItemPrefix+Tag; V.Outer:=True;
+    V.OPCServerName:=ProcessOPCServer; V.ComputerName:=ProcessOPCHost;
+    V.DecimalMultiplier:=1; Data.AddObject(V.Address,V);
+  end;
+  V.IsGoodQuality:=Value>=0; V.OriginalAsInt:=Value;
+end;
+function BenchRead(const Tag:string; var V:Int64):Boolean;
+begin
+  V:=-1;
+  if Tag='PlcAliveCounter' then V:=Counter
+  else if Tag='MapVersion' then V:=32
+  else if Tag='PlcSchemaVersion' then V:=27110
+  else if Tag='StationMode' then V:=10
+  else if Tag='PressureSP_x100' then V:=430
+  else if Tag='FollowersFrequencyRaw' then V:=350;
+  Result:=V>=0;
+end;
+function SpControlActor(const Client:string; ID:Int64;var Why:string):Boolean;
+begin Result:=(Client<>'') and (ID=123); end;
+function SpPressureValid(V:Int64):Boolean;
+begin Result:=(V>=10) and (V<=1190) and ((V mod 10)=0);end;
+procedure SpControlClearDraft;
+begin SpDraftActive:=False; end;
+function SpControlOwnDraft(const Client:string; ID:Int64):Boolean;
+begin Result:=SpDraftActive and (Client=SpDraftClient) and (ID=SpDraftUser);end;
+procedure SpControlNotice(const C,Msg:string);begin end;
+function SpControlGate(Op:Boolean;var V:TM_Variable;var W,Heartbeat,R:Int64;var Reason:string):Boolean;
+begin
+  W:=GetVariableByAddress(ProcessItemPrefix+'PressureSP_x100').OriginalAsInt;
+  Result:=True;
+end;
+procedure StationSpApply(const C,U:string; ID:Int64);
+begin
+  if not SpPressureValid(SpDraftRaw) or not SpControlOwnDraft(C,ID) then Halt(101);
+  Inc(Applied); Actual:=SpDraftRaw; SpControlClearDraft;
+end;
+procedure BenchCancelDraft;
+begin BenchSpOwner:=''; end;
+function BenchSpGate(var V:TM_Variable; var W,M:Int64):Boolean;
+begin W:=430; M:=10; Result:=True; end;
+procedure BenchAdjust(D:Integer;const C,U:string;ID:Int64);
+begin
+  if (D<>1) or (BenchSpOwner<>C) or (BenchSpUser<>ID) or not SpPressureValid(BenchSpTarget) then Halt(102);
+  Actual:=BenchSpTarget; Inc(Applied); BenchCancelDraft;
+end;
+procedure RemoteForget;begin RemoteDraftCode:=0; RemoteConfirmButton.Enabled:=False; end;
+procedure BenchRemoteForget;begin BenchRemoteDraftCode:=0; end;
+function RemoteCodeValid(Action:Integer):Boolean;
+begin Result:=(Action=1) or (Action=2) or (Action=12) or (Action=22);end;
+procedure OshRemotePrepare(Action:Integer;const C,U:string;ID:Int64);
+begin
+  RemoteDraftCode:=Action; RemoteDraftClient:=C; RemoteDraftUser:=ID;
+  RemoteDraftAt:=Seconds; Inc(Chose);
+end;
+procedure BenchOshRemotePrepare(Action:Integer;const C,U:string;ID:Int64);
+begin Halt(111); end;
+procedure OshRemoteConfirm(const C,U:string;ID:Int64); begin Inc(Confirmed); RemoteForget; end;
+procedure BenchOshRemoteConfirm(const C,U:string;ID:Int64); begin Halt(112); end;
+procedure ShowMessageClient(const C,Title,Txt:string);begin end;
+@@CODE@@
+procedure Tick;
+begin
+  Seconds:=Seconds+6;
+  Inc(Counter);
+  Put('PlcAliveCounter',Counter); Put('CurrentExportHeartbeat',Counter);
+  Put('FaultExportHeartbeat',Counter); PairTick;
+end;
+procedure Setup(N:Integer);
+var S:string;
+begin
+  S:=IntToStr(N);
+  Put('Pump'+S+'AutoMember',0); Put('Pump'+S+'RunMinutes',120000);
+  Put('Pump'+S+'ManualFrequencyViewRaw',350);
+  Put('Vfd'+S+'FreqState',1); Put('Vfd'+S+'FreqRaw',0);
+  Put('Vfd'+S+'NativeState',3); Put('Vfd'+S+'CurrentSnapshotRaw',0);
+  Put('Vfd'+S+'FaultConfirmed',0); Put('Vfd'+S+'FaultSequence',1); Put('Vfd'+S+'FaultOwnFresh',1);
+end;
+begin
+  Data:=TStringList.Create; Selected:=TM_TrendGroup.Create;
+@@INIT@@
+  PairConnect;
+  Put('MapVersion',32); Put('PlcSchemaVersion',27110); Put('StationMode',10); Put('LeaderPump',2);
+  Put('AlarmLo',0); Put('AlarmHi',0); Put('PressureSourceOK',1); Put('PressureSource',1);
+  Put('PressurePV_x100',180); Put('PressureSP_x100',300); Put('FollowersFrequencyRaw',300);
+  Put('PumpRunOutputMask',2); Put('CurrentExportVersion',27401); Put('FaultExportVersion',27428);
+  for I:=1 to 4 do Setup(I);
+  Put('Pump2AutoMember',1);
+  Tick;
+  if (P30PV.Text<>'—') or P30SPIn.Visible or (P30Hint1.Text='Исключён из каскада') then Halt(2);
+  Tick;
+  if (P30PV.Text<>'1.80') or (P31SP.Text<>'—') then Halt(35);
+  Tick;
+  if (P30PV.Text<>'1.80') or (P30SP.Text<>'3.0') or (P31SP.Text<>'4.3') or (P31PV.Text<>'—') then Halt(3);
+  if (P30Hint1.Text<>'Исключён из каскада') or (P30Hint1.FontColor<>PairPurple)
+    or (P30Hint3.Text<>P30Hint1.Text) or (P30Hint4.Text<>P30Hint1.Text)
+    or (P30Hint2.Text<>'В каскаде') or (P30Role2.Text<>'Ведущий') then Halt(4);
+  if (P30State2.FontColor<>PairAmber) or (P30State2.Text<>'RUN выдан · 0 Гц') then Halt(5);
+  if P30HzIn1.Visible or P30Start2.Visible or not P30SPIn.Visible or not P30FollowIn.Visible then Halt(6);
+  if (P30Hours1.Text<>'2000.0') or (P30Alarm.FontColor<>PairGreen) or (P31Alarm.FontColor=PairGreen) then Halt(7);
+  I:=Changes; Tick;
+  if Changes<>I then Halt(8);
+  Put('Pump1AutoMember',-1); Tick;
+  if (P30Hint1.Text<>'Участие в каскаде неизвестно') or (P30Hz1.Text<>'0.0') then Halt(9);
+  Put('Pump1AutoMember',1); Put('Vfd2FreqState',2); Put('Vfd2FreqRaw',348);
+  Put('Vfd2CurrentSnapshotRaw',193); Put('Vfd2NativeState',1); Tick;
+  if (P30Hz2.Text<>'34.8') or (P30Amps2.Text<>'19.3') or (P30Line2.Color<>PairTeal)
+    or (P3OHz02.FontColor<>PairTeal) or (P30Hint1.Text<>'В каскаде') then Halt(10);
+  Put('Vfd2FaultConfirmed',9); Tick;
+  if (P30Alarm.FontColor<>PairRed) or (P30State2.FontColor<>PairRed) or (P30Code2.Text<>'9') then Halt(11);
+  Put('Vfd2FaultOwnFresh',0); Tick;
+  if (P30Code2.Text<>'—') or (P30Alarm.FontColor<>PairAmber) then Halt(12);
+  Put('Vfd2FaultConfirmed',0); Put('Vfd2FaultOwnFresh',1); Tick;
+  if (Applied+Confirmed+Chose<>0) then Halt(13);
+  if PairParse(0,'',TestValue) or PairParse(0,'3,25',TestValue) or PairParse(0,'-1',TestValue)
+    or PairParse(5,'19.9',TestValue) or PairParse(1,'50,1',TestValue) then Halt(14);
+  if not PairParse(0,'0',TestValue) or (TestValue<>0) then Halt(15);
+  PairEdit(0,0,'0','A','Name',123);
+  if P30Accept.Visible or (Pos('0,1',P30Info.Text)=0) then Halt(16);
+  PairDecide(0,True,'A','Name',123);
+  PairEdit(0,5,'32.5','A','Name',123); PairDecide(0,True,'A','Name',123);
+  if P30Accept.Visible or (Applied<>0) then Halt(17);
+  PairEdit(0,0,'3,20','A','Name',123); PairDecide(0,True,'B','Name',123);
+  if not P30Accept.Visible or (Applied<>0) then Halt(18);
+  PairDecide(0,True,'A','Name',123); PairDecide(0,True,'A','Name',123);
+  if (Applied<>1) or (Actual<>320) then Halt(19);
+  PairEdit(1,0,'4.7','A','Name',123); PairDecide(1,True,'A','Name',123);
+  if (Applied<>2) or (Actual<>470) then Halt(20);
+  PairEdit(0,0,'3,2','A','Name',123); Put('PressureSP_x100',310); PairDecide(0,True,'A','Name',123);
+  PairEdit(0,0,'3,7','A','Name',123); PairConnect; PairDecide(0,True,'A','Name',123);
+  if (Applied<>2) then Halt(21);
+  PairChoose(0,12,'A','Name',123);
+  if Chose<>0 then Halt(22);
+  Put('StationMode',20); Put('Pump2AutoMember',0); Tick;
+  if P30SPIn.Visible or not P30Start2.Visible or not P30HzIn2.Visible
+    or (P30Hint2.Text<>'Исключён из каскада') or (P30State2.FontColor<>PairTeal) then Halt(23);
+  PairChoose(0,12,'A','Name',123); PairDecide(0,True,'A','Name',123);
+  if (Chose<>1) or (Confirmed<>0) then Halt(24);
+  RemoteConfirmButton.Enabled:=True; Tick;
+  PairDecide(0,True,'B','Name',123); if Confirmed<>0 then Halt(25);
+  PairDecide(0,True,'A','Name',123); PairDecide(0,True,'A','Name',123);
+  if Confirmed<>1 then Halt(26);
+  Tick; PairChoose(0,12,'A','Name',123); RemoteConfirmButton.Enabled:=True;
+  Put('MapVersion',-1); Tick; PairDecide(0,True,'A','Name',123);
+  if P30Start2.Visible or P30Accept.Visible or (P30Hz2.Text<>'—') or (P30Hint2.FontColor=PairPurple)
+    or (P31SP.Text<>'4.3') or (P3OSP0.Text<>'—') or (P3OSP1.Text<>'4.3') then Halt(27);
+  Put('MapVersion',32); Tick;
+  if P30Start2.Visible then Halt(28);
+  Tick;
+  if not P30Start2.Visible or (Confirmed<>1) or (Applied<>2) or (Chose<>2) then Halt(29);
+  PairJournal(1,'A'); if GroupID<>7 then Halt(30);
+  PairJournal(0,'A'); if GroupID<>6 then Halt(31);
+  PairTrend(1,48,'A'); if GroupID<>42 then Halt(32);
+  PairTrend(0,24,'A'); if GroupID<>41 then Halt(33);
+  Seconds:=Seconds+16; PairTick;
+  if (P30Count.Text<>'—') or (P31SP.Text<>'—') then Halt(34);
+  WriteLn('Pair native OK');
+end.
