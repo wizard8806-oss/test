@@ -1,9 +1,10 @@
 """Offline regressions for the Main event timing report."""
 from io import StringIO
 from pathlib import Path
+import csv
 import unittest
 
-from analyze_oshsky_gateway_gaps import analyze
+from analyze_oshsky_gateway_gaps import PROFILE, analyze
 
 
 def report(rows, **options):
@@ -22,6 +23,46 @@ def cycles(count=2, middle=15):
 
 
 class GatewayTests(unittest.TestCase):
+    def test_interruption_profile_is_the_archived_sequence(self):
+        path = (Path(__file__).resolve().parents[1] / "docs/reports/assets"
+                / "oshsky-antenna-50684ff/replay/fc03.csv")
+        with path.open(encoding="utf-8-sig") as stream:
+            base = [row for row in csv.DictReader(stream) if row["scheme"] == "base"]
+        self.assertEqual(tuple(5+2*int(row["words"]) for row in base[:18]), PROFILE)
+        self.assertEqual([int(row["pdu"]) for row in base[:18] if int(row["words"]) == 17], [2840])
+
+    def test_december_27_delays_preserve_separate_receives(self):
+        # Reconstruct only the timing and lengths. Earlier packets are synthetic.
+        for pos, gap, sizes, parts in (
+            (4, 11101, 57, [(149, 1), (309, 57), (789, 1), (1013, 1)]),
+            (14, 10742, 9, [(276, 8), (5436, 1)]),
+            (1, 10917, 13, [(65, 1), (327, 13)]),
+        ):
+            with self.subTest(position=pos):
+                previous = PROFILE[pos-1:] + PROFILE[:pos-1]
+                rows = []
+                for i, size in enumerate(previous):
+                    rows.extend([f"{300*i},tx,8", f"{300*i+250},rx,{size}"])
+                rows += ["5400,tx,8", *(f"{5400+t},rx,{n}" for t,n in parts), f"{5400+gap},tx,8"]
+                result = report(rows, include_interruptions=True)["interruptions"]
+                self.assertEqual(result["single_bytes"], sum(n == 1 for _, n in parts))
+                self.assertEqual(result["pauses_ge_5s"], [{
+                    "start_ms":5400, "gap_ms":gap, "candidate_position":pos, "expected_bytes":sizes,
+                    "receives":[{"after_ms":t,"bytes":n} for t,n in parts]}])
+                for incomplete in (rows[2:], rows[:10]+["1499,break,"]+rows[10:]):
+                    data = report(incomplete, include_interruptions=True)["interruptions"]
+                    self.assertIsNone(data["pauses_ge_5s"][0]["candidate_position"])
+
+    def test_counter_size_intervals_and_session_boundaries(self):
+        rows = ["0,rx,39", "3500,tx,8", "3649,rx,1", "3809,rx,57", "14601,tx,8",
+                "19462,rx,39", "19463,break,", "60000,rx,39", "75000,rx,39", "89999,rx,39"]
+        self.assertNotIn("interruptions", report(rows))
+        result = report(rows, include_interruptions=True)["interruptions"]
+        self.assertEqual(result["rx39_intervals"], 3)
+        self.assertEqual([gap["gap_ms"] for gap in result["rx39_gaps_ge_15s"]], [19462, 15000])
+        self.assertEqual(len(result["pauses_ge_5s"]), 1)
+        self.assertIsNone(result["pauses_ge_5s"][0]["expected_bytes"])
+
     def test_published_december_4_excerpt_with_open_edges(self):
         # Relative to the 20:54:50.250 UTC response. No complete period here.
         result = report(["0,rx,45", "6585,tx,8", "6849,rx,13", "6880,tx,8"])

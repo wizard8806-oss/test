@@ -15,6 +15,10 @@ from statistics import median
 from typing import NamedTuple
 
 
+# RTU sizes for the archived base profile. A length is never a CRC or a tag value.
+PROFILE = (13, 57, 45, 57, 9, 23, 7, 7, 33, 15, 7, 57, 39, 9, 17, 41, 25, 45)
+
+
 class Event(NamedTuple):
     ms: int
     kind: str
@@ -114,11 +118,62 @@ def cadence(segments):
     }
 
 
-def analyze(stream, *, include_cadence=False):
+def interruptions(rows):
+    """Describe timing in one pre-separated flow, keeping split reads as separate events."""
+    pauses, long_gaps = [], []
+    singles = intervals = 0
+    previous = []
+    rx = []
+    tx = mark = None
+    for event in rows:
+        if event.kind == "break":
+            previous.clear()
+            rx.clear()
+            tx = mark = None
+            continue
+        if event.kind == "rx":
+            if tx is not None:
+                rx.append(event)
+            if event.size == 1:
+                singles += 1
+            if event.size == 39:
+                if mark is not None:
+                    intervals += 1
+                    if event.ms - mark >= 15000:
+                        long_gaps.append({"start_ms": mark, "end_ms": event.ms, "gap_ms": event.ms - mark})
+                mark = event.ms
+            continue
+        if tx is not None:
+            if event.ms - tx.ms >= 5000:
+                position = None
+                if tx.size == 8 and len(previous) == len(PROFILE):
+                    for i in range(len(PROFILE)):
+                        if tuple(previous) == PROFILE[i:] + PROFILE[:i]:
+                            position = i + 1
+                            break
+                pauses.append({
+                    "start_ms": tx.ms, "gap_ms": event.ms - tx.ms,
+                    "candidate_position": position,
+                    "expected_bytes": PROFILE[position - 1] if position else None,
+                    "receives": [{"after_ms": e.ms - tx.ms, "bytes": e.size} for e in rx],
+                })
+            if tx.size == 8 and len(rx) == 1 and rx[0].size in PROFILE:
+                previous.append(rx[0].size)
+                previous = previous[-len(PROFILE):]
+            else:
+                previous.clear()
+        tx = event
+        rx.clear()
+    return {"single_bytes": singles, "pauses_ge_5s": pauses,
+            "rx39_intervals": intervals, "rx39_gaps_ge_15s": long_gaps}
+
+
+def analyze(stream, *, include_cadence=False, include_interruptions=False):
     segments = []
     segment = []
     breaks = repeats = 0
-    for event in events(stream):
+    rows = list(events(stream)) if include_interruptions else events(stream)
+    for event in rows:
         if event.kind == "break":
             breaks += 1
             segment = []
@@ -156,6 +211,8 @@ def analyze(stream, *, include_cadence=False):
     }
     if include_cadence:
         result["cadence"] = cadence(segments)
+    if include_interruptions:
+        result["interruptions"] = interruptions(rows)
     return result
 
 
@@ -164,10 +221,13 @@ def main():
     parser.add_argument("csv", type=Path)
     parser.add_argument("--cadence", action="store_true",
                         help="Compare matching positions and spans of 1–18 reply steps")
+    parser.add_argument("--interruptions", action="store_true",
+                        help="Show TX pauses and 39-byte reply intervals for one base-profile flow")
     args = parser.parse_args()
     try:
         with args.csv.open(encoding="utf-8-sig", newline="") as stream:
-            print(json.dumps(analyze(stream, include_cadence=args.cadence), indent=2))
+            print(json.dumps(analyze(stream, include_cadence=args.cadence,
+                                     include_interruptions=args.interruptions), indent=2))
     except (ValueError, csv.Error, OSError) as exc:
         parser.error(str(exc))
 
