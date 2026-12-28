@@ -19,6 +19,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))  # the private unpacked kit, including with Python -I
 import relay as r
 import stand
+import wrx
 
 
 THREAD = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
@@ -251,6 +252,8 @@ def finish(client, project, tid, path):
         note, error = matched
         if scoped:
             note, error = stand.result(job, note, error)
+            if job["checks"]["action"] == stand.WRX:
+                note, error = wrx.confirm_result(client.home, job, note, error)
         # Stable opaque label for comparing deliveries. The local UUID stays on this PC.
         tag = stand.office_tag(tid)
         info = {}
@@ -259,7 +262,9 @@ def finish(client, project, tid, path):
         client.report(job, note=note, session_tag=tag, error=error, **info)
     report = client.get(jid, "report")
     path.unlink()
-    if report.get("error") == "verify_restoration":
+    if report.get("error") == "verify_wrx_closed":
+        print(jid, "Проверьте на ПК, что отдельная WRX закрыта. Повтор запрещён.", flush=True)
+    elif report.get("error") == "verify_restoration":
         print(jid, "Возврат настроек Стенда не подтверждён. Проверьте модем на ПК.", flush=True)
     elif report.get("error"):
         print(jid, "сообщил Cloud о сбое. Текст ответа остался на ПК.", flush=True)
@@ -330,6 +335,9 @@ def deliver(client, project, tid, chat=None):
     # Write before queue: even a crash or an ambiguous CLI failure cannot repeat a turn.
     state = {"id": jid, "thread": tid, "status": "uncertain", "input": r.digest(message.encode()),
              "delivery": "inline_work" if chat is not None else "inline_connect"}
+    if scoped and job["checks"]["action"] == stand.WRX:
+        # Local only. Never accept an executable, a port or a path from the signed queue.
+        state["wrx_runner"] = str(ROOT / "wrx.py")
     r.atomic(marker, r.raw(state))
     if scoped and not stand.live(job):
         stand.decline(client, tid, job)
@@ -356,13 +364,16 @@ def poll_once(client, project, tid, chat=None):
 def one_window(client, project, tid, *, auto_review=False):
     """The interactive CLI owns the console. No separate service or listener process."""
     status = client.home / "status.txt"
-    print("Приёмник 3. Открываю сохранённый чат. Приём действует до выхода из Codex.", flush=True)
+    print("Приёмник 4. Открываю сохранённый чат. Приём действует до выхода из Codex.", flush=True)
     command = r.cli() + ["resume", "-C", str(project)]
-    mode = "Приёмник 3 · одно окно"
+    mode = "Приёмник 4 · одно окно"
     if (stand.ROOT / stand.PAIR).is_file():
         try:
             stand.binding(client, tid)
-            mode += " · Стенд по разовому разрешению"
+            if stand.load_pair(stand.ROOT / stand.PAIR).get("scope") == stand.WRX:
+                mode += " · Стенд · только IMEI WRX по USB"
+            else:
+                mode += " · привязка прежней версии"
         except (r.Error, OSError, ValueError, TypeError):
             mode += " · привязка Стенда не подтверждена"
     if auto_review:
@@ -397,6 +408,9 @@ def one_window(client, project, tid, *, auto_review=False):
 
 
 def launch(action, home, project):
+    if (stand.ROOT / stand.PAIR).is_file():
+        r.check(stand.load_pair(stand.ROOT / stand.PAIR).get("scope") == stand.WRX,
+                "Распакуйте весь комплект приёмника 4 в отдельную папку.")
     desk = home / "desk"
     desk.mkdir(exist_ok=True)
     if action in ("resume", "work", "auto-review"):

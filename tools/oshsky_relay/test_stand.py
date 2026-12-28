@@ -11,6 +11,7 @@ import zipfile
 import relay as r
 import session as s
 import stand as st
+import wrx
 from test_relay import ExchangeFixture, SOURCE, SPEC
 from test_session import CHAT, OTHER, turn
 
@@ -94,7 +95,7 @@ class Bench(ExchangeFixture):
             self.assertIsNone(archive.testzip())
             self.assertEqual(set(archive.namelist()), set(st.KIT) | {st.PAIR})
             self.assertEqual(archive.read("cloud.crt"), self.cert.read_bytes())
-            self.assertEqual(json.loads(archive.read(st.PAIR)), self.pin)
+            self.assertEqual(json.loads(archive.read(st.PAIR)), dict(self.pin, scope=st.WRX))
             self.assertTrue(archive.read("Session.txt").startswith(b"\xef\xbb\xbf"))
             for name in ("Oshsky.cmd", "Oshsky-Auto.cmd", "Session.txt"):
                 self.assertNotIn(b"\n", archive.read(name).replace(b"\r\n", b""))
@@ -107,6 +108,98 @@ class Bench(ExchangeFixture):
                            check=True, capture_output=True, cwd=self.root)
         with patch.dict(os.environ, CODEX_THREAD_ID=CHAT), self.assertRaises(r.Error):
             st.kit(self.cloud, self.root / "other.zip")
+
+    def wrx_kit(self):
+        (self.desktop / st.PAIR).write_bytes(r.raw(dict(self.pin, scope=st.WRX)))
+
+    def test_wrx_distinct_consent_once_exact_local_evidence_no_diagnosis(self):
+        self.wrx_kit()
+        num = self.prepare(st.WRX)
+        self.step()
+        self.queue.assert_not_called()
+        self.assertEqual(self.cloud.get("stand-prep-" + num, "report")["note"], st.WRX_READY)
+        line = self.challenge(num)
+        self.assertIn("WRX IMEI по USB до 30 с", line)
+        with self.assertRaises(r.Error):
+            self.approve(num, "Разрешаю Стенд чтение USB " + line.split()[-1])
+        self.approve(num, line)
+        self.step()
+        self.step()
+        self.queue.assert_called_once()
+        msg = self.queue.call_args.args[-1]
+        self.assertNotIn(st.COMMON, msg)
+        for term in ("один раз", "автоповторы WRX", "до 30 секунд", "«Ошскому»", "IMEI", "USB", "UTC"):
+            self.assertIn(term, msg)
+        with patch.object(st, "ROOT", self.desktop), patch("time.time", return_value=self.office_time):
+            job = wrx.context(self.worker, CHAT)
+            with self.assertRaises(r.Error):
+                wrx.context(self.worker, OTHER)
+            wrx.claim(self.worker.home, job)
+            wrx.save_result(self.worker.home, job, st.WRX_MATCH)
+        self.reply(num, st.WRX_MATCH)
+        report = self.cloud.get("stand-" + num, "report")
+        self.assertEqual((report["note"], report["error"]), (st.WRX_MATCH, None))
+        with self.assertRaises(r.Error):
+            self.prepare("diagnose")
+
+    def test_wrx_only_kit_cannot_deliver_legacy_or_diagnostic(self):
+        self.wrx_kit()
+        num = self.prepare("identify")
+        with self.assertRaises(r.Error):
+            self.step()
+        self.assertNotIn("stand-prep-" + num + ".ack", self.worker.box.files)
+        self.queue.assert_not_called()
+
+    def test_legacy_kit_cannot_confirm_wrx(self):
+        num = self.prepare(st.WRX)
+        with self.assertRaises(r.Error):
+            self.step()
+        self.assertNotIn("stand-prep-" + num + ".ack", self.worker.box.files)
+
+    def test_wrx_late_grant_lacks_full_time_for_session(self):
+        self.wrx_kit()
+        num = self.permit(st.WRX)
+        self.office_time += st.TTL - st.WRX_SECONDS
+        self.step()
+        self.queue.assert_not_called()
+        self.assertEqual(self.cloud.get("stand-" + num, "report")["error"], "not_delivered")
+
+    def test_wrx_reject_changed_window_module_and_extra_commands(self):
+        self.wrx_kit()
+        num = self.prepare(st.WRX)
+        self.step()
+        event = st.grant(self.cloud, self.cloud.get("stand-prep-" + num, "job"))
+        read = self.worker.get
+        for k, v in (("session_seconds", "300"), ("runner", "0" * 64),
+                     ("target", "wrong"), ("command", "extra")):
+            bad = dict(event, checks=dict(event["checks"], **{k: v}))
+            with patch.object(self.worker, "get", side_effect=lambda jid, kind:
+                              bad if jid == event["id"] else read(jid, kind)), self.assertRaises(r.Error):
+                st.verified_run(self.worker, self.pin, num)
+        self.queue.assert_not_called()
+
+    def test_wrx_never_accepts_chat_success_or_raw_values_on_their_own(self):
+        self.wrx_kit()
+        for text in (st.WRX_MATCH + " extra", "IMEI 1234 5678 9012 345", st.MATCH, "ВОЗВРАТ ПОДТВЕРЖДЁН"):
+            self.assertIsNone(st.result({"checks": {"action": st.WRX}}, text, None)[0])
+        num = self.permit(st.WRX)
+        self.step()
+        self.reply(num, st.WRX_MATCH)
+        report = self.cloud.get("stand-" + num, "report")
+        self.assertIsNone(report["note"])
+        self.assertEqual(report["error"], "report_withheld")
+
+    def test_wrx_interrupted_runner_no_automatic_replay(self):
+        self.wrx_kit()
+        num = self.permit(st.WRX)
+        self.step()
+        wrx.claim(self.worker.home, self.worker.get("stand-" + num, "job"))
+        self.reply(num, "unknown")
+        self.step()
+        report = self.cloud.get("stand-" + num, "report")
+        self.assertEqual(report["error"], "verify_wrx_closed")
+        self.assertEqual(report["note"], st.WRX_UNCERTAIN)
+        self.queue.assert_called_once()
 
     def test_both_authorizations_skew_deadline_and_late_report(self):
         with self.assertRaises(r.Error):
