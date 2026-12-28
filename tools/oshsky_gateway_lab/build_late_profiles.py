@@ -13,6 +13,7 @@ from build_oshsky_bench_opc import check, encode, preserve_members
 
 SOURCE = "82502a187237c71ed07c7e4817dbacb16f4ed1fcc903bcd83248b4136344b272"
 PORT = "46020"
+PERIODS = (10, 3)
 CASES = {"one": [2840], "four": list(range(720, 724)),
          "cross": [720, 721, 722, 723, 2669], "counter": list(range(2840, 2857)),
          "adjacent": [2329, 2360]}
@@ -27,7 +28,8 @@ def parse(data):
     return json.loads(data.decode("cp1251"), object_pairs_hook=preserve_members)
 
 
-def build(data, case):
+def build(data, case, repeat=10):
+    require(case in CASES and type(repeat) is int and repeat in PERIODS)
     require(hashlib.sha256(data).hexdigest() == SOURCE)
     check(data)
     with ZipFile(io.BytesIO(data)) as archive:
@@ -39,7 +41,8 @@ def build(data, case):
     node["NameInTree"] = "LateLab"
     for prefix in ("", "R1", "R2", "R3"):
         node[prefix + "IPPort"] = PORT
-    device.update(RepeatCount="1", ReinitNode="True")
+    require(device["RepeatConnection"] == "10")
+    device.update(RepeatCount="1", ReinitNode="True", RepeatConnection=str(repeat))
     template, = [t for t in device["tag"] if t["Address"] == "2840"]
     device["tag"] = [dict(template, NameInTree="Test" + str(reg), Address=str(reg))
                      for reg in CASES[case]]
@@ -53,7 +56,8 @@ def build(data, case):
     return result.getvalue()
 
 
-def verify(data, case):
+def verify(data, case, repeat=10):
+    require(case in CASES and type(repeat) is int and repeat in PERIODS)
     with ZipFile(io.BytesIO(data)) as archive:
         require(archive.namelist() == ["Late_" + case + ".mbc", "file1"] and not archive.testzip())
         raw = archive.read(archive.namelist()[0])
@@ -75,7 +79,7 @@ def verify(data, case):
              node["TimeOutConnection"], node["CharacterIntervalTCP"]) ==
             ("LateLab", "TCP/IP", "True", "10", "100"))
     require((dev["Address"], dev["AnswerTimeOut"], dev["RepeatConnection"], dev["RepeatCount"],
-             dev["ReinitNode"], dev["RepeatCountForWrite"]) == ("1", "5000", "10", "1", "True", "0"))
+             dev["ReinitNode"], dev["RepeatCountForWrite"]) == ("1", "5000", str(repeat), "1", "True", "0"))
     tags = dev["tag"] if isinstance(dev["tag"], list) else [dev["tag"]]
     for tag, reg in zip(tags, CASES[case], strict=True):
         require((tag["NameInTree"], tag["Address"], tag["Access"], tag["Region"],
@@ -91,16 +95,18 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("reviewed_bench_template", type=Path)
     p.add_argument("new_directory", type=Path)
+    p.add_argument("--repeat-seconds", type=int, choices=PERIODS, default=10,
+                   help="Change only RepeatConnection on the isolated laboratory device")
     args = p.parse_args()
     src = args.reviewed_bench_template.read_bytes()
-    variants = {key: build(src, key) for key in CASES}
+    variants = {key: build(src, key, args.repeat_seconds) for key in CASES}
     args.new_directory.mkdir(mode=0o700)
     for case, data in variants.items():
-        digest = verify(data, case)
+        digest = verify(data, case, args.repeat_seconds)
         target = args.new_directory / ("Late_" + case + ".mbp")
         with target.open("xb") as handle:
             handle.write(data)
-        require(verify(target.read_bytes(), case) == digest)
+        require(verify(target.read_bytes(), case, args.repeat_seconds) == digest)
         print(digest, target.name)
 
 

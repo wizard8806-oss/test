@@ -142,19 +142,22 @@ public final class LateReplies {
         }
     }
     static void run(String[] args)throws Exception {
-        GatewayLab.require(args.length==3 && args[0].matches("listen|rehearse") &&
+        GatewayLab.require((args.length==3 || (args.length==4 && args[0].equals("listen")
+                && args[3].matches("[01]"))) && args[0].matches("listen|rehearse") &&
                 args[1].matches("one|four|cross|counter|adjacent") &&
                 args[2].matches("control|both|only|joined|badcrc|near|delayed"),
-                "listen|rehearse one|four|cross|counter|adjacent control|both|only|joined|badcrc|near|delayed");
+                "listen|rehearse one|four|cross|counter|adjacent control|both|only|joined|badcrc|near|delayed [listen mode 0|1]");
         boolean listen=args[0].equals("listen");
+        int mode=args.length==4 ? Integer.parseInt(args[3]) : 1;
         Block first=args[1].equals("one")?ONE:args[1].equals("four")?FOUR:
                 args[1].equals("counter")?COUNTER:args[1].equals("adjacent")?RIGHT:OTHER;
         Block second=first==OTHER?FOUR:first==RIGHT?LEFT:first;
         GatewayLab.stock();
         if(listen) GatewayLab.port=LAB_PORT;
-        GatewayLab.init(1,new Observe());
+        GatewayLab.init(mode,new Observe());
         try {
             GatewayLab.start=System.nanoTime();
+            System.out.println("LAB serverListenType="+mode);
             System.out.println("READY "+args[0]+" "+args[1]+" "+args[2]);
             if(listen) {
                 scenario(first,second,args[2]);

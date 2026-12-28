@@ -7,6 +7,7 @@ from statistics import median
 
 FILE = Path(__file__).resolve().parents[2] / 'docs/reports/oshsky-gateway-modes-20261228.csv'
 PERIODS_FILE = FILE.with_name('oshsky-retry-comparison-20261228.csv')
+SCOPE_FILE = FILE.with_name('oshsky-gateway-scope-20261228.csv')
 CASES = ('held', 'free', 'down', 'fin', 'late', 'latefree')
 REPEATS = {'isolated': 3, 'memory': 1}
 
@@ -72,6 +73,27 @@ def retry_report(path=PERIODS_FILE):
     print(f'{len(rows)} retry tests verified')
 
 
+def scope_report(path=SCOPE_FILE):
+    """Check each route before, during and after the common policy change."""
+    if not __debug__:
+        raise ValueError('Assertions must be enabled')
+    expected = set(product((10, 3), (0, 1), (1, 2, 3), (1, 2, 3), (1, 2)))
+    with path.open(encoding='utf-8', newline='') as f:
+        rows = list(csv.DictReader(f))
+    for row in rows:
+        key = tuple(int(row[k]) for k in ('repeat_s', 'initial_mode', 'run', 'phase', 'route'))
+        expected.remove(key)
+        period, initial, _, phase, _ = key
+        mode = 1 - initial if phase == 2 else initial
+        assert int(row['active_mode']) == mode
+        assert row['kept'] == row['delayed_recipient'] == ('new' if mode else 'old')
+        assert row['control'] == 'ok'
+        assert 0 <= float(row['observed_ms']) - period * 1000 < 200
+    assert not expected
+    print(f'{len(rows)} two-route attempts verified')
+
+
 if __name__ == '__main__':
     report()
     retry_report()
+    scope_report()
