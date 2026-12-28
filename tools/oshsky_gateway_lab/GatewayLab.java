@@ -111,8 +111,9 @@ public final class GatewayLab {
         catch(SocketException e){return true;}
         finally {if(!s.isClosed()) s.setSoTimeout(1200);}
     }
-    static void run(int mode,String kind,boolean quick) throws Exception {
-        int tick=quick ? 400 : PERIOD;
+    static void run(int mode,String kind,String speed) throws Exception {
+        boolean quick=speed.equals("quick");
+        int tick=quick ? 400 : speed.equals("3s") ? 3000 : speed.equals("1s") ? 1000 : PERIOD;
         int release=quick ? 4600 : RELEASE;
         int delay=quick ? 60 : RTT;
         boolean held=kind.equals("held");
@@ -130,8 +131,10 @@ public final class GatewayLab {
             int refused=0;
             long firstTx=0;
             boolean down=kind.equals("down");
-            for(int i=1;i<=13;i++) {
-                if((held||down) && !old.isClosed() && i*tick>release) {
+            // Keep the hold duration fixed across retry schedules. At 1 s a
+            // retry coincides with release, so request the close first.
+            for(int i=1;i<=release/tick+2;i++) {
+                if((held||down) && !old.isClosed() && i*tick>=release) {
                     waitUntil(start+release*1000000L);
                     old.close();mark("release");
                 }
@@ -208,7 +211,9 @@ public final class GatewayLab {
                     return n;
                 } catch(InterruptedException e){ Thread.currentThread().interrupt(); throw new InterruptedIOException(); }
             }
-            public int available(){return bytes.size();}
+            // After a blocking read, wait for the writer to finish enqueueing
+            // this buffer before deciding how many more bytes can be drained.
+            public synchronized int available(){return bytes.size();}
             public int read(byte[] b,int off,int n) throws IOException {
                 if(n==0) return 0;
                 int v=read();
@@ -222,7 +227,7 @@ public final class GatewayLab {
                 }
                 return k;
             }
-            public void close(){if(!closed){closed=true;bytes.add(-1);}}
+            public synchronized void close(){if(!closed){closed=true;bytes.add(-1);}}
         }
         static final class Out extends OutputStream {
             final Pipe peer;
@@ -232,7 +237,9 @@ public final class GatewayLab {
                 peer.bytes.add(b&255);
             }
             public void write(byte[] b,int off,int n)throws IOException{
-                for(int i=0;i<n;i++)write(b[off+i]);
+                synchronized(peer) {
+                    for(int i=0;i<n;i++)write(b[off+i]);
+                }
             }
             public void close(){peer.close();}
         }
@@ -293,9 +300,9 @@ public final class GatewayLab {
     public static void main(String[] a) {
         try {
             require(a.length==4 && a[3].matches("memory|isolated") && a[0].matches("[01]") && a[1].matches("held|free|late|down|latefree|fin")
-                    && a[2].matches("quick|timed"),"mode scenario speed transport");
+                    && a[2].matches("quick|timed|3s|1s"),"mode scenario speed transport");
             if (a[3].equals("memory")) MemoryPort.install(); else stock();
-            run(Integer.parseInt(a[0]),a[1],a[2].equals("quick"));
+            run(Integer.parseInt(a[0]),a[1],a[2]);
             System.exit(0);
         }catch(Throwable t){t.printStackTrace();System.exit(1);}
     }

@@ -1,4 +1,4 @@
-"""Check the two recorded lab series and print timing medians, in seconds."""
+"""Check the recorded Gateway series and the isolated retry period comparison."""
 import csv
 from itertools import product
 from math import isfinite
@@ -6,15 +6,18 @@ from pathlib import Path
 from statistics import median
 
 FILE = Path(__file__).resolve().parents[2] / 'docs/reports/oshsky-gateway-modes-20261228.csv'
+PERIODS_FILE = FILE.with_name('oshsky-retry-comparison-20261228.csv')
 CASES = ('held', 'free', 'down', 'fin', 'late', 'latefree')
 REPEATS = {'isolated': 3, 'memory': 1}
 
 
-def check(row):
+def check(row, period=10000):
     case, mode = row['scenario'], int(row['mode'])
     busy = case in ('held', 'down')
-    rejected = (11 if busy else int(case == 'late')) if mode == 0 else 0
-    lost = 11 if case == 'down' and mode == 1 else 0
+    # The test releases the client before the first retry at or after 115 s.
+    before_release = (115000 - 1) // period
+    rejected = (before_release if busy else int(case == 'late')) if mode == 0 else 0
+    lost = before_release if case == 'down' and mode == 1 else 0
     assert int(row['rejections']) == rejected
     assert int(row['replaced']) == int(mode and (busy or case == 'late'))
     assert int(row['forwarded_without_answer']) == lost
@@ -24,12 +27,12 @@ def check(row):
     assert all(map(isfinite, (first, sent, fresh)))
     assert first <= sent < fresh
     # Timing bounds check the recorded tests only. They do not apply to field data.
-    assert 0 <= first - (1 + rejected) * 10000 < 500
-    assert 0 <= sent - (1 + rejected + lost) * 10000 < 500
+    assert 0 <= first - (1 + rejected) * period < 500
+    assert 0 <= sent - (1 + rejected + lost) * period < 500
     assert 269 <= fresh - sent < 600
     if case.startswith('late'):
         assert row['late_recipient'] == ('old' if mode == 0 and case == 'late' else 'new')
-        assert 10150 <= float(row['late_injected_ms']) < 10250
+        assert 150 <= float(row['late_injected_ms']) - period < 250
     else:
         assert not row['late_recipient'] and not row['late_injected_ms']
 
@@ -55,5 +58,20 @@ def report(path=FILE):
                                  for m in ('0', '1')))
 
 
+def retry_report(path=PERIODS_FILE):
+    if not __debug__:
+        raise ValueError('Assertions must be enabled')
+    expected = set(product((10000, 3000, 1000), ('free', 'held', 'down', 'late', 'latefree'), (0, 1)))
+    with path.open(encoding='utf-8', newline='') as f:
+        rows = list(csv.DictReader(f))
+    for row in rows:
+        period = int(row['period_ms'])
+        expected.remove((period, row['scenario'], int(row['mode'])))
+        check(row, period)
+    assert not expected
+    print(f'{len(rows)} retry tests verified')
+
+
 if __name__ == '__main__':
     report()
+    retry_report()
