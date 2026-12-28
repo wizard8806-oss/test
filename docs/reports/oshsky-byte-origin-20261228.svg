@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 965" width="1160" height="965" role="img" aria-labelledby="title desc">
+<title id="title">Кут «Ошский». Порции на входе Gateway в 16 случаях приёма одного байта в MasterOPC</title>
+<desc id="desc">28 декабря 2026 года, пуски в 13:40, 14:09 и 14:43. Двенадцать раз Gateway получил один байт и через 16–271 миллисекунду порцию ожидаемой длины. Четыре раза начальная порция сразу на байт длиннее ожидаемой. Показана оценка длины по циклу V4. Содержимое порций в журнале шлюза отсутствует.</desc>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<rect x="0" y="0" width="1160" height="965" fill="#ffffff"/>
+<text x="34" y="37" font-size="16" font-weight="700" fill="#006c6a" text-anchor="start">КУТ «ОШСКИЙ»    /    ОПРОС V4</text>
+<text x="1126" y="37" font-size="16" font-weight="400" fill="#405d71" text-anchor="end">28.12.2026    ·    Время офисного ПК</text>
+<line x1="34" y1="53" x2="1126" y2="53" stroke="#006c6a" stroke-width="2"/>
+<text x="34" y="96" font-size="32" font-weight="700" fill="#142f45" text-anchor="start">Что пришло на вход Gateway со стороны станции</text>
+<text x="34" y="130" font-size="20" font-weight="400" fill="#405d71" text-anchor="start">Во всех 16 случаях MasterOPC отметил один байт. На входе шлюза видны два варианта.</text>
+<circle cx="42" cy="168" r="6" fill="#b0411c"/>
+<text x="58" y="174" font-size="17" font-weight="600" fill="#142f45" text-anchor="start">Один байт</text>
+<rect x="223" y="162" width="12" height="12" fill="#006c6a"/>
+<text x="245" y="174" font-size="17" font-weight="600" fill="#142f45" text-anchor="start">Порция ожидаемой длины</text>
+<path d="M583 160 l8 8 -8 8 -8 -8 Z" fill="#654392"/>
+<text x="600" y="174" font-size="17" font-weight="600" fill="#142f45" text-anchor="start">Сразу на один байт больше</text>
+<line x1="34" y1="194" x2="1126" y2="194" stroke="#d3dfe7" stroke-width="1"/>
+<text x="34" y="222" font-size="16" font-weight="700" fill="#142f45" text-anchor="start">MasterOPC</text>
+<text x="34" y="245" font-size="15" font-weight="400" fill="#405d71" text-anchor="start">Один байт</text>
+<text x="218" y="222" font-size="16" font-weight="700" fill="#142f45" text-anchor="middle">Ожидалось</text>
+<text x="218" y="245" font-size="15" font-weight="400" fill="#405d71" text-anchor="middle">Байт</text>
+<text x="577" y="222" font-size="16" font-weight="700" fill="#142f45" text-anchor="middle">Время от отправки запроса шлюзом, мс</text>
+<text x="943" y="222" font-size="16" font-weight="700" fill="#142f45" text-anchor="middle">Принято</text>
+<text x="943" y="245" font-size="15" font-weight="400" fill="#405d71" text-anchor="middle">Байт</text>
+<text x="1072" y="222" font-size="16" font-weight="700" fill="#142f45" text-anchor="middle">Разница¹</text>
+<text x="1072" y="245" font-size="15" font-weight="400" fill="#405d71" text-anchor="middle">мс</text>
+<text x="305" y="245" font-size="15" font-weight="400" fill="#405d71" text-anchor="middle">0</text>
+<text x="441" y="245" font-size="15" font-weight="400" fill="#405d71" text-anchor="middle">100</text>
+<text x="577" y="245" font-size="15" font-weight="400" fill="#405d71" text-anchor="middle">200</text>
+<text x="713" y="245" font-size="15" font-weight="400" fill="#405d71" text-anchor="middle">300</text>
+<text x="849" y="245" font-size="15" font-weight="400" fill="#405d71" text-anchor="middle">400</text>
+<rect x="26" y="263" width="1108" height="204" fill="#eff5f8"/>
+<rect x="26" y="263" width="3" height="204" fill="#83a6b4"/>
+<line x1="305" y1="263" x2="305" y2="467" stroke="#c2d2db" stroke-width="1"/>
+<line x1="441" y1="263" x2="441" y2="467" stroke="#c2d2db" stroke-width="1"/>
+<line x1="577" y1="263" x2="577" y2="467" stroke="#c2d2db" stroke-width="1"/>
+<line x1="713" y1="263" x2="713" y2="467" stroke="#c2d2db" stroke-width="1"/>
+<line x1="849" y1="263" x2="849" y2="467" stroke="#c2d2db" stroke-width="1"/>
+<line x1="34" y1="297" x2="1126" y2="297" stroke="#e0e8ed" stroke-width="1"/>
+<line x1="34" y1="331" x2="1126" y2="331" stroke="#e0e8ed" stroke-width="1"/>
+<line x1="34" y1="365" x2="1126" y2="365" stroke="#e0e8ed" stroke-width="1"/>
+<line x1="34" y1="399" x2="1126" y2="399" stroke="#e0e8ed" stroke-width="1"/>
+<line x1="34" y1="433" x2="1126" y2="433" stroke="#e0e8ed" stroke-width="1"/>
+<rect x="26" y="483" width="1108" height="136" fill="#f6f8fa"/>
+<rect x="26" y="483" width="3" height="136" fill="#83a6b4"/>
+<line x1="305" y1="483" x2="305" y2="619" stroke="#c2d2db" stroke-width="1"/>
+<line x1="441" y1="483" x2="441" y2="619" stroke="#c2d2db" stroke-width="1"/>
+<line x1="577" y1="483" x2="577" y2="619" stroke="#c2d2db" stroke-width="1"/>
+<line x1="713" y1="483" x2="713" y2="619" stroke="#c2d2db" stroke-width="1"/>
+<line x1="849" y1="483" x2="849" y2="619" stroke="#c2d2db" stroke-width="1"/>
+<line x1="34" y1="517" x2="1126" y2="517" stroke="#e0e8ed" stroke-width="1"/>
+<line x1="34" y1="551" x2="1126" y2="551" stroke="#e0e8ed" stroke-width="1"/>
+<line x1="34" y1="585" x2="1126" y2="585" stroke="#e0e8ed" stroke-width="1"/>
+<rect x="26" y="635" width="1108" height="204" fill="#eff5f8"/>
+<rect x="26" y="635" width="3" height="204" fill="#83a6b4"/>
+<line x1="305" y1="635" x2="305" y2="839" stroke="#c2d2db" stroke-width="1"/>
+<line x1="441" y1="635" x2="441" y2="839" stroke="#c2d2db" stroke-width="1"/>
+<line x1="577" y1="635" x2="577" y2="839" stroke="#c2d2db" stroke-width="1"/>
+<line x1="713" y1="635" x2="713" y2="839" stroke="#c2d2db" stroke-width="1"/>
+<line x1="849" y1="635" x2="849" y2="839" stroke="#c2d2db" stroke-width="1"/>
+<line x1="34" y1="669" x2="1126" y2="669" stroke="#e0e8ed" stroke-width="1"/>
+<line x1="34" y1="703" x2="1126" y2="703" stroke="#e0e8ed" stroke-width="1"/>
+<line x1="34" y1="737" x2="1126" y2="737" stroke="#e0e8ed" stroke-width="1"/>
+<line x1="34" y1="771" x2="1126" y2="771" stroke="#e0e8ed" stroke-width="1"/>
+<line x1="34" y1="805" x2="1126" y2="805" stroke="#e0e8ed" stroke-width="1"/>
+<text x="42" y="286" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">13:40:45,175</text>
+<text x="218" y="286" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">39</text>
+<line x1="475" y1="280" x2="666.76" y2="280" stroke="#8baab7" stroke-width="2"/>
+<circle cx="475" cy="280" r="6" fill="#b0411c"/>
+<rect x="660.76" y="274" width="12" height="12" fill="#006c6a"/>
+<text x="943" y="286" font-size="18" font-weight="700" fill="#006c6a" text-anchor="middle">1 + 39</text>
+<text x="1072" y="286" font-size="17" font-weight="400" fill="#142f45" text-anchor="middle">141</text>
+<text x="42" y="320" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">13:40:57,580</text>
+<text x="218" y="320" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">9</text>
+<line x1="730.68" y1="314" x2="772.84" y2="314" stroke="#8baab7" stroke-width="2"/>
+<circle cx="730.68" cy="314" r="6" fill="#b0411c"/>
+<rect x="766.84" y="308" width="12" height="12" fill="#006c6a"/>
+<text x="943" y="320" font-size="18" font-weight="700" fill="#006c6a" text-anchor="middle">1 + 9</text>
+<text x="1072" y="320" font-size="17" font-weight="400" fill="#142f45" text-anchor="middle">31</text>
+<text x="42" y="354" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">13:41:16,250</text>
+<text x="218" y="354" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">57</text>
+<path d="M729.32 340 l8 8 -8 8 -8 -8 Z" fill="#654392"/>
+<text x="943" y="354" font-size="18" font-weight="700" fill="#654392" text-anchor="middle">58</text>
+<text x="1072" y="354" font-size="17" font-weight="400" fill="#405d71" text-anchor="middle">—</text>
+<text x="42" y="388" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">13:41:42,553</text>
+<text x="218" y="388" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">7</text>
+<line x1="390.68" y1="382" x2="687.16" y2="382" stroke="#8baab7" stroke-width="2"/>
+<circle cx="390.68" cy="382" r="6" fill="#b0411c"/>
+<rect x="681.16" y="376" width="12" height="12" fill="#006c6a"/>
+<text x="943" y="388" font-size="18" font-weight="700" fill="#006c6a" text-anchor="middle">1 + 7</text>
+<text x="1072" y="388" font-size="17" font-weight="400" fill="#142f45" text-anchor="middle">218</text>
+<text x="42" y="422" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">13:41:59,958</text>
+<text x="218" y="422" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">13</text>
+<path d="M645 408 l8 8 -8 8 -8 -8 Z" fill="#654392"/>
+<text x="943" y="422" font-size="18" font-weight="700" fill="#654392" text-anchor="middle">14</text>
+<text x="1072" y="422" font-size="17" font-weight="400" fill="#405d71" text-anchor="middle">—</text>
+<text x="42" y="456" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">13:42:15,714</text>
+<text x="218" y="456" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">25</text>
+<line x1="666.76" y1="450" x2="751.08" y2="450" stroke="#8baab7" stroke-width="2"/>
+<circle cx="666.76" cy="450" r="6" fill="#b0411c"/>
+<rect x="745.08" y="444" width="12" height="12" fill="#006c6a"/>
+<text x="943" y="456" font-size="18" font-weight="700" fill="#006c6a" text-anchor="middle">1 + 25</text>
+<text x="1072" y="456" font-size="17" font-weight="400" fill="#142f45" text-anchor="middle">62</text>
+<text x="42" y="506" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">14:09:57,967</text>
+<text x="218" y="506" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">9</text>
+<path d="M666.76 492 l8 8 -8 8 -8 -8 Z" fill="#654392"/>
+<text x="943" y="506" font-size="18" font-weight="700" fill="#654392" text-anchor="middle">10</text>
+<text x="1072" y="506" font-size="17" font-weight="400" fill="#405d71" text-anchor="middle">—</text>
+<text x="42" y="540" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">14:10:55,293</text>
+<text x="218" y="540" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">45</text>
+<line x1="601.48" y1="534" x2="707.56" y2="534" stroke="#8baab7" stroke-width="2"/>
+<circle cx="601.48" cy="534" r="6" fill="#b0411c"/>
+<rect x="701.56" y="528" width="12" height="12" fill="#006c6a"/>
+<text x="943" y="540" font-size="18" font-weight="700" fill="#006c6a" text-anchor="middle">1 + 45</text>
+<text x="1072" y="540" font-size="17" font-weight="400" fill="#142f45" text-anchor="middle">78</text>
+<text x="42" y="574" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">14:11:07,560</text>
+<text x="218" y="574" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">7</text>
+<line x1="347.16" y1="568" x2="687.16" y2="568" stroke="#8baab7" stroke-width="2"/>
+<circle cx="347.16" cy="568" r="6" fill="#b0411c"/>
+<rect x="681.16" y="562" width="12" height="12" fill="#006c6a"/>
+<text x="943" y="574" font-size="18" font-weight="700" fill="#006c6a" text-anchor="middle">1 + 7</text>
+<text x="1072" y="574" font-size="17" font-weight="400" fill="#142f45" text-anchor="middle">250</text>
+<text x="42" y="608" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">14:11:26,353</text>
+<text x="218" y="608" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">9</text>
+<line x1="366.2" y1="602" x2="734.76" y2="602" stroke="#8baab7" stroke-width="2"/>
+<circle cx="366.2" cy="602" r="6" fill="#b0411c"/>
+<rect x="728.76" y="596" width="12" height="12" fill="#006c6a"/>
+<text x="943" y="608" font-size="18" font-weight="700" fill="#006c6a" text-anchor="middle">1 + 9</text>
+<text x="1072" y="608" font-size="17" font-weight="400" fill="#142f45" text-anchor="middle">271</text>
+<text x="42" y="658" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">14:43:42,605</text>
+<text x="218" y="658" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">9</text>
+<line x1="389.32" y1="652" x2="691.24" y2="652" stroke="#8baab7" stroke-width="2"/>
+<circle cx="389.32" cy="652" r="6" fill="#b0411c"/>
+<rect x="685.24" y="646" width="12" height="12" fill="#006c6a"/>
+<text x="943" y="658" font-size="18" font-weight="700" fill="#006c6a" text-anchor="middle">1 + 9</text>
+<text x="1072" y="658" font-size="17" font-weight="400" fill="#142f45" text-anchor="middle">222</text>
+<text x="42" y="692" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">14:43:56,875</text>
+<text x="218" y="692" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">57</text>
+<line x1="453.24" y1="686" x2="710.28" y2="686" stroke="#8baab7" stroke-width="2"/>
+<circle cx="453.24" cy="686" r="6" fill="#b0411c"/>
+<rect x="704.28" y="680" width="12" height="12" fill="#006c6a"/>
+<text x="943" y="692" font-size="18" font-weight="700" fill="#006c6a" text-anchor="middle">1 + 57</text>
+<text x="1072" y="692" font-size="17" font-weight="400" fill="#142f45" text-anchor="middle">189</text>
+<text x="42" y="726" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">14:44:19,202</text>
+<text x="218" y="726" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">17</text>
+<line x1="431.48" y1="720" x2="795.96" y2="720" stroke="#8baab7" stroke-width="2"/>
+<circle cx="431.48" cy="720" r="6" fill="#b0411c"/>
+<rect x="789.96" y="714" width="12" height="12" fill="#006c6a"/>
+<text x="943" y="726" font-size="18" font-weight="700" fill="#006c6a" text-anchor="middle">1 + 17</text>
+<text x="1072" y="726" font-size="17" font-weight="400" fill="#142f45" text-anchor="middle">268</text>
+<text x="42" y="760" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">14:44:48,193</text>
+<text x="218" y="760" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">39</text>
+<line x1="411.08" y1="754" x2="693.96" y2="754" stroke="#8baab7" stroke-width="2"/>
+<circle cx="411.08" cy="754" r="6" fill="#b0411c"/>
+<rect x="687.96" y="748" width="12" height="12" fill="#006c6a"/>
+<text x="943" y="760" font-size="18" font-weight="700" fill="#006c6a" text-anchor="middle">1 + 39</text>
+<text x="1072" y="760" font-size="17" font-weight="400" fill="#142f45" text-anchor="middle">208</text>
+<text x="42" y="794" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">14:45:19,248</text>
+<text x="218" y="794" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">13</text>
+<line x1="700.76" y1="788" x2="722.52" y2="788" stroke="#8baab7" stroke-width="2"/>
+<circle cx="700.76" cy="788" r="6" fill="#b0411c"/>
+<rect x="716.52" y="782" width="12" height="12" fill="#006c6a"/>
+<text x="943" y="794" font-size="18" font-weight="700" fill="#006c6a" text-anchor="middle">1 + 13</text>
+<text x="1072" y="794" font-size="17" font-weight="400" fill="#142f45" text-anchor="middle">16</text>
+<text x="42" y="828" font-size="17" font-weight="400" fill="#142f45" text-anchor="start">14:45:34,073</text>
+<text x="218" y="828" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">9</text>
+<path d="M706.2 814 l8 8 -8 8 -8 -8 Z" fill="#654392"/>
+<text x="943" y="828" font-size="18" font-weight="700" fill="#654392" text-anchor="middle">10</text>
+<text x="1072" y="828" font-size="17" font-weight="400" fill="#405d71" text-anchor="middle">—</text>
+<line x1="34" y1="865" x2="1126" y2="865" stroke="#d3dfe7" stroke-width="1"/>
+<text x="34" y="895" font-size="16" font-weight="400" fill="#405d71" text-anchor="start">¹ Время между первым байтом и следующей порцией. Прочерк означает, что пришла одна порция.</text>
+<text x="34" y="922" font-size="16" font-weight="400" fill="#405d71" text-anchor="start">Показаны первые 400 мс. Ожидаемая длина оценена по порядку запросов V4.</text>
+<text x="34" y="946" font-size="16" font-weight="400" fill="#405d71" text-anchor="start">В журнале Gateway есть размеры. Содержимое и контрольная сумма этих порций неизвестны.</text>
+</g></svg>

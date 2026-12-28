@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="534" viewBox="0 0 1040 534" role="img" aria-labelledby="title desc">
+<title id="title">Три однобайтовые порции между завершённым ответом и следующей отправкой</title>
+<desc id="desc">ПЧ2 работал. После полного ответа и до следующей отправки Gateway получил один байт в 13:40:33,942, 14:10:32,568 и 14:44:36,214. Затем получен корректный ответ в каждом случае.</desc>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<rect x="0" y="0" width="1040" height="534" fill="#fff"/>
+<text x="32" y="38" font-size="16" font-weight="700" fill="#006c6a" text-anchor="start">КУТ «ОШСКИЙ»    /    МЕЖДУ ЦИКЛАМИ ОПРОСА</text>
+<text x="1008" y="38" font-size="16" font-weight="400" fill="#445f6f" text-anchor="end">28.12.2026    ·    Время офисного ПК</text>
+<line x1="32" y1="55" x2="1008" y2="55" stroke="#006c6a" stroke-width="2"/>
+<text x="32" y="99" font-size="31" font-weight="700" fill="#132f43" text-anchor="start">Один байт пришёл, когда ответа уже не ждали</text>
+<text x="32" y="132" font-size="19" font-weight="400" fill="#445f6f" text-anchor="start">Во всех трёх случаях Gateway принял байт от станции при работающем ПЧ2.</text>
+<text x="32" y="175" font-size="17" font-weight="700" fill="#b0411c" text-anchor="start">Один байт</text>
+<text x="32" y="197" font-size="16" font-weight="400" fill="#445f6f" text-anchor="start">Время приёма</text>
+<text x="252" y="175" font-size="17" font-weight="700" fill="#006c6a" text-anchor="middle">Ответ принят</text>
+<text x="252" y="197" font-size="16" font-weight="400" fill="#445f6f" text-anchor="middle">45 байт, CRC верна</text>
+<text x="934" y="175" font-size="17" font-weight="700" fill="#132f43" text-anchor="middle">Новый запрос</text>
+<text x="934" y="197" font-size="16" font-weight="400" fill="#445f6f" text-anchor="middle">Отправка</text>
+<text x="606" y="187" font-size="17" font-weight="400" fill="#445f6f" text-anchor="middle">Нет нового запроса</text>
+<rect x="27" y="216" width="986" height="68" fill="#edf3f7"/>
+<text x="34" y="246" font-size="18" font-weight="700" fill="#132f43" text-anchor="start">13:40:33,942</text>
+<text x="34" y="269" font-size="15" font-weight="400" fill="#445f6f" text-anchor="start">24,3 → 33,6 Гц</text>
+<line x1="252" y1="257" x2="958.67" y2="257" stroke="#b4c7d0" stroke-width="3"/>
+<rect x="246" y="251" width="12" height="12" fill="#006c6a"/>
+<circle cx="719.346" cy="257" r="7" fill="#b0411c"/>
+<path d="M952.67 249 l13 8 -13 8 Z" fill="#132f43"/>
+<text x="485.673" y="244" font-size="17" font-weight="700" fill="#132f43" text-anchor="middle">703 мс</text>
+<text x="839.008" y="244" font-size="17" font-weight="700" fill="#132f43" text-anchor="middle">360 мс</text>
+<rect x="27" y="289" width="986" height="68" fill="#f5f8fa"/>
+<text x="34" y="319" font-size="18" font-weight="700" fill="#132f43" text-anchor="start">14:10:32,568</text>
+<text x="34" y="342" font-size="15" font-weight="400" fill="#445f6f" text-anchor="start">29,6 → 29,9 Гц</text>
+<line x1="252" y1="330" x2="959.335" y2="330" stroke="#b4c7d0" stroke-width="3"/>
+<rect x="246" y="324" width="12" height="12" fill="#006c6a"/>
+<circle cx="750.592" cy="330" r="7" fill="#b0411c"/>
+<path d="M953.335 322 l13 8 -13 8 Z" fill="#132f43"/>
+<text x="501.296" y="317" font-size="17" font-weight="700" fill="#132f43" text-anchor="middle">750 мс</text>
+<text x="854.963" y="317" font-size="17" font-weight="700" fill="#132f43" text-anchor="middle">314 мс</text>
+<rect x="27" y="362" width="986" height="68" fill="#edf3f7"/>
+<text x="34" y="392" font-size="18" font-weight="700" fill="#132f43" text-anchor="start">14:44:36,214</text>
+<text x="34" y="415" font-size="15" font-weight="400" fill="#445f6f" text-anchor="start">28,0 → 28,7 Гц</text>
+<line x1="252" y1="403" x2="960" y2="403" stroke="#b4c7d0" stroke-width="3"/>
+<rect x="246" y="397" width="12" height="12" fill="#006c6a"/>
+<circle cx="345.07" cy="403" r="7" fill="#b0411c"/>
+<path d="M954 395 l13 8 -13 8 Z" fill="#132f43"/>
+<text x="298.535" y="390" font-size="17" font-weight="700" fill="#132f43" text-anchor="middle">140 мс</text>
+<text x="652.535" y="390" font-size="17" font-weight="700" fill="#132f43" text-anchor="middle">925 мс</text>
+<line x1="32" y1="449" x2="1008" y2="449" stroke="#b4c7d0" stroke-width="1"/>
+<text x="32" y="479" font-size="18" font-weight="700" fill="#006c6a" text-anchor="start">Следующий запрос во всех трёх случаях получил правильный ответ из 13 байт.</text>
+<text x="32" y="509" font-size="16" font-weight="400" fill="#445f6f" text-anchor="start">Оранжевая точка показывает время одиночного байта. Его значение в журнале Gateway не указано.</text>
+</g></svg>
