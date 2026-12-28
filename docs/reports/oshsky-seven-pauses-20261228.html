@@ -1,0 +1,77 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Ошский · семь пауз в показаниях</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eaf1f4;color:#15354a;font:16px/1.4 Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:20px auto;max-width:880px;background:white}h1,h2,p{margin:0}h1{font-size:1.72em;line-height:1.14;margin:8px 0}h2{font-size:1.15em}
+header,article,footer,section{padding:19px 26px}header{background:#102e41;color:white;border-bottom:4px solid #29b6a7}
+header b{text-transform:uppercase;font-size:.8em;letter-spacing:.06em;color:#9ae4d8}header p{color:#d8e6ee}p+p,h2+p{margin-top:.5em}
+article{background:#e8f6f4;color:#194d4b}button{background:white;border:1px solid #b5cbd8;color:#24445b;border-radius:5px;font:inherit;padding:7px 10px;cursor:pointer}button[aria-pressed=true]{background:#15394e;color:white;border-color:#15394e}
+.tabs,.legend{display:flex;flex-wrap:wrap;gap:7px 12px;margin:12px 0;font-size:.89em}.legend{font-size:.84em;gap:6px 20px}.legend span{display:flex;align-items:center;gap:6px}
+.hint,footer,small,.axis,dt{color:#476275}.hint,footer,small{font-size:.87em}footer{background:#f3f7fa}
+.scale,summary{display:grid;grid-template-columns:136px 1fr 120px;gap:12px;align-items:center}
+.scale{color:#405f6f;font-size:.85em;line-height:1.25;padding:10px 3px 8px}.scale>span:last-child{text-align:right}
+.axis{display:flex;justify-content:space-between;font-size:.96em}
+details{border-top:1px solid #dde7eb}summary{cursor:pointer;padding:7px 3px;list-style:none}summary::-webkit-details-marker{display:none}
+summary:hover,details[open] summary{background:#f2f8fa}.label b:before{content:'＋';margin-right:4px;color:#04776d}details[open] .label b:before{content:'−'}.measure{text-align:right}small{display:block}
+dl{margin:0 0 8px;background:#f1f6f9;display:grid;grid-template-columns:1fr 2fr;gap:6px 12px;font-size:.91em;padding:14px}dd{margin:0}
+.track{height:36px;background:repeating-linear-gradient(to right,#d1dce6 0 1px,#f0f5f9 1px 25%);border-right:1px solid #d1dce6}
+.track>div{position:relative;height:18px}i{display:inline-block;width:9px;height:9px;background:#bd5100;border-radius:50%}
+.track i{position:absolute;top:50%;transform:translate(-50%,-50%)}.packet{background:#365fa5;border-radius:1px}.retry{height:15px;background:#00816c;width:4px;border-radius:1px}
+.zoom{display:none}.focused .all{display:none}.focused .zoom{display:block}
+.note{margin-top:12px;padding:12px;background:#fff5de;border-left:3px solid #b96d03;color:#67440e;font-size:.95em}
+button:focus-visible,summary:focus-visible{outline:3px solid #ab6000;outline-offset:1px}
+.all .track i{height:5px;width:5px}.all .track .letter{top:32%}.all .track .packet{top:72%}.all .track .retry{width:3px;height:15px}
+@media(max-width:600px){body{font-size:14px}main{margin:0}section,header,article,footer{padding:15px 12px}.tabs{gap:6px}.tabs button{flex:1 1 auto;padding:8px 4px}
+.scale,summary{grid-template-columns:101px 1fr 83px;gap:6px}.scale,summary small{font-size:.79em}.scale{font-size:.76em}.axis{font-size:.85em}.label b:before{margin-right:0}dl{grid-template-columns:1fr 1.4fr;padding:9px;gap:7px}}
+@page{size:A4;margin:10mm}
+@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}main{margin:0}section,header,article,footer{padding:13px 18px}.tabs,.hint,details dl,.label b:before,.all,.focused .all{display:none}.zoom{display:block}body{background:white;font-size:14px}.printonly{display:block!important}}
+.printonly{display:none}
+</style><main><header><b>Кут «Ошский» &nbsp; / &nbsp; 28 декабря 2026</b>
+<h1>Семь пауз в показаниях</h1><p>С 20:50 до 22:33 по часам офиса. Все 14 372 запроса прошли через Gateway. Отказов из-за занятого подключения не было.</p></header>
+<article><h2>В пяти случаях MasterOPC увидел только ноль</h2><p>Через 236–312 мс после одиночного байта шлюз зарегистрировал порцию ожидаемой длины. В журнале MasterOPC второго приёма до ошибки нет. Содержимое порции и её контрольная сумма неизвестны.</p></article>
+<section><h2>Что видно в двух журналах</h2>
+<p>Верхняя полоса показывает приём Gateway, нижняя — события MasterOPC. Отсчёт начинается от первого запроса.</p>
+<div class="tabs"><button aria-pressed="true">Первые 500 мс</button><button aria-pressed="false">Все 16 секунд</button></div><p class="printonly"><b>Показаны первые 500 мс. Пауза измерена между чтениями счётчика ПЛК.</b></p>
+<div class="legend"><span><i></i>Один байт</span><span><i class="packet"></i>Ожидаемая длина</span><span><i class="retry"></i>Следующий запрос</span></div>
+<div id="graph" class="focused"><div class="scale"><span>Запрос<br>ПЧ2 до и после</span><div><div class="zoom"><div class="axis"><span>0</span><span>250</span><span>500 мс</span></div></div><div class="all"><div class="axis"><span>0</span><span>8</span><span>16 с</span></div></div></div><span>Новый запрос<br>Пауза счётчика</span></div>
+<details><summary><div class="label"><b>20:53:08</b><small>27,1 → 28,8 Гц</small></div>
+    <div class="all"><div class="track" aria-hidden="true"><div><i class="letter" style="left:0.52500%"></i><i class="packet" style="left:2.19375%"></i></div><div><i class="letter" style="left:0.52500%"></i><i class="retry" style="left:65.62500%"></i></div></div></div><div class="zoom"><div class="track" aria-hidden="true"><div><i class="letter" style="left:16.80000%"></i><i class="packet" style="left:70.20000%"></i></div><div><i class="letter" style="left:16.80000%"></i></div></div></div><div class="measure"><b>10,500 с</b><small>пауза 16,163 с</small></div></summary>
+    <dl><dt>Запрос</dt><dd>20:53:08,712</dd><dt>Приём Gateway</dt><dd>84 мс / 1 Б · 351 мс / 25 Б</dd><dt>Приём MasterOPC</dt><dd>00 через 84 мс</dd>
+    <dt>До отметки ERR</dt><dd>10,481 с</dd><dt>От ERR до запроса</dt><dd>19 мс</dd>
+    <dt>До годного ответа после нового запроса</dt><dd>348 мс · 13 Б</dd>
+    <dt>Пауза счётчика</dt><dd>20:53:07,697 – 20:53:23,860 · 16,163 с</dd></dl></details><details><summary><div class="label"><b>21:28:24</b><small>0 → 0 Гц</small></div>
+    <div class="all"><div class="track" aria-hidden="true"><div><i class="packet" style="left:47.10625%"></i></div><div><i class="retry" style="left:95.43750%"></i></div></div></div><div class="zoom"><div class="track" aria-hidden="true"><div></div><div></div></div></div><div class="measure"><b>15,270 с</b><small>пауза 24,695 с</small></div></summary>
+    <dl><dt>Запрос</dt><dd>21:28:24,577</dd><dt>Приём Gateway</dt><dd>7537 мс / 23 Б</dd><dt>Приём MasterOPC</dt><dd>Приём не зарегистрирован</dd>
+    <dt>До отметки ERR</dt><dd>15,255 с</dd><dt>От ERR до запроса</dt><dd>15 мс</dd>
+    <dt>До годного ответа после нового запроса</dt><dd>282 мс · 13 Б</dd>
+    <dt>Пауза счётчика</dt><dd>21:28:19,664 – 21:28:44,359 · 24,695 с</dd></dl></details><details><summary><div class="label"><b>21:28:47</b><small>0 → 36,1 Гц</small></div>
+    <div class="all"><div class="track" aria-hidden="true"><div><i class="letter" style="left:0.48750%"></i><i class="packet" style="left:2.25000%"></i><i class="letter" style="left:38.48750%"></i></div><div><i class="letter" style="left:0.58750%"></i><i class="retry" style="left:64.85625%"></i></div></div></div><div class="zoom"><div class="track" aria-hidden="true"><div><i class="letter" style="left:15.60000%"></i><i class="packet" style="left:72.00000%"></i></div><div><i class="letter" style="left:18.80000%"></i></div></div></div><div class="measure"><b>10,377 с</b><small>пауза 19,893 с</small></div></summary>
+    <dl><dt>Запрос</dt><dd>21:28:47,800</dd><dt>Приём Gateway</dt><dd>78 мс / 1 Б · 360 мс / 45 Б · 6158 мс / 1 Б</dd><dt>Приём MasterOPC</dt><dd>00 через 94 мс</dd>
+    <dt>До отметки ERR</dt><dd>10,361 с</dd><dt>От ERR до запроса</dt><dd>16 мс</dd>
+    <dt>До годного ответа после нового запроса</dt><dd>593 мс · 13 Б</dd>
+    <dt>Пауза счётчика</dt><dd>21:28:44,359 – 21:29:04,252 · 19,893 с</dd></dl></details><details><summary><div class="label"><b>21:29:16</b><small>21,2 → 26,3 Гц</small></div>
+    <div class="all"><div class="track" aria-hidden="true"><div><i class="letter" style="left:0.68125%"></i><i class="packet" style="left:2.15625%"></i><i class="letter" style="left:8.21250%"></i></div><div><i class="letter" style="left:0.78125%"></i><i class="retry" style="left:66.10625%"></i></div></div></div><div class="zoom"><div class="track" aria-hidden="true"><div><i class="letter" style="left:21.80000%"></i><i class="packet" style="left:69.00000%"></i></div><div><i class="letter" style="left:25.00000%"></i></div></div></div><div class="measure"><b>10,577 с</b><small>пауза 19,966 с</small></div></summary>
+    <dl><dt>Запрос</dt><dd>21:29:16,887</dd><dt>Приём Gateway</dt><dd>109 мс / 1 Б · 345 мс / 57 Б · 1314 мс / 1 Б</dd><dt>Приём MasterOPC</dt><dd>00 через 125 мс</dd>
+    <dt>До отметки ERR</dt><dd>10,561 с</dd><dt>От ERR до запроса</dt><dd>16 мс</dd>
+    <dt>До годного ответа после нового запроса</dt><dd>312 мс · 13 Б</dd>
+    <dt>Пауза счётчика</dt><dd>21:29:12,220 – 21:29:32,186 · 19,966 с</dd></dl></details><details><summary><div class="label"><b>21:29:50</b><small>28,1 → 29,5 Гц</small></div>
+    <div class="all"><div class="track" aria-hidden="true"><div><i class="letter" style="left:0.48750%"></i><i class="packet" style="left:2.43750%"></i><i class="letter" style="left:57.62500%"></i></div><div><i class="letter" style="left:0.58750%"></i><i class="retry" style="left:65.43750%"></i></div></div></div><div class="zoom"><div class="track" aria-hidden="true"><div><i class="letter" style="left:15.60000%"></i><i class="packet" style="left:78.00000%"></i></div><div><i class="letter" style="left:18.80000%"></i></div></div></div><div class="measure"><b>10,470 с</b><small>пауза 18,729 с</small></div></summary>
+    <dl><dt>Запрос</dt><dd>21:29:50,566</dd><dt>Приём Gateway</dt><dd>78 мс / 1 Б · 390 мс / 57 Б · 9220 мс / 1 Б</dd><dt>Приём MasterOPC</dt><dd>00 через 94 мс</dd>
+    <dt>До отметки ERR</dt><dd>10,455 с</dd><dt>От ERR до запроса</dt><dd>15 мс</dd>
+    <dt>До годного ответа после нового запроса</dt><dd>344 мс · 13 Б</dd>
+    <dt>Пауза счётчика</dt><dd>21:29:46,766 – 21:30:05,495 · 18,729 с</dd></dl></details><details><summary><div class="label"><b>21:30:22</b><small>30,0 → 28,0 Гц</small></div>
+    <div class="all"><div class="track" aria-hidden="true"><div><i class="letter" style="left:0.38750%"></i><i class="packet" style="left:1.95000%"></i></div><div><i class="letter" style="left:0.38750%"></i><i class="retry" style="left:65.04375%"></i></div></div></div><div class="zoom"><div class="track" aria-hidden="true"><div><i class="letter" style="left:12.40000%"></i><i class="packet" style="left:62.40000%"></i></div><div><i class="letter" style="left:12.40000%"></i></div></div></div><div class="measure"><b>10,407 с</b><small>пауза 17,768 с</small></div></summary>
+    <dl><dt>Запрос</dt><dd>21:30:22,993</dd><dt>Приём Gateway</dt><dd>62 мс / 1 Б · 312 мс / 13 Б</dd><dt>Приём MasterOPC</dt><dd>00 через 62 мс</dd>
+    <dt>До отметки ERR</dt><dd>10,391 с</dd><dt>От ERR до запроса</dt><dd>16 мс</dd>
+    <dt>До годного ответа после нового запроса</dt><dd>312 мс · 13 Б</dd>
+    <dt>Пауза счётчика</dt><dd>21:30:20,210 – 21:30:37,978 · 17,768 с</dd></dl></details><details><summary><div class="label"><b>22:15:03</b><small>0 → 0 Гц</small></div>
+    <div class="all"><div class="track" aria-hidden="true"><div><i class="packet" style="left:39.01875%"></i></div><div><i class="retry" style="left:95.96250%"></i></div></div></div><div class="zoom"><div class="track" aria-hidden="true"><div></div><div></div></div></div><div class="measure"><b>15,354 с</b><small>пауза 24,461 с</small></div></summary>
+    <dl><dt>Запрос</dt><dd>22:15:03,906</dd><dt>Приём Gateway</dt><dd>6243 мс / 7 Б</dd><dt>Приём MasterOPC</dt><dd>Приём не зарегистрирован</dd>
+    <dt>До отметки ERR</dt><dd>15,338 с</dd><dt>От ERR до запроса</dt><dd>16 мс</dd>
+    <dt>До годного ответа после нового запроса</dt><dd>312 мс · 13 Б</dd>
+    <dt>Пауза счётчика</dt><dd>22:14:59,123 – 22:15:23,584 · 24,461 с</dd></dl></details></div>
+<p class="hint">Нажми на время, чтобы увидеть миллисекунды каждого события. Пауза измерена между чтениями счётчика ПЛК. Частота внутри пропуска неизвестна.</p>
+<div class="note"><b>Два случая без одиночного нуля.</b> При нулевой частоте на границах пауз шлюз получил данные через 7,537 и 6,243 с. До следующего запроса MasterOPC не зарегистрировал приёма. <span class="hint">На шкале 16 секунд видно всё ожидание.</span></div>
+</section><footer><p><b>Что сравниваем.</b> Интервал между запросами включает ожидание ошибки. После самой отметки ERR следующая передача начиналась через 15–19 мс. Во всех семи случаях после нового запроса поступил ответ длиной 13 байт с верной контрольной суммой.</p><p>Рабочие настройки сохранены. Максимальная пауза «Ошского» составила 24,695 с, Стенда — 9,167 с. Время относится к проверенному участку ночной записи.</p></footer></main>
+<script>const buttons=document.querySelectorAll('button');buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(btn=>btn.setAttribute('aria-pressed',String(btn===b)));document.getElementById('graph').classList.toggle('focused',i===0);});</script></html>
