@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="925" viewBox="0 0 1060 925" role="img" aria-labelledby="title desc">
+<title id="title">Показания при пяти пусках ПЧ2 на «Ошском»</title>
+<desc id="desc">При трёх из пяти пусков между отсчётами частоты прошло более 19 секунд. В 13:40 между отсчётами прошло 6,937 секунды.</desc>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<rect x="0" y="0" width="1060.00" height="925" fill="white" rx="0"/>
+<text x="44" y="44" text-anchor="start" font-size="17" fill="#006c69" font-weight="700">КУТ «ОШСКИЙ»    /    ПЧ2</text>
+<text x="1016" y="44" text-anchor="end" font-size="17" fill="#445f70" font-weight="400">28 декабря 2026   ·   Время офисного ПК</text>
+<path d="M44 60L1016 60" stroke="#006c69" stroke-width="2"/>
+<text x="44" y="104" text-anchor="start" font-size="32" fill="#102d40" font-weight="700">Как обновлялись показания при пяти пусках</text>
+<text x="44" y="137" text-anchor="start" font-size="18" fill="#445f70" font-weight="400">Время между последними 0 Гц и первой положительной частотой. Точный момент пуска неизвестен.</text>
+<text x="44" y="190" text-anchor="start" font-size="16" fill="#445f70" font-weight="700">Время</text>
+<text x="190" y="190" text-anchor="middle" font-size="16" fill="#445f70" font-weight="700">Канал 1, бар</text>
+<text x="287" y="190" text-anchor="start" font-size="16" fill="#445f70" font-weight="700">Интервал между отсчётами, с</text>
+<text x="1016" y="190" text-anchor="end" font-size="16" fill="#445f70" font-weight="700">Первый отсчёт, Гц</text>
+<path d="M44 203L1016 203" stroke="#cfdee4" stroke-width="1"/>
+<path d="M287 212L287 408" stroke="#cfdee4" stroke-width="1"/>
+<text x="287" y="430" text-anchor="middle" font-size="15" fill="#445f70" font-weight="400">0</text>
+<path d="M392 212L392 408" stroke="#cfdee4" stroke-width="1"/>
+<text x="392" y="430" text-anchor="middle" font-size="15" fill="#445f70" font-weight="400">5</text>
+<path d="M497 212L497 408" stroke="#cfdee4" stroke-width="1"/>
+<text x="497" y="430" text-anchor="middle" font-size="15" fill="#445f70" font-weight="400">10</text>
+<path d="M602 212L602 408" stroke="#cfdee4" stroke-width="1"/>
+<text x="602" y="430" text-anchor="middle" font-size="15" fill="#445f70" font-weight="400">15</text>
+<path d="M707 212L707 408" stroke="#cfdee4" stroke-width="1"/>
+<text x="707" y="430" text-anchor="middle" font-size="15" fill="#445f70" font-weight="400">20</text>
+<text x="44" y="237" text-anchor="start" font-size="20" fill="#102d40" font-weight="700">11:11</text>
+<text x="190" y="237" text-anchor="middle" font-size="19" fill="#102d40" font-weight="400">2,18</text>
+<rect x="287" y="223" width="415.97" height="16" fill="#ae471c" rx="3"/>
+<text x="713.968" y="237" text-anchor="start" font-size="18" fill="#ae471c" font-weight="700">19,808</text>
+<text x="985" y="237" text-anchor="end" font-size="19" fill="#102d40" font-weight="700">34,2</text>
+<text x="44" y="277" text-anchor="start" font-size="20" fill="#102d40" font-weight="700">11:33</text>
+<text x="190" y="277" text-anchor="middle" font-size="19" fill="#102d40" font-weight="400">2,16</text>
+<rect x="287" y="263" width="142.78" height="16" fill="#006c69" rx="3"/>
+<text x="440.779" y="277" text-anchor="start" font-size="18" fill="#006c69" font-weight="700">6,799</text>
+<text x="985" y="277" text-anchor="end" font-size="19" fill="#102d40" font-weight="700">13,9</text>
+<text x="44" y="317" text-anchor="start" font-size="20" fill="#102d40" font-weight="700">11:58</text>
+<text x="190" y="317" text-anchor="middle" font-size="19" fill="#102d40" font-weight="400">2,14</text>
+<rect x="287" y="303" width="407.86" height="16" fill="#ae471c" rx="3"/>
+<text x="705.862" y="317" text-anchor="start" font-size="18" fill="#ae471c" font-weight="700">19,422</text>
+<text x="985" y="317" text-anchor="end" font-size="19" fill="#102d40" font-weight="700">30,4</text>
+<text x="44" y="357" text-anchor="start" font-size="20" fill="#102d40" font-weight="700">12:30</text>
+<text x="190" y="357" text-anchor="middle" font-size="19" fill="#102d40" font-weight="400">2,16</text>
+<rect x="287" y="343" width="414.54" height="16" fill="#ae471c" rx="3"/>
+<text x="712.54" y="357" text-anchor="start" font-size="18" fill="#ae471c" font-weight="700">19,740</text>
+<text x="985" y="357" text-anchor="end" font-size="19" fill="#102d40" font-weight="700">30,4</text>
+<text x="44" y="397" text-anchor="start" font-size="20" fill="#102d40" font-weight="700">13:40</text>
+<text x="190" y="397" text-anchor="middle" font-size="19" fill="#102d40" font-weight="400">2,16</text>
+<rect x="287" y="383" width="145.68" height="16" fill="#006c69" rx="3"/>
+<text x="443.677" y="397" text-anchor="start" font-size="18" fill="#006c69" font-weight="700">6,937</text>
+<text x="985" y="397" text-anchor="end" font-size="19" fill="#102d40" font-weight="700">7,3</text>
+<text x="44" y="468" text-anchor="start" font-size="17" fill="#445f70" font-weight="400">Давление указано по последней пробе перед 0 Гц. Оранжевым отмечены интервалы дольше 15 с.</text>
+<path d="M44 502L1016 502" stroke="#cfdee4" stroke-width="1"/>
+<text x="44" y="545" text-anchor="start" font-size="27" fill="#102d40" font-weight="700">Что произошло после пуска в 13:40</text>
+<text x="44" y="577" text-anchor="start" font-size="18" fill="#445f70" font-weight="400">Пять интервалов дольше 15 с между ответами со счётчиком ПЛК. На Стенде таких пауз не было.</text>
+<path d="M67 612L67 720" stroke="#cfdee4" stroke-width="1"/>
+<text x="67" y="747" text-anchor="middle" font-size="16" fill="#445f70" font-weight="400">13:40:00</text>
+<path d="M221 612L221 720" stroke="#cfdee4" stroke-width="1"/>
+<text x="221" y="747" text-anchor="middle" font-size="16" fill="#445f70" font-weight="400">13:40:30</text>
+<path d="M375 612L375 720" stroke="#cfdee4" stroke-width="1"/>
+<text x="375" y="747" text-anchor="middle" font-size="16" fill="#445f70" font-weight="400">13:41:00</text>
+<path d="M529 612L529 720" stroke="#cfdee4" stroke-width="1"/>
+<text x="529" y="747" text-anchor="middle" font-size="16" fill="#445f70" font-weight="400">13:41:30</text>
+<path d="M683 612L683 720" stroke="#cfdee4" stroke-width="1"/>
+<text x="683" y="747" text-anchor="middle" font-size="16" fill="#445f70" font-weight="400">13:42:00</text>
+<path d="M837 612L837 720" stroke="#cfdee4" stroke-width="1"/>
+<text x="837" y="747" text-anchor="middle" font-size="16" fill="#445f70" font-weight="400">13:42:30</text>
+<path d="M991 612L991 720" stroke="#cfdee4" stroke-width="1"/>
+<text x="991" y="747" text-anchor="middle" font-size="16" fill="#445f70" font-weight="400">13:43:00</text>
+<rect x="265.12" y="641" width="171.43" height="31" fill="#fce1cf" rx="3"/>
+<text x="350.835" y="663" text-anchor="middle" font-size="16" fill="#ae471c" font-weight="700">33,8 с</text>
+<rect x="438.55" y="641" width="95.23" height="31" fill="#fce1cf" rx="3"/>
+<text x="486.165" y="663" text-anchor="middle" font-size="16" fill="#ae471c" font-weight="700">18,9 с</text>
+<rect x="570.574" y="641" width="96.03" height="31" fill="#fce1cf" rx="3"/>
+<text x="618.59" y="663" text-anchor="middle" font-size="16" fill="#ae471c" font-weight="700">19,1 с</text>
+<rect x="668.605" y="641" width="87.21" height="31" fill="#fce1cf" rx="3"/>
+<text x="712.211" y="663" text-anchor="middle" font-size="16" fill="#ae471c" font-weight="700">17,4 с</text>
+<rect x="757.817" y="641" width="79.52" height="31" fill="#fce1cf" rx="3"/>
+<text x="797.576" y="663" text-anchor="middle" font-size="16" fill="#ae471c" font-weight="700">15,9 с</text>
+<circle cx="298.9" cy="696" r="5" fill="#102d40"/>
+<circle cx="362.6" cy="696" r="5" fill="#102d40"/>
+<circle cx="458.4" cy="696" r="5" fill="#102d40"/>
+<circle cx="593.4" cy="696" r="5" fill="#102d40"/>
+<circle cx="682.8" cy="696" r="5" fill="#102d40"/>
+<circle cx="763.7" cy="696" r="5" fill="#102d40"/>
+<path d="M187.033 623L187.033 683" stroke="#006c69" stroke-width="2"/>
+<circle cx="187.0" cy="683" r="3.5" fill="#006c69"/>
+<text x="187.033" y="617" text-anchor="middle" font-size="17" fill="#006c69" font-weight="700">7,3 Гц</text>
+<path d="M901.983 623L901.983 683" stroke="#006c69" stroke-width="2"/>
+<circle cx="902.0" cy="683" r="3.5" fill="#006c69"/>
+<text x="901.983" y="617" text-anchor="middle" font-size="17" fill="#006c69" font-weight="700">0 Гц</text>
+<circle cx="55.0" cy="790" r="5" fill="#102d40"/>
+<text x="72" y="796" text-anchor="start" font-size="17" fill="#102d40" font-weight="400">Принят один байт</text>
+<rect x="306" y="779" width="26.00" height="19" fill="#fce1cf" rx="2"/>
+<text x="343" y="795" text-anchor="start" font-size="17" fill="#102d40" font-weight="400">Интервал между ответами</text>
+<path d="M668 777L668 797" stroke="#006c69" stroke-width="2"/>
+<circle cx="668.0" cy="797" r="3.5" fill="#006c69"/>
+<text x="685" y="795" text-anchor="start" font-size="17" fill="#102d40" font-weight="400">Отсчёт частоты ПЧ2</text>
+<text x="44" y="838" text-anchor="start" font-size="17" fill="#445f70" font-weight="400">Пропуск показаний не доказывает остановку насоса. Внутри интервала частота могла измениться.</text>
+<path d="M44 865L1016 865" stroke="#cfdee4" stroke-width="1"/>
+<text x="44" y="900" text-anchor="start" font-size="16" fill="#445f70" font-weight="400">Источник · штатный журнал MasterOPC, V4</text>
+<text x="1016" y="900" text-anchor="end" font-size="16" fill="#445f70" font-weight="400">Измерения на объекте   /   Без данных имитатора</text>
+</g></svg>
