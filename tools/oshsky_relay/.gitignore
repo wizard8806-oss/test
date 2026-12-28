@@ -1,4 +1,5 @@
 pairing.bin
+stand-pair.json
 *.key
 *.pending
 office.crt

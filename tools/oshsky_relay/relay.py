@@ -21,6 +21,8 @@ REF = "refs/heads/codex/oshsky-relay-v1"
 BRANCH = "codex/project-handoff-2026-10-31"
 ID = r"[a-z0-9][a-z0-9-]{2,47}"
 DESK = re.compile(r"desk-[0-9]{4,8}")
+STAND_PREP = re.compile(r"stand-prep-([0-9]{4})")
+STAND_RUN = re.compile(r"stand-([0-9]{4})")
 PROBES = {f"desk-{i:04}": {
     "mode": "manual",
     "task": f"Проверка {i} из 2. Подтверди получение этого сообщения без инструментов.",
@@ -365,6 +367,9 @@ def validate_job(job):
     if job["id"].startswith("desk-"):
         check(DESK.fullmatch(job["id"]) and job["mode"] == "manual",
               "Для выбранного чата нужен номер desk-0000 и режим manual")
+    if job["id"].startswith("stand-"):
+        check((STAND_PREP.fullmatch(job["id"]) or STAND_RUN.fullmatch(job["id"]))
+              and job["mode"] == "manual", "Неверный тип поручения Стенда")
 
 
 def valid_types(rows):
@@ -436,7 +441,7 @@ def audit(job, ack, report):
     if job["mode"] == "runtime_types":
         reasons.extend(type_issues(report.get("types")))
     elif job["mode"] == "manual":
-        if DESK.fullmatch(job["id"]):
+        if DESK.fullmatch(job["id"]) or job["id"].startswith("stand-"):
             tag = report.get("session_tag")
             if (not isinstance(tag, str) or not re.fullmatch("[a-f0-9]{20}", tag)
                     or not text_field(report.get("note"), 24000)):
@@ -522,6 +527,7 @@ class Relay:
 
     def submit(self, jid, source, spec, hours=72):
         check(not self.worker and re.fullmatch(ID, jid), "Проверьте номер задания")
+        check(not jid.startswith("stand-"), "Для Стенда требуется отдельное разовое разрешение")
         spec = desk_report_hint(jid, spec)
         if DESK.fullmatch(jid) and jid not in PROBES:
             check(isinstance(spec, dict) and text_field(spec.get("task"), 32000)
@@ -571,6 +577,8 @@ class Relay:
             print(jid, "отчёт отправлен", error or "", flush=True)
             return
         if job["mode"] == "manual":
+            if jid.startswith("stand-"):
+                return  # The bound one-window receiver handles these itself.
             if DESK.fullmatch(jid):
                 print(jid, "для выбранного чата pump-station", flush=True)
             else:
@@ -614,6 +622,8 @@ class Relay:
             if not name.endswith(".job"):
                 continue
             jid = name[:-4]
+            if self.worker and jid.startswith("stand-"):
+                continue  # Never acknowledge through office, station or the ordinary desk path.
             if self.paired_home and not DESK.fullmatch(jid):
                 continue
             if only is not None and jid not in only:
@@ -642,7 +652,8 @@ class Relay:
         chain = self.inspect(jid)
         check(text_field(note, 24000), "Отсутствует текст или превышен размер файла")
         if self.worker:
-            check(chain["job"]["mode"] == "manual" and "ack" in chain and "report" not in chain,
+            check(not jid.startswith("stand-") and chain["job"]["mode"] == "manual"
+                  and "ack" in chain and "report" not in chain,
                   "Ответ разрешён только для полученного ручного задания")
             self.report(chain["job"], note=note)
         else:

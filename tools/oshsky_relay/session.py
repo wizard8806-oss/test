@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))  # the private unpacked kit, including with Python -I
 import relay as r
+import stand
 
 
 THREAD = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
@@ -221,12 +222,16 @@ def extract(turns, message, marker):
 def finish(client, project, tid, path):
     state = json.loads(path.read_bytes())
     jid = state["id"]
-    r.check(state["thread"] == tid and r.DESK.fullmatch(jid), "Изменилась привязка задания")
-    job = client.get(jid, "job")
+    scoped = r.STAND_RUN.fullmatch(jid)
+    r.check(state["thread"] == tid and (scoped or r.DESK.fullmatch(jid)),
+            "Изменилась привязка задания")
+    # A late report, especially about restoration, must still reach the owner.
+    job = (stand.verified_run(client, stand.binding(client, tid), scoped[1]) if scoped
+           else client.get(jid, "job"))
     client.get(jid, "ack")
     if jid + ".report" not in client.box.files:
-        expected, marker = instruction(job)
-        if state["input"] != r.digest(expected.encode()):
+        expected, marker = stand.instruction(job) if scoped else instruction(job)
+        if not scoped and state["input"] != r.digest(expected.encode()):
             expected, marker = instruction(job, legacy=True)
         r.check(state["input"] == r.digest(expected.encode()), "Изменился текст поставленного задания")
         turns = rpc(project, "thread/turns/list", {
@@ -244,21 +249,33 @@ def finish(client, project, tid, path):
             print(jid, detail, flush=True)
             return False
         note, error = matched
+        if scoped:
+            note, error = stand.result(job, note, error)
         # Stable opaque label for comparing deliveries. The local UUID stays on this PC.
-        tag = r.digest(b"oshsky-desk-v1/" + tid.encode())[:20]
+        tag = stand.office_tag(tid)
         info = {}
         if state.get("delivery") in ("inline_work", "inline_connect"):
             info["delivery"] = state["delivery"]
         client.report(job, note=note, session_tag=tag, error=error, **info)
     report = client.get(jid, "report")
     path.unlink()
-    if report.get("error"):
+    if report.get("error") == "verify_restoration":
+        print(jid, "Возврат настроек Стенда не подтверждён. Проверьте модем на ПК.", flush=True)
+    elif report.get("error"):
         print(jid, "сообщил Cloud о сбое. Текст ответа остался на ПК.", flush=True)
     else:
         print(jid, "подписанный отчёт подтверждён в GitHub.", flush=True)
     if jid in PROBES and client.probe_result():
         print("Обе проверки вернулись из одного чата. Приёмник готов.", flush=True)
     return True
+
+
+def idle(project, tid):
+    if rpc(project, "thread/queue/list", {"threadId": tid, "limit": 1}):
+        return False
+    turns = rpc(project, "thread/turns/list", {
+        "threadId": tid, "limit": 1, "sortDirection": "desc", "itemsView": "summary"})
+    return bool(turns and turns[0].get("status") == "completed" and not turns[0].get("error"))
 
 
 def deliver(client, project, tid, chat=None):
@@ -278,23 +295,46 @@ def deliver(client, project, tid, chat=None):
         client.get(jid, "ack")
         if job["issued"] - 300 <= time.time() <= job["expires"]:
             candidates.append((job["issued"], jid, job))
-    if not candidates:
-        return
-    _, jid, job = min(candidates)
+    scoped = not candidates
+    if not scoped:
+        _, jid, job = min(candidates)
+    else:
+        job = stand.pending(client, tid) if chat is not None else None
+        if not job:
+            return
+        jid = job["id"]
     r.check(tid in threads(project, tid), "Выбранный диалог недоступен. Передача отложена.")
-    message, _ = instruction(job)
-    # Detect unsupported queue APIs before an ambiguous dispatch can be recorded.
-    rpc(project, "thread/queue/list", {"threadId": tid, "limit": 1})
-    # An older Start.cmd may have accepted this manual job in its own inbox.
-    # Only materialize the exact signed object; never trust the old JSON copy.
-    r.atomic(client.home / (jid + ".json"), r.raw(job))
-    r.check(job["issued"] - 300 <= time.time() <= job["expires"], "Проверьте время задания")
-    if chat is not None and chat.poll() is not None:
-        return  # The interactive CLI exited while the binding was being checked.
+    if not scoped:
+        message, _ = instruction(job)
+        # An older Start.cmd may have accepted this manual job in its own inbox.
+        rpc(project, "thread/queue/list", {"threadId": tid, "limit": 1})
+        r.atomic(client.home / (jid + ".json"), r.raw(job))
+        r.check(job["issued"] - 300 <= time.time() <= job["expires"], "Проверьте время задания")
+        if chat is not None and chat.poll() is not None:
+            return
+    else:
+        if stand.live(job) and not idle(project, tid):
+            print(jid, "Стенд ожидает свободного чата.", flush=True)
+            return
+        if chat.poll() is not None or not stand.accept(client, tid, job):
+            return
+        try:
+            message, _ = stand.instruction(job)
+            available = idle(project, tid) and chat.poll() is None and stand.live(job)
+        except (r.Error, OSError, ValueError, KeyError, TypeError):
+            stand.decline(client, tid, job)
+            raise
+        if not available:
+            stand.decline(client, tid, job)
+            return
     # Write before queue: even a crash or an ambiguous CLI failure cannot repeat a turn.
     state = {"id": jid, "thread": tid, "status": "uncertain", "input": r.digest(message.encode()),
              "delivery": "inline_work" if chat is not None else "inline_connect"}
     r.atomic(marker, r.raw(state))
+    if scoped and not stand.live(job):
+        stand.decline(client, tid, job)
+        marker.unlink()
+        return
     queue_message(project, tid, message)
     state["status"] = "queued"
     r.atomic(marker, r.raw(state))
@@ -316,9 +356,15 @@ def poll_once(client, project, tid, chat=None):
 def one_window(client, project, tid, *, auto_review=False):
     """The interactive CLI owns the console. No separate service or listener process."""
     status = client.home / "status.txt"
-    print("Приёмник 2. Открываю сохранённый чат. Приём действует до выхода из Codex.", flush=True)
+    print("Приёмник 3. Открываю сохранённый чат. Приём действует до выхода из Codex.", flush=True)
     command = r.cli() + ["resume", "-C", str(project)]
-    mode = "Приёмник 2 · одно окно"
+    mode = "Приёмник 3 · одно окно"
+    if (stand.ROOT / stand.PAIR).is_file():
+        try:
+            stand.binding(client, tid)
+            mode += " · Стенд по разовому разрешению"
+        except (r.Error, OSError, ValueError, TypeError):
+            mode += " · привязка Стенда не подтверждена"
     if auto_review:
         # Local launch choice only. Neither the job nor the binding supplies flags.
         command.append("--approve-for-me")
