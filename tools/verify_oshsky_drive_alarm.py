@@ -10,6 +10,7 @@ from itertools import product
 from pathlib import Path
 
 from audit_oshsky_r1m import PDW, checked, indexed
+from build_oshsky_reset_abort_scope import KEY, SCOPE
 from prepare_oshsky_r1q import CANDIDATE
 from test_oshsky_r1q import PollCPU
 from validate_oshsky_manual_reasons import prepared, scan
@@ -34,6 +35,31 @@ def check_contacts(networks):
         scan(model, networks)
         expected = ((1 - ready) << (5 + drive)) | ((1 - linked) << (9 + drive))
         assert model.value("R2550") == expected, (drive, member, ready, linked)
+
+
+def check_prepare_and_poll(versions):
+    """An unanswered drive and a failed mode selection have different alarm bits."""
+    names = ["95.A017", "95.A018", "95.W003", "95.W017", "95.W018"]
+    original, candidate = (indexed(raw)[1] for raw in versions)
+    assert candidate[KEY] == original[KEY] and candidate[KEY][-2 - len(SCOPE) : -2] == SCOPE
+    networks = select(candidate, names)
+    assert networks == select(original, names)
+    for linked, failed, member in product(range(2), repeat=3):
+        model = prepared(
+            R723=member, X4=1, M613=linked,
+            M1627=failed, R2393=100 if failed else 0,
+        )
+        scan(model, networks)
+        assert model.value("R2550") == (1 - linked) * 4096 + failed * 8192
+        # A later good reply clears only the link indication.
+        model.set(M613=1)
+        scan(model, networks)
+        assert model.value("R2550") == failed * 8192
+    # The mode indication is common to the four drives.
+    for drive in range(4):
+        model = prepared(**{f"M{1624 + drive}": 1, f"R{2390 + drive}": 100})
+        scan(model, networks)
+        assert model.value("R2550") == 8192
 
 
 def check_poll(raw, networks):
@@ -74,9 +100,10 @@ def verify(original, candidate):
     networks = alarm_slice(versions[0])
     assert networks == alarm_slice(versions[1])
     check_contacts(networks)
+    check_prepare_and_poll(versions)
     for raw in versions:
         check_poll(raw, networks)
-    print("PASS: 32 contact combinations and two simulated poll sequences")
+    print("PASS: 32 contact combinations, 12 alarm cases, scoped reset and two simulated poll sequences")
 
 
 if __name__ == "__main__":
