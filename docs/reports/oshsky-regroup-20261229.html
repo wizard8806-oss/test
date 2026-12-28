@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Кут «Ошский» · Сравнение ответов MasterOPC</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1520;color:#eaf2f9;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:980px;margin:auto;padding:32px 24px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.2;margin:8px 0 12px}
+p{margin:8px 0 18px;color:#bbccda}
+strong{color:#f1f7ff}
+small{color:#63e5c7;font-size:14px}
+.controls{margin:26px 0 18px}
+label{display:block;font-weight:600;margin-bottom:10px}
+input{accent-color:#62dfc2;width:100%;cursor:pointer;min-height:26px;margin:0}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+button{border:1px solid #516781;background:#162635;color:inherit;border-radius:6px;padding:8px 14px;cursor:pointer;font:inherit;font-size:14px}
+button[aria-pressed=true]{background:#68e0c4;color:#0b2029;border-color:#68e0c4}
+button:focus-visible,input:focus-visible{outline:3px solid #f8bb5e;outline-offset:2px}
+section{padding:16px 0;border-top:1px solid #324353}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+h2{font-size:18px;margin:0}
+.count{color:#79e7ce;font-weight:600}
+.warn{color:#ffd096}
+.grid{margin:10px 0 6px;display:grid;grid-template-columns:repeat(18,1fr);gap:4px}
+.cell{background:#192d41;color:#b3c8dc;text-align:center;font-size:12px;padding:6px 0;border-radius:4px}
+.cell b{display:block;color:#f3f9ff;font-size:17px;line-height:1.35}
+.match{background:#543721;color:#ffe1bc;outline:1px solid #e8a556;outline-offset:-1px}
+.match b{color:#ffc87b}
+.summary,footer{font-size:14px;color:#b8cbdb}
+footer{padding:16px 0 0;border-top:1px solid #324353}
+@media(max-width:760px){main{padding:20px 14px}.grid{grid-template-columns:repeat(9,1fr)}.cell b{font-size:16px}.presets{gap:6px}button{padding:8px}.count{font-size:15px}}
+</style>
+<main>
+<small>Кут «Ошский» · Имитация V4 · 29 декабря 2026</small>
+<h1>Когда старый ответ подходит по длине</h1>
+<p>В каждом цикле 18 запросов. Сравниваем ответы №7 и №8 и проверяем остальные пары. В ячейке сверху указан номер запроса, снизу — размер ответа в байтах. <span class="warn">Оранжевым</span> отмечены совпадения с запоздавшим ответом.</p>
+<div class="controls">
+<label for="lag">Задержка в запросах — <output id="value" for="lag">1</output></label>
+<input type="range" id="lag" min="1" max="18" value="1" step="1">
+<div class="presets">
+<button data-lag="1">Соседний</button>
+<button data-lag="2">Через один</button>
+<button data-lag="18">Прошлый цикл</button>
+</div>
+</div>
+<div id="results" aria-live="polite"></div>
+<footer>
+<strong>Как читать результат</strong>
+<p>Стрелка 7 → 8 означает, что при ожидании восьмого ответа подошёл седьмой. Учитывается переход с конца цикла на начало. Сравниваем ответы FC03 от одного абонента с верной контрольной суммой. Один ведущий 00 убирает лабораторный фильтр.</p>
+<p>При переборе всех 306 пар разных позиций совпали 16, 16 и 12 пар соответственно. По этим числам нельзя оценить частоту ошибок на станции. Повтор той же позиции прошлого цикла подходит по длине во всех вариантах.</p>
+<p>Расчёт на искусственных данных. Приложение MasterOPC с этими копиями на Windows ещё не запускали. Страница работает автономно и не подключается к оборудованию.</p>
+</footer>
+</main>
+<script>
+const lag = document.querySelector('#lag');
+const lengths = [13,57,45,57,9,23,7,7,37,15,7,57,39,9,17,41,25,45];
+function render(){
+  const k = Number(lag.value);
+  document.querySelector('#value').value = k;
+  document.querySelectorAll('[data-lag]').forEach(b=>b.setAttribute('aria-pressed', Number(b.dataset.lag) === k));
+  const rows = [7,9,11].map((n,index)=>{
+    const sizes = lengths.slice();
+    sizes[6] = n;
+    const matches = [];
+    const html = sizes.map((len,i)=>{
+      const from = (i-k+18)%18;
+      const risk = sizes[from] === len;
+      if(risk) matches.push((from+1)+' → '+(i+1));
+      const detail = 'Запрос '+(from+1)+' ('+sizes[from]+' Б) → '+(i+1)+' ('+len+' Б)';
+      return '<div title="'+detail+'" class="cell'+(risk?' match':'')+'">'+(i+1)+'<b>'+len+'</b></div>';
+    }).join('');
+    const count = matches.length;
+    const details = !count ? 'Все 18 пар различаются по длине.' :
+        k===18 ? 'Совпали все ответы той же позиции прошлого цикла.' : 'Старый → ожидаемый &nbsp; '+matches.join(' &nbsp; · &nbsp; ');
+    const label = ['Исходная V4 · 7 и 7 байт','Копия А · 9 и 7 байт','Копия Б · 11 и 7 байт'][index];
+    return '<section><header><h2>'+label+'</h2><span class="count'+(count?' warn':'')+'">Совпадений '+count+' из 18</span></header>'+
+      '<div class="grid">'+html+'</div><div class="summary">'+(654+2*index)+' Б за цикл &nbsp; · &nbsp; '+details+'</div></section>';
+  });
+  document.querySelector('#results').innerHTML = rows.join('');
+}
+lag.oninput = render;
+document.querySelectorAll('[data-lag]').forEach(b=>b.onclick=()=>{lag.value=b.dataset.lag;render()});
+render();
+</script>
+</html>
