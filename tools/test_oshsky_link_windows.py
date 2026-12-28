@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from oshsky_link_windows import compare, HEADERS, summary
+from oshsky_link_windows import compare, HEADERS, read, recovery_summary, summary
 
 
 def t(sec):
@@ -75,6 +75,9 @@ class Windows(unittest.TestCase):
                     if name == "Bench":
                         out.writerow(dict(Time=t(4), PLC=11))
             data = summary(folder)
+            self.assertEqual(data["recovery"]["kut"]["measured"], 0)
+            (folder / "Recovery.csv").unlink()
+            self.assertNotIn("recovery", summary(folder))
             self.assertEqual(data["intervals"], 3)
             self.assertEqual(data["groups"]["unknown"]["over15"], 2)
             self.assertEqual(data["groups"]["zero"]["intervals"], 1)
@@ -92,6 +95,47 @@ class Windows(unittest.TestCase):
         stats = compare(interval(), {}, [], [], events)["gaps"][0]["link"]
         self.assertEqual((stats["tx1_ms"], stats["tx3_ms"], stats["tx_other_ms"]), (1100, 3500, 4400))
         self.assertNotIn("tx10", stats)
+
+    def test_recovery_by_branch_with_duplicate_timestamps_and_incomplete_last_line(self):
+        with TemporaryDirectory() as root:
+            path = Path(root) / "Recovery.csv"
+            with path.open("w", encoding="utf-8-sig", newline="") as stream:
+                out = csv.writer(stream, delimiter=";")
+                out.writerow(HEADERS["Recovery"])
+                out.writerow([t(19), "bench", "single_nonzero", "", "", ""])
+                out.writerow([t(20), "bench", "next_tx", 1200, 33, 1])
+                out.writerow([t(1), "kut", "next_tx", 10500, 12, 10])
+                out.writerow([t(2), "kut", "single_zero", "", "", ""])
+                out.writerow([t(2), "kut", "single_unknown", "", "", ""])
+                out.writerow([t(12), "kut", "next_tx", 10500, 12, 10])
+                out.writerow([t(20), "kut", "next_tx", 3500, 18, 3])
+                out.writerow([t(30), "kut", "single_zero", "", "", ""])
+                stream.write("2026-12")
+            gaps = compare(interval(), {}, [], [], [])["gaps"]
+            data = recovery_summary(read(path.parent, "Recovery"), t(0), t(30), gaps)
+            self.assertEqual(data["kut"]["counts"], dict(single_zero=1, single_unknown=1, tx_10=1,
+                                                         tx_3=1, outside_window=2))
+            self.assertEqual(data["kut"]["tx_to_tx_ms"]["median"], 7000)
+            self.assertEqual(data["kut"]["tx_to_err_ms"]["max"], 10488)
+            self.assertEqual(data["kut"]["err_to_tx_ms"]["median"], 15)
+            self.assertEqual(data["bench"]["err_to_tx_ms"]["median"], 33)
+            self.assertEqual(gaps[0]["recovery"]["bench"], dict(single_nonzero=1, tx_1=1))
+            self.assertNotIn("outside_window", gaps[0]["recovery"]["kut"])
+            with path.open("a") as stream:
+                stream.write("-28 09:15:18;bench;single_zero;;;\n")
+            with self.assertRaises(ValueError):
+                list(read(path.parent, "Recovery"))
+
+    def test_recovery_rejects_inconsistent_measurement_and_excludes_crossing_gap(self):
+        for invalid in (["bench", "next_tx", "10000", "10001", "10"],
+                        ["kut", "next_tx", "10000", "10", "1"],
+                        ["kut", "single_zero", "1", "", ""], ["unknown", "single_zero", "", "", ""]):
+            with self.assertRaises(ValueError):
+                recovery_summary([(t(15), invalid)], t(0), t(30), [])
+        gaps = compare(interval(), {}, [], [], [])["gaps"]
+        info = recovery_summary([(t(2), ["kut", "next_tx", "4100", "20", "other"])], t(-10), t(30), gaps)
+        self.assertEqual(info["kut"]["counts"]["tx_other"], 1)
+        self.assertNotIn("recovery", gaps[0])
 
 
 if __name__ == "__main__":

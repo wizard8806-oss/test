@@ -1,22 +1,24 @@
 """Compare passive pump, PLC, control station and radio observations on one office PC.
 
-Reads completed rows from the four local recorder CSVs. No device I/O.
+Reads completed rows from the local recorder CSVs, including optional Recovery. No device I/O.
 Seconds are wall-clock differences between log entries, not network RTTs.
 """
 import argparse
 from bisect import bisect_left, bisect_right
 from collections import Counter
 import csv
-from datetime import datetime
+from datetime import datetime, timedelta
 from itertools import pairwise
 import json
 from pathlib import Path
+from statistics import median
 
 LIMIT = 15
 HEADERS = {
     "Pump2": "Time Mode Reason PV OK Leader RUN Group Source SP Hz2 A2 Tick Version Q2 State Fault Fref Fout Iout PLC SPv SPdrive SPval SPerr SPflags AL AH Map".split(),
     "Bench": ["Time", "PLC"],
     "Link": ["Время ПК", "Событие", "Байт", "CRC"],
+    "Recovery": ["Time", "Branch", "Event", "TxMs", "FirstErrMs", "Band"],
     "Service": ["Время ПК", "Чтение Server.log", "SERVICE", "Номер", "Публикация Unix",
                 "Измерение Unix", "Код", "CSQ", "RAT", "Питание мВ"],
 }
@@ -35,7 +37,7 @@ def read(folder, name):
         header = HEADERS[name]
         if f.readline(2048).decode("utf-8-sig").strip().split(";") != header:
             raise ValueError("Неизвестные поля " + name)
-        last = datetime.min
+        last = {}
         while f.tell() < length:
             line = f.readline(min(2048, length - f.tell()))
             if not line.endswith(b"\n"):
@@ -46,14 +48,59 @@ def read(folder, name):
             if len(values) != len(header):
                 raise ValueError("Неполная строка " + name)
             t = datetime.fromisoformat(values[0])
-            if t.tzinfo or t < last:
+            # Recovery is appended in per-branch batches, each with its own clock order.
+            branch = values[1] if name == "Recovery" else ""
+            if t.tzinfo or t < last.get(branch, datetime.min):
                 raise ValueError("Проверьте часы " + name)
-            last = t
+            last[branch] = t
             yield t, values[1:]
 
 
 def seconds(a, b):
     return (b - a).total_seconds()
+
+
+def retry_band(milliseconds):
+    return next((str(s) for s in (1, 3, 10) if s * 1000 <= milliseconds < (s + 1) * 1000), "other")
+
+
+def recovery_summary(rows, first, last, gaps):
+    """Time complete observations inside the counter window. Never infer a configured timeout."""
+    counts = {name: Counter() for name in ("kut", "bench")}
+    timing = {name: [] for name in counts}
+    starts = [datetime.fromisoformat(g["start"]) for g in gaps]
+    ends = [datetime.fromisoformat(g["end"]) for g in gaps]
+    for t, (branch, event, duration, after_error, band) in rows:
+        if branch not in counts:
+            raise ValueError("Неизвестная ветвь Recovery")
+        start = t
+        measurement = None
+        if event == "next_tx":
+            total, tail = int(duration), int(after_error)
+            if not 0 <= tail <= total or band != retry_band(total):
+                raise ValueError("Несогласованные интервалы Recovery")
+            start = t - timedelta(milliseconds=total)
+            measurement = total, total - tail, tail
+            event = "tx_" + band
+        elif event not in ("single_zero", "single_nonzero", "single_unknown") or any((duration, after_error, band)):
+            raise ValueError("Неизвестное событие Recovery")
+        if not first < start <= t < last:
+            counts[branch]["outside_window"] += 1
+            continue
+        counts[branch][event] += 1
+        if measurement:
+            timing[branch].append(measurement)
+        i = bisect_left(starts, start) - 1
+        if i >= 0 and t < ends[i]:
+            gaps[i].setdefault("recovery", {}).setdefault(branch, Counter())[event] += 1
+
+    result = {}
+    for name, samples in timing.items():
+        result[name] = {"counts": counts[name], "measured": len(samples)}
+        if samples:
+            for label, values in zip(("tx_to_tx_ms", "tx_to_err_ms", "err_to_tx_ms"), zip(*samples), strict=True):
+                result[name][label] = dict(min=min(values), median=median(values), max=max(values))
+    return result
 
 
 def summary(folder):
@@ -69,7 +116,10 @@ def summary(folder):
                          "zero" if q == "1" and hz == 0 else "unknown")
     bench = [t for t, _ in read(folder, "Bench")]
     service = list(read(folder, "Service"))
-    return compare(clock, drives, bench, service, read(folder, "Link"))
+    result = compare(clock, drives, bench, service, read(folder, "Link"))
+    if (folder / "Recovery.csv").exists():
+        result["recovery"] = recovery_summary(read(folder, "Recovery"), clock[0][0], clock[-1][0], result["gaps"])
+    return result
 
 
 def compare(clock, drives, bench, service, links):
@@ -112,10 +162,11 @@ def compare(clock, drives, bench, service, links):
                 continue
             if kind == "Tx":
                 if last_tx and error and crc == "OK" and size == "8":
-                    delay = seconds(last_tx, t)
-                    band = next((f"tx{s}" for s in (1, 3, 10) if s <= delay < s + 1), "tx_other")
+                    delay_ms = round(seconds(last_tx, t) * 1000)
+                    suffix = retry_band(delay_ms)
+                    band = "tx_other" if suffix == "other" else "tx" + suffix
                     n[band] += 1
-                    n[band + "_ms"] += round(delay * 1000)
+                    n[band + "_ms"] += delay_ms
                 last_tx = t if crc == "OK" and size == "8" else None
                 error = False
                 n["tx"] += 1
