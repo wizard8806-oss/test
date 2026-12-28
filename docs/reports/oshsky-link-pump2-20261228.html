@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кут «Ошский» · Перерывы чтения ПЛК 28 декабря</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f4f6;color:#142d40;font:16px/1.42 system-ui,Arial,sans-serif;font-variant-numeric:tabular-nums}main{margin:20px auto 40px;max-width:900px;background:white}header,section{padding:22px 32px}header{background:#163649;color:white;border-bottom:5px solid #22b397}
+h1{font-size:clamp(23px,3vw,31px);line-height:1.2;margin:10px 0}h2{font-size:19px;margin:0 0 8px}p{margin:7px 0}.small,footer{font-size:14px;color:#425c70}.label{font-weight:650;color:#b5ede3;font-size:14px}header p{color:#ecf2f5;margin-bottom:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 32px;background:#e8f2f4;gap:12px;font-size:14px}.stats b{display:block;font-size:clamp(22px,2.6vw,28px);color:#005b57}
+.control{display:flex;align-items:center;gap:12px;flex-wrap:wrap}input{accent-color:#067c72;max-width:100%}.control strong{color:#006860}.chart{position:relative;margin:24px 0 0;display:flex;gap:2px;height:175px;border-bottom:1px solid #b6c5d0}.segment{position:relative;flex:1;cursor:pointer;background:none;border:0;min-width:0;padding:0}.segment:hover,.segment[aria-pressed=true]{background:#e6f1f6;outline:1px solid #5393ac}.mark{position:absolute;bottom:0;left:12%;right:12%;background:#18958e}.over{position:absolute;left:0;right:0;top:0;background:#c44821}.peak{position:absolute;left:50%;transform:translateX(-50%);bottom:100%;font-size:12px;color:#152e3b;font-weight:bold}.limit{position:absolute;left:0;right:0;border-bottom:1px dashed #1b3445;pointer-events:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0}.legend span:before{content:"";display:inline-block;background:#18958e;width:12px;height:12px;margin-right:6px}.legend span+span:before{background:#c44821}
+#read{padding:12px 15px;border-left:4px solid #007769;background:#eef6f6;min-height:47px}section+section{border-top:1px solid #dbe5eb}table{border-collapse:collapse;width:100%;text-align:left;font-size:15px}td,th{padding:8px;border-bottom:1px solid #dbe5eb}th{font-size:13px;color:#455f70}.notes{padding:11px 0 0}footer{padding:16px 32px;background:#e8f2f4}#read strong{display:block}.print{display:none}
+@media(max-width:610px){main{margin:0}header,section,.stats,footer{padding:16px}.stats{grid-template-columns:repeat(2,1fr)}.stats>div:last-child{grid-column:1/-1}table{font-size:13px}td,th{padding:6px 3px}tr{display:grid;grid-template-columns:1.25fr 1fr}thead{display:none}td:before{content:attr(data-label);display:block;font-size:11px;color:#486576}.peak{display:none}.segment[aria-pressed=true] .peak{display:block;font-size:11px}.legend{gap:4px 10px}.small{font-size:13px}#read{font-size:14px}.segment{min-height:100%}}
+@page{size:A4;margin:8mm}
+@media print{main,body{margin:0;background:white}body{font-size:14px}.control,.hint,#read{display:none}.print{display:block}.stats,header,section,footer{padding:12px 19px}h1{font-size:26px}.chart{height:145px}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+<main>
+<header><div class="label">КУТ «ОШСКИЙ» &nbsp; / &nbsp; 28 декабря 2026 &nbsp; · &nbsp; Время офисного ПК</div>
+<h1>Как прерывалось чтение счётчика ПЛК</h1>
+<p>09:05:46–09:28:03 &nbsp; · &nbsp; В 124 достоверных пробах ПЧ2 выдавал 50 Гц. В этом интервале нет данных для сравнения с работой на нулевой частоте.</p></header>
+<div class="stats"><div>Пауз дольше <span class="s">15</span> с<b><span id="count">14</span> из 120</b></div><div>Самая долгая пауза<b>130,5 с</b></div><div>Время сверх порога<b id="late">6 мин 29 с</b><span id="share"></span> времени наблюдения</div></div>
+<section>
+<h2>14 пауз длительностью свыше 15 секунд</h2>
+<p class="small">Каждый столбец соответствует одной паузе. Слева направо они показаны по порядку. Длительность указана в секундах. Короткие интервалы пропущены.</p>
+<div class="control"><label for="calc">Порог для расчёта</label><input type="range" min="15" max="60" step="1" id="calc" value="15"><strong><span class="s">15</span> с</strong></div>
+<div class="chart" id="plot"></div>
+<div class="legend small"><span>В пределах порога</span><span>Превышение</span></div>
+<div id="read" aria-live="polite"></div>
+<p class="small hint">Нажмите на столбец, чтобы посмотреть границы паузы. Ползунок меняет только расчёт. Изменение порога не ускоряет обмен.</p>
+</section>
+<section><h2>Две самые длительные паузы</h2>
+<table><thead><tr><th>Время</th><th>Счётчик ПЛК</th><th>Давление на границах</th><th>Частота на границах</th></tr></thead>
+<tbody><tr><td>09:13:03–09:15:14</td><td>7 026 → 7 157</td><td>0,34 → 0,36 бар</td><td>50 → 50 Гц</td></tr>
+<tr><td>09:23:00–09:25:09</td><td>7 623 → 7 753</td><td>0,36 → 0,34 бар</td><td>50 → 50 Гц</td></tr></tbody></table>
+<div class="notes"><p><b>В обоих случаях Gateway отклонил по 11 новых подключений подряд.</b> Шлюз считал, что клиент уже подключён. Перед каждой серией Gateway зарегистрировал 16 байт, MasterOPC принял один байт. Причина первого сбоя пока неизвестна.</p>
+<p>В каждой из двух пауз у «Ошского» есть 13 корректных ответов других групп. Стенд дал 20 проб, служебный канал модема — 22 измерения.</p>
+<p><b>С 09:05 до 09:45</b> у «Ошского» зафиксированы <b>27 пауз свыше 15 с из 229 интервалов</b>, на Стенде таких пауз нет. В эти 27 входят первые 14 на графике.</p>
+<p><b>Давление 0,32–0,38 бар при уставке 3,00 бар.</b> В 240 пробах ПЧ2 выдавал 50 Гц. На месте подтвердили низкое давление или слабую подачу.</p></div>
+</section>
+<footer>Время сверх порога рассчитано по возрасту последнего успешного чтения R2840. Оно не измеряет время простоя насоса. График охватывает первые 22 минуты, сводка внизу — первые 40 минут.</footer></main>
+<script>
+const gaps=[["09:06:20.849", 15261], ["09:07:17.071", 16335], ["09:07:33.406", 90060], ["09:09:24.434", 15496], ["09:13:03.706", 130498], ["09:15:48.966", 60236], ["09:16:49.202", 20234], ["09:19:16.975", 30497], ["09:19:54.139", 20618], ["09:20:40.980", 17999], ["09:23:00.230", 129442], ["09:25:42.995", 17109], ["09:26:33.877", 15750], ["09:27:03.023", 19041]];
+const $=s=>document.querySelector(s), fmt=x=>(x/1000).toFixed(3).replace('.',','), time=x=>new Date(x).toISOString().slice(11,23).replace('.',',');
+let chosen=4;
+const bars=gaps.map(([start,span],i)=>{
+ const bar=document.createElement('button');bar.className='segment';bar.setAttribute('aria-label',start+', '+fmt(span)+' с');
+ bar.innerHTML='<span class="mark" style="height:'+span/1450+'%"><span class="peak">'+(span/1000).toFixed(1).replace('.',',')+'</span><span class="over"></span></span>';
+ bar.onclick=()=>{chosen=i;calculate()};$('#plot').append(bar);return bar});
+let line=document.createElement('div');line.className='limit';$('#plot').append(line);
+function calculate(){
+ const k=+$('#calc').value,threshold=k*1000;
+ let count=0,excess=0;
+ gaps.forEach(([start,span],i)=>{const above=Math.max(0,span-threshold);excess+=above;count+=above>0;
+ bars[i].setAttribute('aria-pressed',String(i===chosen));bars[i].querySelector('.over').style.height=100*above/span+'%'});
+ document.querySelectorAll('.s').forEach(s=>s.textContent=k);line.style.bottom=threshold/1450+'%';
+ $('#count').textContent=count;const sec=Math.round(excess/1000);$('#late').textContent=Math.floor(sec/60)+' мин '+sec%60+' с';
+ $('#share').textContent=(100*excess/1336070).toFixed(1).replace('.',',')+'%';
+ const [a,d]=gaps[chosen],b=Date.parse('2026-12-28T'+a+'Z')+d;
+ $('#read').innerHTML='<strong>'+a.replace('.',',')+' → '+time(b)+'</strong>'+fmt(d)+' с между чтениями. Сверх порога '+fmt(Math.max(0,d-threshold))+' с.'}
+$('#calc').oninput=calculate;calculate();
+document.querySelectorAll('tr').forEach(r=>r.querySelectorAll('td').forEach((c,i)=>c.dataset.label=document.querySelectorAll('th')[i].textContent))
+</script></html>
