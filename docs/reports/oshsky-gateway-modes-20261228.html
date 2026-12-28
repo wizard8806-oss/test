@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Кут «Ошский» · Сравнение режимов Gateway</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eaf1f4;color:#113044;font:16px/1.45 Arial,sans-serif;font-variant-numeric:tabular-nums}main{max-width:896px;margin:22px auto;background:white;box-shadow:0 5px 24px #0d314012}header,section,footer{padding:22px 32px}header{background:#112e40;color:#fff;border-bottom:5px solid #25bda2}
+.kicker{letter-spacing:.07em;text-transform:uppercase;color:#a7edde;font-size:.78em;font-weight:bold}
+h1,h2,p{margin:0}h1{font-size:1.74em;line-height:1.17;margin:10px 0}h2{font-size:1.2em;line-height:1.25}
+p{margin-top:.5em}header p{max-width:770px;color:#dae9f0}.muted,.axis,footer{color:#486579}
+.line,.keys,.readout{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.keys{gap:8px 18px;margin:16px 0 20px;font-size:.9em}.key:before{display:inline-block;content:'';width:14px;height:11px;border-radius:2px;background:var(--c);margin-right:7px}
+.old{--c:#4166a1}.new{--c:#007e72}.scenario{margin:18px 0 10px}.scenario h3{font-size:1em;margin:0 0 4px}.scenario strong{font-size:1em;justify-self:end;color:var(--c)}
+.row,.scale{display:grid;grid-template-columns:1fr 82px;align-items:center;gap:8px;line-height:1.35;margin-top:4px}
+.track{height:14px;background:repeating-linear-gradient(to right,#dbe6eb 0 1px,#f3f7f9 1px 23.076923%);border-radius:2px}
+.bar{background:var(--c);width:var(--w);height:100%;border-radius:2px}
+.axis{display:flex;justify-content:space-between;width:92.30769%;font-size:.77em}.scale{margin-top:8px}
+.tag{background:#eff5f7;color:#254758;font-weight:bold;font-size:.8em;padding:4px 8px;border-radius:4px}.caution{background:#fff4da;border-left:4px solid #c38110;padding:13px 16px;margin-top:20px;color:#573708}
+.muted,footer{font-size:.9em}section+section{border-top:1px solid #dae6ea}.controls{margin:16px 0 12px;display:flex;flex-wrap:wrap;gap:6px}
+button{border:1px solid #b8cbd5;background:white;color:#234154;font:inherit;font-size:.91em;border-radius:6px;padding:8px 12px;cursor:pointer}button[aria-pressed=true]{background:#15384b;border-color:#15384b;color:white}button:focus-visible{outline:3px solid #cb8400;outline-offset:3px}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.93em}
+th,td{text-align:right;border-bottom:1px solid #dbe6eb;padding:8px 5px}th:first-child,td:first-child{text-align:left}th{font-size:.88em;color:#486579}
+td:first-child{font-weight:bold;color:var(--c)}#context{min-height:4em}.office{background:#ecf6f4;color:#16453e}footer{background:#eff5f7} .print{display:none}
+@media(max-width:630px){main{margin:0}body{font-size:15px}header,section,footer{padding:19px 15px}h1{font-size:1.56em}td,th{padding:7px 2px}th{font-size:12px}table{font-size:13px;table-layout:fixed;overflow-wrap:anywhere}th:first-child{width:31%}.keys{display:grid}.row,.scale{grid-template-columns:1fr 71px}.track{height:12px}.row strong{font-size:.93em}.controls{gap:6px}button{padding:7px 9px}.scenario{margin:16px 0}#context{min-height:7em}}
+@page{size:A4;margin:9mm}
+@media print{html,body{background:white}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}main{margin:0;max-width:none;box-shadow:none}body{font-size:14px;line-height:1.36}header,section,footer{padding:14px 20px}.print{display:block}.interactive{display:none}.keys{margin:12px 0}.scenario{margin:12px 0}.caution{margin-top:14px}.track{height:12px}.tag{font-size:.9em}th,td{padding:6px}.line{gap:8px}}
+</style>
+<main>
+<header><div class="kicker">Кут «Ошский» &nbsp; / &nbsp; 28 декабря 2026 &nbsp; / &nbsp; Gateway&nbsp;2.9.1</div>
+<h1>Когда замена клиента ускоряет восстановление</h1>
+<p>Проверен TCP-сервер из поставки TELEOFIS. Роль MasterOPC и удалённого ПЛК выполняли имитаторы. Рабочую систему не переключали.</p></header>
+<section>
+<div class="line"><h2>Время до свежего ответа</h2><span class="tag">Повтор каждые 10 с</span></div>
+<p class="muted">Отсчёт идёт от неполного ответа. Для каждого режима показана медиана шести опытов с TCP в изолированной сети. Чем короче полоса, тем быстрее вернулись данные.</p>
+<div class="keys"><span class="key old">Закрывать новые подключения · текущий</span><span class="key new">Закрывать старые подключения</span></div>
+<div class="scenario"><h3>Старое соединение занято 115 с, ПЛК готов ответить</h3>
+<div class="row old"><div class="track" role="img" aria-label="Закрывать новые"><div class="bar" style="--w:92.5205%"></div></div><strong>120,28 с</strong></div>
+<div class="row new"><div class="track" role="img" aria-label="Закрывать старые"><div class="bar" style="--w:7.9022%"></div></div><strong>10,27 с</strong></div>
+</div>
+<div class="scenario"><h3>Клиент уже отключился, ПЛК готов ответить</h3>
+<div class="row old"><div class="track" role="img" aria-label="Закрывать новые"><div class="bar" style="--w:7.9023%"></div></div><strong>10,27 с</strong></div>
+<div class="row new"><div class="track" role="img" aria-label="Закрывать старые"><div class="bar" style="--w:7.9028%"></div></div><strong>10,27 с</strong></div>
+</div>
+<div class="scenario"><h3>Удалённая сторона не отвечает 115 с</h3>
+<div class="row old"><div class="track" role="img" aria-label="Закрывать новые"><div class="bar" style="--w:92.5187%"></div></div><strong>120,27 с</strong></div>
+<div class="row new"><div class="track" role="img" aria-label="Закрывать старые"><div class="bar" style="--w:92.5205%"></div></div><strong>120,28 с</strong></div>
+</div>
+
+<div class="scale"><div class="axis"><span>0</span><span>30</span><span>60</span><span>90</span><span>120 с</span></div></div>
+<div class="caution"><b>115 секунд заданы в испытании.</b> При занятом соединении шлюз отклонил 11 попыток подряд. Замена клиента сэкономила около 110 с, только когда удалённая сторона могла ответить. Длительность реального обрыва так предсказать нельзя.</div>
+</section>
+<section class="interactive">
+<h2>Как проходили повторные подключения</h2>
+<div class="controls" id="options" aria-label="Условия испытания"></div>
+<div aria-live="polite">
+<table><thead><tr><th>Закрывать</th><th>Отказов</th><th>Первая пересылка</th><th>Свежий ответ</th></tr></thead><tbody id="body"></tbody></table>
+<p id="context"></p></div>
+</section>
+<section class="print"><h2>Что происходит с запоздавшим ответом</h2>
+<p>Через 10,15 с имитатор передал ответ на предыдущий запрос. При замене занятого клиента ответ достался новому. Если прежний клиент уже отключился, запоздавшие данные пришли новому в обоих режимах.</p></section>
+<section class="office"><h2>Что видно в рабочем журнале</h2>
+<p>В 09:13 и 09:23 шлюз по 11 раз отклонял подключение. На эти две паузы пришлось <b>59 % времени сверх порога 15 с</b> за первые 22 минуты наблюдения. В 10:01:41–10:03:07 за 86,42 с было пять отказов. Доступность ПЛК при каждой попытке неизвестна.</p>
+<p><b>Перед переключением</b> нужно проверить, как MasterOPC обрабатывает поздний ответ, и исключить вытеснение рабочего клиента другим подключением.</p></section>
+<footer>В модели ответ приходит через 270 мс после пересылки. Время до обновления экрана SCADA не измерялось. Результаты относятся к указанным условиям, без подключения к M2M24 и оборудованию.</footer>
+</main>
+<script>
+const samples=[{"name":"Занято","note":"В текущем режиме до 115-й секунды все повторные подключения отклонялись. При замене старого клиента шлюз принял уже первую попытку на 10-й секунде.","data":[["11","120,01 с","120,28 с"],["0","10,00 с","10,27 с"]]},{"name":"Свободно","note":"Оба режима переслали первую повторную попытку. Менять настройку ради таких перерывов нет смысла.","data":[["0","10,00 с","10,27 с"],["0","10,00 с","10,27 с"]]},{"name":"Нет ответа","note":"В режиме замены клиента первый запрос ушёл через 10 секунд. Первые 11 пересылок остались без ответа. В обоих режимах данные пришли только после 12-й попытки.","data":[["11","120,00 с","120,27 с"],["0","10,02 с","120,28 с"]]},{"name":"Отправка завершена","note":"Прежний клиент завершил отправку, но оставил приём открытым. На 10-й секунде Gateway принял новое соединение в обоих режимах.","data":[["0","10,00 с","10,27 с"],["0","10,01 с","10,28 с"]]},{"name":"Поздний ответ","note":"В 10,15 с пришёл ответ на предыдущий запрос. При замене клиента он попал к новому раньше свежего. В текущем режиме его получил прежний клиент, который затем отключился. Реакция MasterOPC не проверена.","data":[["1","20,00 с","20,28 с"],["0","10,00 с","10,27 с"]]},{"name":"Поздний после закрытия","note":"Если прежний клиент уже отключился, запоздавший ответ в обоих режимах попал к новому. Он имел правильную контрольную сумму. Имитатор отличает его по известному содержимому.","data":[["0","10,01 с","10,28 с"],["0","10,00 с","10,27 с"]]}];
+const out=document.querySelector('#body'), note=document.querySelector('#context'),options=document.querySelector('#options');
+function show(i) {
+ const s=samples[i];
+ for(const [k,b] of Array.from(options.children).entries()) b.setAttribute('aria-pressed',String(i===k));
+ out.replaceChildren();
+ for(let j=0;j<2;j++){
+  const tr=document.createElement('tr'); tr.className=j?'new':'old';
+  for(const v of [j?'Старые':'Новые',...s.data[j]]) {
+   const c=document.createElement('td'); c.textContent=v;tr.append(c)
+  }
+  out.append(tr)
+ }
+ note.textContent=s.note;
+}
+samples.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.name;b.onclick=()=>show(i);options.append(b)});
+show(0);
+</script>
+</html>

@@ -113,7 +113,7 @@ public final class GatewayLab {
         int release=quick ? 4600 : RELEASE;
         int delay=quick ? 60 : RTT;
         boolean held=kind.equals("held");
-        boolean waiting=kind.equals("late");
+        boolean waiting=kind.equals("late") || kind.equals("latefree");
         init(mode);
         try(Socket old=client()){
             send(old);require(forwarded(1000)>0,"initial forward");
@@ -122,7 +122,8 @@ public final class GatewayLab {
             gateway.writeData(new byte[]{0});read(old,new byte[]{0});
             start=System.nanoTime();
             mark("partial");
-            if(kind.equals("free")) old.close();
+            if(kind.equals("free") || kind.equals("latefree")) old.close();
+            if(kind.equals("fin")) old.shutdownOutput();
             int refused=0;
             long firstTx=0;
             boolean down=kind.equals("down");
@@ -288,7 +289,7 @@ public final class GatewayLab {
     }
     public static void main(String[] a) {
         try {
-            require(a.length==4 && a[3].matches("memory|isolated") && a[0].matches("[01]") && a[1].matches("held|free|late|down")
+            require(a.length==4 && a[3].matches("memory|isolated") && a[0].matches("[01]") && a[1].matches("held|free|late|down|latefree|fin")
                     && a[2].matches("quick|timed"),"mode scenario speed transport");
             if (a[3].equals("memory")) MemoryPort.install(); else stock();
             run(Integer.parseInt(a[0]),a[1],a[2].equals("quick"));
