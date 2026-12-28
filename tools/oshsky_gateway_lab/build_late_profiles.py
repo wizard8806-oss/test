@@ -14,6 +14,7 @@ from build_oshsky_bench_opc import check, encode, preserve_members
 SOURCE = "82502a187237c71ed07c7e4817dbacb16f4ed1fcc903bcd83248b4136344b272"
 PORT = "46020"
 PERIODS = (10, 3)
+INTERVALS = (100, 400)
 CASES = {"one": [2840], "four": list(range(720, 724)),
          "cross": [720, 721, 722, 723, 2669], "counter": list(range(2840, 2857)),
          "adjacent": [2329, 2360]}
@@ -28,8 +29,15 @@ def parse(data):
     return json.loads(data.decode("cp1251"), object_pairs_hook=preserve_members)
 
 
-def build(data, case, repeat=10):
+def check_variant(case, repeat, interval):
     require(case in CASES and type(repeat) is int and repeat in PERIODS)
+    require(type(interval) is int and interval in INTERVALS)
+    # The leading-byte experiment changes only the TCP interval on the four-word template.
+    require(interval == 100 or (case == "four" and repeat == 10))
+
+
+def build(data, case, repeat=10, interval=100):
+    check_variant(case, repeat, interval)
     require(hashlib.sha256(data).hexdigest() == SOURCE)
     check(data)
     with ZipFile(io.BytesIO(data)) as archive:
@@ -39,6 +47,8 @@ def build(data, case, repeat=10):
     device = node["device"]
     root["Comment"] = "OFFLINE LAB ONLY - read only - " + case
     node["NameInTree"] = "LateLab"
+    require(node["CharacterIntervalTCP"] == "100")
+    node["CharacterIntervalTCP"] = str(interval)
     for prefix in ("", "R1", "R2", "R3"):
         node[prefix + "IPPort"] = PORT
     require(device["RepeatConnection"] == "10")
@@ -56,8 +66,8 @@ def build(data, case, repeat=10):
     return result.getvalue()
 
 
-def verify(data, case, repeat=10):
-    require(case in CASES and type(repeat) is int and repeat in PERIODS)
+def verify(data, case, repeat=10, interval=100):
+    check_variant(case, repeat, interval)
     with ZipFile(io.BytesIO(data)) as archive:
         require(archive.namelist() == ["Late_" + case + ".mbc", "file1"] and not archive.testzip())
         raw = archive.read(archive.namelist()[0])
@@ -77,7 +87,7 @@ def verify(data, case, repeat=10):
                 for p in ("", "R1", "R2", "R3")))
     require((node["NameInTree"], node["TypeNode"], node["ModbusOverTCP"],
              node["TimeOutConnection"], node["CharacterIntervalTCP"]) ==
-            ("LateLab", "TCP/IP", "True", "10", "100"))
+            ("LateLab", "TCP/IP", "True", "10", str(interval)))
     require((dev["Address"], dev["AnswerTimeOut"], dev["RepeatConnection"], dev["RepeatCount"],
              dev["ReinitNode"], dev["RepeatCountForWrite"]) == ("1", "5000", str(repeat), "1", "True", "0"))
     tags = dev["tag"] if isinstance(dev["tag"], list) else [dev["tag"]]
@@ -97,16 +107,22 @@ def main():
     p.add_argument("new_directory", type=Path)
     p.add_argument("--repeat-seconds", type=int, choices=PERIODS, default=10,
                    help="Change only RepeatConnection on the isolated laboratory device")
+    p.add_argument("--leading-zero-ms", type=int, choices=INTERVALS,
+                   help="Only the four-word profile, original 10 s reconnect, test TCP interval in ms")
     args = p.parse_args()
+    if args.leading_zero_ms is not None and args.repeat_seconds != 10:
+        p.error("The leading zero experiment keeps RepeatConnection at 10 s")
+    cases = CASES if args.leading_zero_ms is None else ("four",)
+    interval = args.leading_zero_ms or 100
     src = args.reviewed_bench_template.read_bytes()
-    variants = {key: build(src, key, args.repeat_seconds) for key in CASES}
+    variants = {key: build(src, key, args.repeat_seconds, interval) for key in cases}
     args.new_directory.mkdir(mode=0o700)
     for case, data in variants.items():
-        digest = verify(data, case, args.repeat_seconds)
+        digest = verify(data, case, args.repeat_seconds, interval)
         target = args.new_directory / ("Late_" + case + ".mbp")
         with target.open("xb") as handle:
             handle.write(data)
-        require(verify(target.read_bytes(), case, args.repeat_seconds) == digest)
+        require(verify(target.read_bytes(), case, args.repeat_seconds, interval) == digest)
         print(digest, target.name)
 
 
