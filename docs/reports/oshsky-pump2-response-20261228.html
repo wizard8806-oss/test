@@ -1,0 +1,341 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ПЧ2 · Кут «Ошский» · 28 декабря</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#ebf1f3;color:#112e41;font:15px/1.4 Arial,sans-serif;font-variant-numeric:tabular-nums}main{width:min(100%,794px);margin:0 auto;background:white;padding:28px 44px 23px}header,footer,.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+header,footer{font-size:13px;color:#4b6473}header{border-bottom:2px solid #0b7778;padding-bottom:10px}header strong{font-size:14px;color:#006567}footer{border-top:1px solid #cbdbde;padding-top:11px;margin-top:16px}h1{font-size:31px;letter-spacing:-.6px;line-height:1.12;margin:15px 0 7px}h2{font-size:19px;line-height:1.25;letter-spacing:-.25px;margin:15px 0 7px}p{margin:6px 0 12px} .intro{font-size:16px;line-height:1.38;color:#28495b}.results{display:grid;grid-template-columns:1fr 1fr 1fr;background:#edf5f5;border-radius:8px;margin:15px 0 8px;} .results div{padding:14px 14px 13px;color:#1e4653;font-size:14px}.results b{color:#00646a;font-size:23px;display:block;letter-spacing:-.4px;margin-bottom:4px;line-height:1.1}.results div+div{border-left:1px solid #c7dcdc}.caption,.small{font-size:13px;color:#486373}.small{margin:0} .caption{margin:1px 0 0}
+.row h2{margin-bottom:0} svg{display:block;width:100%;font-family:Arial,sans-serif} .plot{margin:8px 0 0;padding:10px 6px 3px; border-block:1px solid #cee0e6}.compact{display:none}
+.callout{font-size:14px;line-height:1.38;background:#f0f4fa;border-left:4px solid #195691;padding:10px 13px;margin-top:12px}.callout b{color:#15477d} .ready{display:grid;grid-template-columns:104px 1fr;gap:6px 10px;font-size:14px;line-height:1.37}.ready strong{color:#00666c}.ready span{display:block}
+a{color:#1a586a;text-decoration:underline;text-underline-offset:2px}
+.pairs{font-size:14px;margin:6px 0 3px}.pairs p{margin:0;padding:3px 0;display:grid;grid-template-columns:1.6fr repeat(4,1fr);border-bottom:1px solid #dbe6ea}.pairs p>*:not(:first-child){text-align:center}.pairs p:first-child{color:#1b537a}.pairs span{font-weight:500}@media screen and (max-width:620px){.pairs{font-size:clamp(10px,2.9vw,13px)} .pairs p{padding:5px 0}main{padding:22px 15px} header,footer{gap:4px}h1{font-size:26px}.results{grid-template-columns:1fr}.results div{display:grid;grid-template-columns:103px 1fr;align-items:center;gap:7px;padding:11px}.results div+div{border-left:none;border-top:1px solid #c7dcdc}.results b{font-size:18px;margin:0}.wide{display:none}.compact{display:block}.ready{grid-template-columns:1fr;gap:4px}.ready span{margin-bottom:8px}.row{gap:2px}.plot{padding:10px 0 5px}.caption{margin-top:5px}.intro{font-size:15px}h2{font-size:18px}}
+@page{size:A4;margin:0}@media print{body{background:white}main{width:100%}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+svg text{paint-order:stroke;stroke:white;stroke-width:2;stroke-linejoin:round} .first svg text[fill="#915300"]{stroke:none}nav{max-width:794px;margin:auto;padding:12px;background:#123448;display:flex;align-items:center;justify-content:center;gap:10px}nav label{cursor:pointer;flex:1;padding:10px 3px;text-align:center;border-radius:6px;color:#bfd5e0;font-size:14px;font-weight:bold} nav label small{font-size:12px;display:block;font-weight:normal}
+input[type=radio]{position:absolute;width:1px;height:1px;opacity:0}
+#second:checked~nav [for=second],#first:checked~nav [for=first]{background:white;color:#125668}
+#second:focus-visible~nav [for=second],#first:focus-visible~nav [for=first]{outline:3px solid #f39a37}
+@media screen{#second:checked~main.first,#first:checked~main.second{display:none}}
+@media print{nav,input[type=radio]{display:none}main.second{break-after:page}main{width:100%;padding-top:30px;padding-bottom:10px}}
+.second .results b{font-size:22px}.second .results div{font-size:14px}.second .row{gap:2px}
+@media screen and (max-width:620px){.second .results b{font-size:17px}.second .results div{grid-template-columns:109px 1fr}}
+</style>
+<input type="radio" id="second" name="cycle" checked aria-label="Пуск в 11:33"><input type="radio" id="first" name="cycle" aria-label="Пуск в 11:11">
+<nav aria-label="Выбрать цикл 28 декабря">
+<label for="second">Пуск в 11:33<small>Виден разгон</small></label>
+<label for="first">Пуск в 11:11<small>Перерыв в данных</small></label>
+</nav>
+<main class="second">
+<header><strong>Кут «Ошский» &nbsp; / &nbsp; Насос №2</strong><span>28 декабря 2026 &nbsp; · &nbsp; Время офисного ПК</span></header>
+<h1>Как разгоняется ПЧ2</h1>
+<p class="intro">При пуске в 11:33 связь сохранилась. До пуска давление снижалось, а задание частоты ПЧ2 росло с 20 до 50 Гц. Привод всё ещё показывал «Стоп», 0 Гц и 0 А.</p>
+<div class="results">
+<div><b>9 мин 12 с</b>От задания 50 Гц при нулевом выходе до первой пробы с выходом 2,6 Гц</div>
+<div><b>≈ 2,5 Гц/с</b>Темп роста частоты. За 13,7 с выход вырос с 2,6 до 37,0 Гц</div>
+<div><b>−1,12 бар</b>Повторное падение давления с 2,86 до 1,74 бар за 7,4 с</div>
+</div>
+<p class="caption">Время ожидания отсчитано по показаниям ПЧ2. Точный момент выполнения условия пуска неизвестен.</p>
+<div class="row"><h2>Пуск в 11:33</h2><span class="small">Отдельные пробы на общей шкале времени</span></div>
+<div class="plot"><div class="wide"><svg viewBox="0 0 704 312" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Давление канала №1, задание и выход ПЧ2 из совместных проб. Кружки с точкой означают совпадение частот."><line x1="85.12" y1="18" x2="85.12" y2="289" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="85.12" y="307" text-anchor="middle" font-size="13" font-weight="500" fill="#466475">11:33:30</text>
+<line x1="197.36" y1="18" x2="197.36" y2="289" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="197.36" y="307" text-anchor="middle" font-size="13" font-weight="500" fill="#466475">11:33:40</text>
+<line x1="309.6" y1="18" x2="309.6" y2="289" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="309.6" y="307" text-anchor="middle" font-size="13" font-weight="500" fill="#466475">11:33:50</text>
+<line x1="421.84" y1="18" x2="421.84" y2="289" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="421.84" y="307" text-anchor="middle" font-size="13" font-weight="500" fill="#466475">11:34:00</text>
+<line x1="534.09" y1="18" x2="534.09" y2="289" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="534.09" y="307" text-anchor="middle" font-size="13" font-weight="500" fill="#466475">11:34:10</text>
+<line x1="646.33" y1="18" x2="646.33" y2="289" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="646.33" y="307" text-anchor="middle" font-size="13" font-weight="500" fill="#466475">11:34:20</text>
+<text x="2" y="12" text-anchor="start" font-size="14" font-weight="700" fill="#0b6970">Давление, бар</text>
+<text x="702" y="12" text-anchor="end" font-size="13" font-weight="500" fill="#0b6970">Канал №1   ·   уставка 3,00</text>
+<text x="2" y="136" text-anchor="start" font-size="14" font-weight="700" fill="#194f91">Частота ПЧ2, Гц</text>
+<text x="478" y="136" text-anchor="end" font-size="14" font-weight="700" fill="#a44d05">○  Задание</text>
+<text x="702" y="136" text-anchor="end" font-size="14" font-weight="700" fill="#194f91">●  Выход</text>
+<line x1="28" y1="113.0" x2="698" y2="113.0" stroke="#dae4e8" />
+<text x="20" y="117.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">1,5</text>
+<line x1="28" y1="89.0" x2="698" y2="89.0" stroke="#dae4e8" />
+<text x="20" y="93.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">2,0</text>
+<line x1="28" y1="65.0" x2="698" y2="65.0" stroke="#dae4e8" />
+<text x="20" y="69.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">2,5</text>
+<line x1="28" y1="41.0" x2="698" y2="41.0" stroke="#549496" stroke-dasharray="4 3"/>
+<text x="20" y="45.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">3,0</text>
+<line x1="28" y1="282.0" x2="698" y2="282.0" stroke="#dae4e8" />
+<text x="20" y="286.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">0</text>
+<line x1="28" y1="261.0" x2="698" y2="261.0" stroke="#dae4e8" />
+<text x="20" y="265.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">10</text>
+<line x1="28" y1="240.0" x2="698" y2="240.0" stroke="#dae4e8" />
+<text x="20" y="244.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">20</text>
+<line x1="28" y1="219.0" x2="698" y2="219.0" stroke="#dae4e8" />
+<text x="20" y="223.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">30</text>
+<line x1="28" y1="198.0" x2="698" y2="198.0" stroke="#dae4e8" />
+<text x="20" y="202.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">40</text>
+<line x1="28" y1="177.0" x2="698" y2="177.0" stroke="#dae4e8" />
+<text x="20" y="181.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">50</text>
+<circle cx="76.18" cy="80.36" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="76.18" y="70.36" text-anchor="middle" font-size="14" font-weight="700" fill="#007374">2,18</text>
+<circle cx="152.12" cy="81.32" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="152.12" y="71.32" text-anchor="middle" font-size="14" font-weight="700" fill="#007374">2,16</text>
+<circle cx="227.32" cy="81.32" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="227.32" y="71.32" text-anchor="middle" font-size="14" font-weight="700" fill="#007374">2,16</text>
+<circle cx="305.87" cy="60.2" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="305.87" y="77.2" text-anchor="middle" font-size="14" font-weight="700" fill="#007374">2,60</text>
+<circle cx="382.58" cy="47.72" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="382.58" y="37.72" text-anchor="middle" font-size="14" font-weight="700" fill="#007374">2,86</text>
+<circle cx="465.62" cy="101.48" r="4.6" fill="#b33c24" stroke="#fff" stroke-width="1.4"/>
+<text x="465.62" y="91.48" text-anchor="middle" font-size="14" font-weight="700" fill="#b33c24">1,74</text>
+<circle cx="543.09" cy="84.2" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="543.09" y="74.2" text-anchor="middle" font-size="14" font-weight="700" fill="#007374">2,10</text>
+<circle cx="621.25" cy="72.68" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="621.25" y="62.68000000000001" text-anchor="middle" font-size="14" font-weight="700" fill="#007374">2,34</text>
+<circle cx="97.11" cy="177.0" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="97.11" cy="282.0" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="97.11" y="167.0" text-anchor="middle" font-size="14" font-weight="700" fill="#a44d05">50,0</text>
+<text x="97.11" y="271.0" text-anchor="middle" font-size="14" font-weight="700" fill="#194f91">0,0</text>
+<circle cx="172.68" cy="177.0" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="172.68" cy="276.54" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="172.68" y="167.0" text-anchor="middle" font-size="14" font-weight="700" fill="#a44d05">50,0</text>
+<text x="172.68" y="265.54" text-anchor="middle" font-size="14" font-weight="700" fill="#194f91">2,6</text>
+<circle cx="249.0" cy="177.0" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="249.0" cy="240.84" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="249.0" y="167.0" text-anchor="middle" font-size="14" font-weight="700" fill="#a44d05">50,0</text>
+<text x="249.0" y="229.84" text-anchor="middle" font-size="14" font-weight="700" fill="#194f91">19,6</text>
+<circle cx="326.81" cy="177.84" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="326.81" cy="204.3" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="326.81" y="167.84" text-anchor="middle" font-size="14" font-weight="700" fill="#a44d05">49,6</text>
+<text x="326.81" y="224.3" text-anchor="middle" font-size="14" font-weight="700" fill="#194f91">37,0</text>
+<circle cx="404.49" cy="239.58" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="404.49" cy="226.14" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="404.49" y="260.58000000000004" text-anchor="middle" font-size="14" font-weight="700" fill="#a44d05">20,2</text>
+<text x="404.49" y="215.14" text-anchor="middle" font-size="14" font-weight="700" fill="#194f91">26,6</text>
+<circle cx="488.08" cy="233.91" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="488.08" cy="233.91" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="488.08" y="222.91" text-anchor="middle" font-size="14" font-weight="700" fill="#194f91">22,9</text>
+<circle cx="564.4" cy="229.71" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="564.4" cy="229.71" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="564.4" y="218.71" text-anchor="middle" font-size="14" font-weight="700" fill="#194f91">24,9</text>
+<circle cx="642.95" cy="227.19" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="642.95" cy="227.19" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="642.95" y="216.19" text-anchor="middle" font-size="14" font-weight="700" fill="#194f91">26,1</text></svg></div><div class="compact"><svg viewBox="0 0 368 312" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Давление канала №1, задание и выход ПЧ2 из совместных проб. Кружки с точкой означают совпадение частот."><line x1="56.16" y1="18" x2="56.16" y2="289" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="56.16" y="307" text-anchor="middle" font-size="10" font-weight="500" fill="#466475">11:33:30</text>
+<line x1="110.47" y1="18" x2="110.47" y2="289" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="110.47" y="307" text-anchor="middle" font-size="10" font-weight="500" fill="#466475">11:33:40</text>
+<line x1="164.78" y1="18" x2="164.78" y2="289" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="164.78" y="307" text-anchor="middle" font-size="10" font-weight="500" fill="#466475">11:33:50</text>
+<line x1="219.09" y1="18" x2="219.09" y2="289" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="219.09" y="307" text-anchor="middle" font-size="10" font-weight="500" fill="#466475">11:34:00</text>
+<line x1="273.4" y1="18" x2="273.4" y2="289" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="273.4" y="307" text-anchor="middle" font-size="10" font-weight="500" fill="#466475">11:34:10</text>
+<line x1="327.71" y1="18" x2="327.71" y2="289" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="327.71" y="307" text-anchor="middle" font-size="10" font-weight="500" fill="#466475">11:34:20</text>
+<text x="2" y="12" text-anchor="start" font-size="11" font-weight="700" fill="#0b6970">Давление, бар</text>
+<text x="366" y="12" text-anchor="end" font-size="10" font-weight="500" fill="#0b6970">Канал №1   ·   уставка 3,00</text>
+<text x="2" y="136" text-anchor="start" font-size="11" font-weight="700" fill="#194f91">Частота ПЧ2, Гц</text>
+<text x="250" y="136" text-anchor="end" font-size="11" font-weight="700" fill="#a44d05">○  Задание</text>
+<text x="366" y="136" text-anchor="end" font-size="11" font-weight="700" fill="#194f91">●  Выход</text>
+<line x1="28" y1="113.0" x2="362" y2="113.0" stroke="#dae4e8" />
+<text x="20" y="117.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">1,5</text>
+<line x1="28" y1="89.0" x2="362" y2="89.0" stroke="#dae4e8" />
+<text x="20" y="93.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">2,0</text>
+<line x1="28" y1="65.0" x2="362" y2="65.0" stroke="#dae4e8" />
+<text x="20" y="69.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">2,5</text>
+<line x1="28" y1="41.0" x2="362" y2="41.0" stroke="#549496" stroke-dasharray="4 3"/>
+<text x="20" y="45.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">3,0</text>
+<line x1="28" y1="282.0" x2="362" y2="282.0" stroke="#dae4e8" />
+<text x="20" y="286.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">0</text>
+<line x1="28" y1="261.0" x2="362" y2="261.0" stroke="#dae4e8" />
+<text x="20" y="265.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">10</text>
+<line x1="28" y1="240.0" x2="362" y2="240.0" stroke="#dae4e8" />
+<text x="20" y="244.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">20</text>
+<line x1="28" y1="219.0" x2="362" y2="219.0" stroke="#dae4e8" />
+<text x="20" y="223.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">30</text>
+<line x1="28" y1="198.0" x2="362" y2="198.0" stroke="#dae4e8" />
+<text x="20" y="202.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">40</text>
+<line x1="28" y1="177.0" x2="362" y2="177.0" stroke="#dae4e8" />
+<text x="20" y="181.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">50</text>
+<circle cx="51.83" cy="80.36" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="51.83" y="70.36" text-anchor="middle" font-size="11" font-weight="700" fill="#007374">2,18</text>
+<circle cx="88.57" cy="81.32" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="88.57" y="71.32" text-anchor="middle" font-size="11" font-weight="700" fill="#007374">2,16</text>
+<circle cx="124.96" cy="81.32" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="124.96" y="71.32" text-anchor="middle" font-size="11" font-weight="700" fill="#007374">2,16</text>
+<circle cx="162.97" cy="60.2" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="162.97" y="77.2" text-anchor="middle" font-size="11" font-weight="700" fill="#007374">2,60</text>
+<circle cx="200.09" cy="47.72" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="200.09" y="37.72" text-anchor="middle" font-size="11" font-weight="700" fill="#007374">2,86</text>
+<circle cx="240.27" cy="101.48" r="4.6" fill="#b33c24" stroke="#fff" stroke-width="1.4"/>
+<text x="240.27" y="91.48" text-anchor="middle" font-size="11" font-weight="700" fill="#b33c24">1,74</text>
+<circle cx="277.75" cy="84.2" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="277.75" y="74.2" text-anchor="middle" font-size="11" font-weight="700" fill="#007374">2,10</text>
+<circle cx="315.57" cy="72.68" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="315.57" y="62.68000000000001" text-anchor="middle" font-size="11" font-weight="700" fill="#007374">2,34</text>
+<circle cx="61.96" cy="177.0" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="61.96" cy="282.0" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="61.96" y="167.0" text-anchor="middle" font-size="11" font-weight="700" fill="#a44d05">50,0</text>
+<text x="61.96" y="271.0" text-anchor="middle" font-size="11" font-weight="700" fill="#194f91">0,0</text>
+<circle cx="98.52" cy="177.0" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="98.52" cy="276.54" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="98.52" y="167.0" text-anchor="middle" font-size="11" font-weight="700" fill="#a44d05">50,0</text>
+<text x="98.52" y="265.54" text-anchor="middle" font-size="11" font-weight="700" fill="#194f91">2,6</text>
+<circle cx="135.45" cy="177.0" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="135.45" cy="240.84" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="135.45" y="167.0" text-anchor="middle" font-size="11" font-weight="700" fill="#a44d05">50,0</text>
+<text x="135.45" y="229.84" text-anchor="middle" font-size="11" font-weight="700" fill="#194f91">19,6</text>
+<circle cx="173.1" cy="177.84" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="173.1" cy="204.3" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="173.1" y="167.84" text-anchor="middle" font-size="11" font-weight="700" fill="#a44d05">49,6</text>
+<text x="173.1" y="224.3" text-anchor="middle" font-size="11" font-weight="700" fill="#194f91">37,0</text>
+<circle cx="210.69" cy="239.58" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="210.69" cy="226.14" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="210.69" y="260.58000000000004" text-anchor="middle" font-size="11" font-weight="700" fill="#a44d05">20,2</text>
+<text x="210.69" y="215.14" text-anchor="middle" font-size="11" font-weight="700" fill="#194f91">26,6</text>
+<circle cx="251.13" cy="233.91" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="251.13" cy="233.91" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="251.13" y="222.91" text-anchor="middle" font-size="11" font-weight="700" fill="#194f91">22,9</text>
+<circle cx="288.07" cy="229.71" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="288.07" cy="229.71" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="288.07" y="218.71" text-anchor="middle" font-size="11" font-weight="700" fill="#194f91">24,9</text>
+<circle cx="326.07" cy="227.19" r="6.4" fill="white" stroke="#a44d05" stroke-width="1.9"/>
+<circle cx="326.07" cy="227.19" r="4" fill="#194f91" stroke="white" stroke-width="0.7"/>
+<text x="326.07" y="216.19" text-anchor="middle" font-size="11" font-weight="700" fill="#194f91">26,1</text></svg></div></div>
+<p class="caption">Время относится к приёму данных на ПК. Частоты в каждой паре получены вместе. Точка в кольце означает, что задание и выход совпали. Давление измерено отдельно.</p>
+<div class="callout"><b>За 6,9 с задание упало с 49,6 до 20,2 Гц.</b> Выход снизился с 37,0 до 26,6 Гц. Следующая проба давления — 1,74 бар. Затем частоты совпали и стали расти вместе. При пуске в 11:11 тоже наблюдался резкий спад задания.</div>
+<h2>Что это даёт для диагностики</h2>
+<div class="ready">
+<strong>Ожидание</strong><span>Ведущий насос №2, а давление в SCADA взято с канала №1. Для проверки условия выхода из сна нужно знать, какое давление видит сам ПЧ2.</span>
+<strong>Разгон</strong><span>На двух участках темп 2,50 и 2,51 Гц/с. При таком темпе от 0 до 50 Гц потребовалось бы около 20 с. Фактическое время разгона в настройках неизвестно.</span>
+<strong>После пуска</strong><span>Проверить, совпадает ли провал с падением на манометре, как меняется расход воды и почему задание частоты снижается так резко.</span>
+</div>
+<footer><span>Источник · журнал MasterOPC, естественный цикл 11:33</span><span>Только наблюдение</span></footer>
+</main>
+<main class="first">
+<header><strong>Кут «Ошский» &nbsp; / &nbsp; Насос №2</strong><span>28 декабря 2026 &nbsp; · &nbsp; Время офисного ПК</span></header>
+<h1>ПЧ2 до и после пуска</h1>
+<p class="intro">Уставка держалась на 3,00 бар. Команда RUN сохранялась. Пока давление снижалось с 3,06 до 2,18 бар, все 225 проб ПЧ2 показали 0 Гц и 0 А.</p>
+<div class="results">
+<div><b>25 мин 37 с</b>Между первым и последним нулём до пуска</div>
+<div><b>7 мин 57 с</b>От 2,40 бар до последнего нуля. Ещё 70 проб по 0 Гц</div>
+<div><b>19,8 с</b>Между 0 и 34,2 Гц. Внутри пропуска начало разгона неизвестно</div>
+</div>
+<p class="caption">2,40 бар — ориентир для сравнения при 80 % от 3,00 бар. Фактический порог ПЧ2 неизвестен.</p>
+<div class="row"><h2>Пуск в 11:11</h2><span class="small">Выбранные пробы, без интерполяции</span></div>
+<div class="plot"><div class="wide"><svg viewBox="0 0 704 282" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Давление и выходная частота в течение минуты. Перерыв в данных частоты выделен жёлтым."><line x1="111.85" y1="18" x2="111.85" y2="257" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="111.85" y="276" text-anchor="middle" font-size="13" font-weight="500" fill="#466475">11:11:30</text>
+<line x1="230.22" y1="18" x2="230.22" y2="257" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="230.22" y="276" text-anchor="middle" font-size="13" font-weight="500" fill="#466475">11:11:40</text>
+<line x1="348.58" y1="18" x2="348.58" y2="257" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="348.58" y="276" text-anchor="middle" font-size="13" font-weight="500" fill="#466475">11:11:50</text>
+<line x1="466.95" y1="18" x2="466.95" y2="257" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="466.95" y="276" text-anchor="middle" font-size="13" font-weight="500" fill="#466475">11:12:00</text>
+<line x1="585.31" y1="18" x2="585.31" y2="257" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="585.31" y="276" text-anchor="middle" font-size="13" font-weight="500" fill="#466475">11:12:10</text>
+<rect x="81.1" y="142" width="234.46" height="110" fill="#fff1d6"/>
+<text x="2" y="12" text-anchor="start" font-size="14" font-weight="700" fill="#0b6970">Давление, бар</text>
+<text x="702" y="12" text-anchor="end" font-size="13" font-weight="500" fill="#0b6970">Канал №1   ·   уставка 3,00</text>
+<text x="2" y="135" text-anchor="start" font-size="14" font-weight="700" fill="#1b4879">Выход ПЧ2, Гц</text>
+<line x1="28" y1="114.0" x2="698" y2="114.0" stroke="#dae4e8" />
+<text x="20" y="118.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">1,5</text>
+<line x1="28" y1="89.0" x2="698" y2="89.0" stroke="#dae4e8" />
+<text x="20" y="93.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">2,0</text>
+<line x1="28" y1="64.0" x2="698" y2="64.0" stroke="#dae4e8" />
+<text x="20" y="68.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">2,5</text>
+<line x1="28" y1="39.0" x2="698" y2="39.0" stroke="#549496" stroke-dasharray="4 3"/>
+<text x="20" y="43.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">3,0</text>
+<line x1="28" y1="252.0" x2="698" y2="252.0" stroke="#dae4e8" />
+<text x="20" y="256.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">0</text>
+<line x1="28" y1="210.0" x2="698" y2="210.0" stroke="#dae4e8" />
+<text x="20" y="214.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">20</text>
+<line x1="28" y1="168.0" x2="698" y2="168.0" stroke="#dae4e8" />
+<text x="20" y="172.0" text-anchor="end" font-size="13" font-weight="500" fill="#466475">40</text>
+<text x="198.33" y="189" text-anchor="middle" font-size="15" font-weight="700" fill="#915300">19,808 с</text>
+<text x="198.33" y="206" text-anchor="middle" font-size="13" font-weight="500" fill="#915300">без проб частоты</text>
+<circle cx="70.07" cy="80.0" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="70.07" y="71.0" text-anchor="middle" font-size="14" font-weight="700" fill="#007374">2,18</text>
+<circle cx="151.64" cy="82.0" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="151.64" y="73.0" text-anchor="middle" font-size="14" font-weight="700" fill="#007374">2,14</text>
+<circle cx="305.18" cy="68.0" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="305.18" y="59.0" text-anchor="middle" font-size="14" font-weight="700" fill="#007374">2,42</text>
+<circle cx="384.74" cy="35.0" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="384.74" y="26.0" text-anchor="middle" font-size="14" font-weight="700" fill="#007374">3,08</text>
+<circle cx="465.37" cy="98.0" r="4.6" fill="#b53e24" stroke="#fff" stroke-width="1.4"/>
+<text x="465.37" y="89.0" text-anchor="middle" font-size="14" font-weight="700" fill="#b53e24">1,82</text>
+<circle cx="547.55" cy="82.0" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="547.55" y="73.0" text-anchor="middle" font-size="14" font-weight="700" fill="#007374">2,14</text>
+<circle cx="627.62" cy="73.0" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="627.62" y="64.0" text-anchor="middle" font-size="14" font-weight="700" fill="#007374">2,32</text>
+<circle cx="81.1" cy="252.0" r="4.6" fill="#1a5192" stroke="#fff" stroke-width="1.4"/>
+<text x="81.1" y="243.0" text-anchor="middle" font-size="14" font-weight="700" fill="#1a5192">0,0</text>
+<circle cx="315.56" cy="180.18" r="4.6" fill="#1a5192" stroke="#fff" stroke-width="1.4"/>
+<text x="315.56" y="171.18" text-anchor="middle" font-size="14" font-weight="700" fill="#1a5192">34,2</text>
+<circle cx="395.83" cy="188.79" r="4.6" fill="#1a5192" stroke="#fff" stroke-width="1.4"/>
+<text x="395.83" y="179.79" text-anchor="middle" font-size="14" font-weight="700" fill="#1a5192">30,1</text>
+<circle cx="477.21" cy="204.96" r="4.6" fill="#1a5192" stroke="#fff" stroke-width="1.4"/>
+<text x="477.21" y="195.96" text-anchor="middle" font-size="14" font-weight="700" fill="#1a5192">22,4</text>
+<circle cx="557.65" cy="200.34" r="4.6" fill="#1a5192" stroke="#fff" stroke-width="1.4"/>
+<text x="557.65" y="191.34" text-anchor="middle" font-size="14" font-weight="700" fill="#1a5192">24,6</text>
+<circle cx="638.9" cy="197.4" r="4.6" fill="#1a5192" stroke="#fff" stroke-width="1.4"/>
+<text x="638.9" y="188.4" text-anchor="middle" font-size="14" font-weight="700" fill="#1a5192">26,0</text></svg></div><div class="compact"><svg viewBox="0 0 368 282" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Давление и выходная частота в течение минуты. Перерыв в данных частоты выделен жёлтым."><line x1="69.09" y1="18" x2="69.09" y2="257" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="69.09" y="276" text-anchor="middle" font-size="10" font-weight="500" fill="#466475">11:11:30</text>
+<line x1="126.36" y1="18" x2="126.36" y2="257" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="126.36" y="276" text-anchor="middle" font-size="10" font-weight="500" fill="#466475">11:11:40</text>
+<line x1="183.64" y1="18" x2="183.64" y2="257" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="183.64" y="276" text-anchor="middle" font-size="10" font-weight="500" fill="#466475">11:11:50</text>
+<line x1="240.91" y1="18" x2="240.91" y2="257" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="240.91" y="276" text-anchor="middle" font-size="10" font-weight="500" fill="#466475">11:12:00</text>
+<line x1="298.18" y1="18" x2="298.18" y2="257" stroke="#e2eaee" stroke-dasharray="2 4"/>
+<text x="298.18" y="276" text-anchor="middle" font-size="10" font-weight="500" fill="#466475">11:12:10</text>
+<rect x="54.21" y="142" width="113.44999999999999" height="110" fill="#fff1d6"/>
+<text x="2" y="12" text-anchor="start" font-size="11" font-weight="700" fill="#0b6970">Давление, бар</text>
+<text x="366" y="12" text-anchor="end" font-size="10" font-weight="500" fill="#0b6970">Канал №1   ·   уставка 3,00</text>
+<text x="2" y="135" text-anchor="start" font-size="11" font-weight="700" fill="#1b4879">Выход ПЧ2, Гц</text>
+<line x1="28" y1="114.0" x2="362" y2="114.0" stroke="#dae4e8" />
+<text x="20" y="118.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">1,5</text>
+<line x1="28" y1="89.0" x2="362" y2="89.0" stroke="#dae4e8" />
+<text x="20" y="93.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">2,0</text>
+<line x1="28" y1="64.0" x2="362" y2="64.0" stroke="#dae4e8" />
+<text x="20" y="68.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">2,5</text>
+<line x1="28" y1="39.0" x2="362" y2="39.0" stroke="#549496" stroke-dasharray="4 3"/>
+<text x="20" y="43.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">3,0</text>
+<line x1="28" y1="252.0" x2="362" y2="252.0" stroke="#dae4e8" />
+<text x="20" y="256.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">0</text>
+<line x1="28" y1="210.0" x2="362" y2="210.0" stroke="#dae4e8" />
+<text x="20" y="214.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">20</text>
+<line x1="28" y1="168.0" x2="362" y2="168.0" stroke="#dae4e8" />
+<text x="20" y="172.0" text-anchor="end" font-size="10" font-weight="500" fill="#466475">40</text>
+<text x="110.93" y="189" text-anchor="middle" font-size="12" font-weight="700" fill="#915300">19,808 с</text>
+<text x="110.93" y="206" text-anchor="middle" font-size="10" font-weight="500" fill="#915300">без проб частоты</text>
+<circle cx="48.87" cy="80.0" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="48.87" y="71.0" text-anchor="middle" font-size="11" font-weight="700" fill="#007374">2,18</text>
+<circle cx="88.34" cy="82.0" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="88.34" y="73.0" text-anchor="middle" font-size="11" font-weight="700" fill="#007374">2,14</text>
+<circle cx="162.63" cy="68.0" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="162.63" y="59.0" text-anchor="middle" font-size="11" font-weight="700" fill="#007374">2,42</text>
+<circle cx="201.13" cy="35.0" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="201.13" y="26.0" text-anchor="middle" font-size="11" font-weight="700" fill="#007374">3,08</text>
+<circle cx="240.15" cy="98.0" r="4.6" fill="#b53e24" stroke="#fff" stroke-width="1.4"/>
+<text x="240.15" y="89.0" text-anchor="middle" font-size="11" font-weight="700" fill="#b53e24">1,82</text>
+<circle cx="279.91" cy="82.0" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="279.91" y="73.0" text-anchor="middle" font-size="11" font-weight="700" fill="#007374">2,14</text>
+<circle cx="318.66" cy="73.0" r="4.6" fill="#007374" stroke="#fff" stroke-width="1.4"/>
+<text x="318.66" y="64.0" text-anchor="middle" font-size="11" font-weight="700" fill="#007374">2,32</text>
+<circle cx="54.21" cy="252.0" r="4.6" fill="#1a5192" stroke="#fff" stroke-width="1.4"/>
+<text x="54.21" y="243.0" text-anchor="middle" font-size="11" font-weight="700" fill="#1a5192">0,0</text>
+<circle cx="167.66" cy="180.18" r="4.6" fill="#1a5192" stroke="#fff" stroke-width="1.4"/>
+<text x="167.66" y="171.18" text-anchor="middle" font-size="11" font-weight="700" fill="#1a5192">34,2</text>
+<circle cx="206.5" cy="188.79" r="4.6" fill="#1a5192" stroke="#fff" stroke-width="1.4"/>
+<text x="206.5" y="179.79" text-anchor="middle" font-size="11" font-weight="700" fill="#1a5192">30,1</text>
+<circle cx="245.87" cy="204.96" r="4.6" fill="#1a5192" stroke="#fff" stroke-width="1.4"/>
+<text x="245.87" y="195.96" text-anchor="middle" font-size="11" font-weight="700" fill="#1a5192">22,4</text>
+<circle cx="284.8" cy="200.34" r="4.6" fill="#1a5192" stroke="#fff" stroke-width="1.4"/>
+<text x="284.8" y="191.34" text-anchor="middle" font-size="11" font-weight="700" fill="#1a5192">24,6</text>
+<circle cx="324.11" cy="197.4" r="4.6" fill="#1a5192" stroke="#fff" stroke-width="1.4"/>
+<text x="324.11" y="188.4" text-anchor="middle" font-size="11" font-weight="700" fill="#1a5192">26,0</text></svg></div></div>
+<p class="caption">Через 0,594 с после пробы 2,14 бар MasterOPC принял один байт. Между ответами со счётчиком Кута прошло 19,791 с. Стенд продолжал отвечать.</p>
+<div class="callout"><b>Повторный провал на 1,26 бар.</b> За 6,8 с давление снизилось с 3,08 до 1,82 бар. В двух соседних пробах задание частоты ПЧ2 упало с 42,9 до 20,5 Гц. В следующих пяти пробах выход совпал с заданием.</div>
+<div class="pairs"><p><b>Часы ПК</b><b>11:11:48</b><b>11:11:55</b><b>11:12:01</b><b>11:12:08</b></p><p><b>Задание ПЧ2, Гц</b><span>42,9</span><span>20,5</span><span>23,3</span><span>25,1</span></p><p><b>Выход ПЧ2, Гц</b><span>39,9</span><span>24,4</span><span>23,3</span><span>25,1</span></p></div><div class="caption">В каждом столбце обе частоты из одного ответа ПЧ2. На графике выше показан отдельный опрос.</div>
+<h2>Что проверить на объекте</h2>
+<div class="ready">
+<strong>До пуска</strong><span>Сверить давление канала №1 в SCADA, показания ПЧ2 и манометра. Проверить режим и условие выхода из сна.</span>
+<strong>При пуске</strong><span>Сверить начало роста частоты при следующем местном наблюдении. На ПК видна уже частота 34,2 Гц.</span>
+<strong>После пуска</strong><span>Сопоставить снижение и рост частоты с показаниями манометра и расходом воды.</span>
+</div>
+<footer><span>Источник · журнал MasterOPC, естественный цикл 11:11</span><span>Только наблюдение</span></footer>
+</main></html>
