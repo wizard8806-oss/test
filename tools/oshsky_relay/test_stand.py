@@ -1,4 +1,6 @@
 """Real signed mailboxes in temporary repos, a fake office clock, chat and USB evidence."""
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -14,6 +16,7 @@ import stand as st
 import wrx
 from test_relay import ExchangeFixture, SOURCE, SPEC
 from test_session import CHAT, OTHER, turn
+from test_wrx import spec as fake_wrx_spec
 
 
 class Bench(ExchangeFixture):
@@ -199,6 +202,53 @@ class Bench(ExchangeFixture):
         report = self.cloud.get("stand-" + num, "report")
         self.assertEqual(report["error"], "verify_wrx_closed")
         self.assertEqual(report["note"], st.WRX_UNCERTAIN)
+        self.queue.assert_called_once()
+
+    def test_wrx_offline_helper_then_delayed_report_survives_receiver_restart(self):
+        self.wrx_kit()
+        num = self.permit(st.WRX)
+        self.step()
+        jid = "stand-" + num
+        home = self.worker.home
+
+        # A separate helper has only the receiver's signed local cache, no network.
+        helper = r.Relay(home, True, None, self.url, self.cert, paired_home=self.office.home)
+        helper.box.files = json.loads((home / "seen.json").read_bytes())
+        spec = fake_wrx_spec()
+        app = Mock()
+        app.same_usb.return_value = app.empty.return_value = True
+        app.sample.side_effect = [(5, ""), None, (5, spec["export_imei"])]
+        factory = Mock(return_value=contextlib.nullcontext(app))
+
+        def run_once():
+            return wrx.execute(helper, CHAT, io.BytesIO(r.raw(spec)), factory)
+
+        with patch.object(st, "ROOT", self.desktop), patch("time.time", return_value=self.office_time), \
+                patch.object(helper.box, "sync", side_effect=AssertionError("must work offline")), \
+                patch.object(wrx, "prepare_copy", return_value="COM5"):
+            self.assertEqual(run_once(), st.WRX_MATCH)
+            with self.assertRaises(FileExistsError):
+                run_once()
+        app.start.assert_called_once()
+        app.stop.assert_called_once()
+        app.empty.assert_called_once()
+        self.assertNotIn(spec["export_imei"].encode(), (home / (jid + ".wrx.result")).read_bytes())
+
+        # First publication fails. Only the signed result may be resent, even after expiry.
+        with patch.object(self.worker.box, "append", side_effect=r.Error("offline")), self.assertRaises(r.Error):
+            self.reply(num, st.WRX_MATCH)
+        pending = home / (jid + ".report.pending")
+        signed = pending.read_bytes()
+        self.assertNotIn(jid + ".report", self.cloud.box.files)
+        self.office_time += st.TTL + 1
+        self.worker = r.Relay(home, True, None, self.url, self.cert, paired_home=self.office.home)
+        self.step()
+        self.step()
+        self.assertEqual(self.cloud.box.read(jid + ".report"), signed)
+        report = self.cloud.get(jid, "report")
+        self.assertEqual((report["note"], report["error"]), (st.WRX_MATCH, None))
+        self.assertFalse(pending.exists())
+        self.assertFalse((home / "inflight.json").exists())
         self.queue.assert_called_once()
 
     def test_both_authorizations_skew_deadline_and_late_report(self):
