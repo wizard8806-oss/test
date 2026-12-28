@@ -9,7 +9,9 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from build_oshsky_bench_opc import check, encode, preserve_members
+from build_oshsky_bench_opc import check, encode, plan, preserve_members
+from check_oshsky_pressure_pair import FIRST, blocks
+from prepare_oshsky_pair_opc import VERSION_TAGS
 
 SOURCE = "82502a187237c71ed07c7e4817dbacb16f4ed1fcc903bcd83248b4136344b272"
 PORT = "46020"
@@ -18,6 +20,10 @@ INTERVALS = (100, 400)
 CASES = {"one": [2840], "four": list(range(720, 724)),
          "cross": [720, 721, 722, 723, 2669], "counter": list(range(2840, 2857)),
          "adjacent": [2329, 2360]}
+# R2328 is a toggling bit, not a freshness counter. Its only role here is
+# to give the seventh response a distinct size without a gap in the read.
+MASK = FIRST["PressureBreakMask"]
+REGROUP = {"V4": (), "mask": (MASK,), "pulse_mask": (2328, MASK)}
 
 
 def require(condition):
@@ -29,8 +35,32 @@ def parse(data):
     return json.loads(data.decode("cp1251"), object_pairs_hook=preserve_members)
 
 
+def tag_specs(case):
+    if case in CASES:
+        return [(address, "uint16") for address in CASES[case]]
+    require(case in REGROUP)
+    tags = [(t["address"], t["device_type"]) for t in plan()["tags"]]
+    tags.extend((address, "uint16") for address in (*VERSION_TAGS.values(), *REGROUP[case]))
+    return sorted(tags)
+
+
+def projected_blocks(case):
+    """Use the observed V4 boundaries, including the split at 2206.
+
+    A prediction for an isolated profile, never a capture of native scheduling.
+    """
+    require(case in REGROUP)
+    original = blocks({})
+    require(len(original) == 18 and original[6] == (2329, 1))
+    group = sorted((2329, *REGROUP[case]))
+    require(group == list(range(group[0], group[-1] + 1)))
+    return original[:6] + ((group[0], len(group)),) + original[7:]
+
+
 def check_variant(case, repeat, interval):
-    require(case in CASES and type(repeat) is int and repeat in PERIODS)
+    require(case in CASES or case in REGROUP)
+    require(type(repeat) is int and repeat in PERIODS)
+    require(case not in REGROUP or repeat == 10)
     require(type(interval) is int and interval in INTERVALS)
     # The leading-byte experiment changes only the TCP interval on the four-word template.
     require(interval == 100 or (case == "four" and repeat == 10))
@@ -54,8 +84,9 @@ def build(data, case, repeat=10, interval=100):
     require(device["RepeatConnection"] == "10")
     device.update(RepeatCount="1", ReinitNode="True", RepeatConnection=str(repeat))
     template, = [t for t in device["tag"] if t["Address"] == "2840"]
-    device["tag"] = [dict(template, NameInTree="Test" + str(reg), Address=str(reg))
-                     for reg in CASES[case]]
+    device["tag"] = [dict(template, NameInTree="Test" + str(reg), Address=str(reg),
+                          Type=kind, TypeInDevice=kind, UBSDevice="False" if kind == "uint32" else "True")
+                     for reg, kind in tag_specs(case)]
     result = io.BytesIO()
     with ZipFile(result, "w") as dst:
         for name, body in (("Late_" + case + ".mbc", encode(root).encode("cp1251")),
@@ -91,10 +122,13 @@ def verify(data, case, repeat=10, interval=100):
     require((dev["Address"], dev["AnswerTimeOut"], dev["RepeatConnection"], dev["RepeatCount"],
              dev["ReinitNode"], dev["RepeatCountForWrite"]) == ("1", "5000", str(repeat), "1", "True", "0"))
     tags = dev["tag"] if isinstance(dev["tag"], list) else [dev["tag"]]
-    for tag, reg in zip(tags, CASES[case], strict=True):
+    require((dev["EnableGroupQ"], dev["MaxCountHoldingsRegisters"],
+             dev["MaxCountBreakInRegisters"]) == ("True", "28", "16"))
+    for tag, (reg, kind) in zip(tags, tag_specs(case), strict=True):
         require((tag["NameInTree"], tag["Address"], tag["Access"], tag["Region"],
                  tag["Type"], tag["TypeInDevice"], tag["Enabled"]) ==
-                ("Test" + str(reg), str(reg), "ReadOnly", "HOLDING_REGISTERS", "uint16", "uint16", "True"))
+                ("Test" + str(reg), str(reg), "ReadOnly", "HOLDING_REGISTERS", kind, kind, "True"))
+        require(tag["UBSDevice"] == ("False" if kind == "uint32" else "True"))
         require(all(tag[key] == "False" for key in
                     ("IsWriteRegister", "EnableProgramBeforeTagWrite", "EnableProgramAfterTagRead",
                      "TegCalculation", "WriteCmd6", "ReadAfterWrite")))
@@ -109,10 +143,16 @@ def main():
                    help="Change only RepeatConnection on the isolated laboratory device")
     p.add_argument("--leading-zero-ms", type=int, choices=INTERVALS,
                    help="Only the four-word profile, original 10 s reconnect, test TCP interval in ms")
+    p.add_argument("--regroup", action="store_true",
+                   help="Three read-only V4 maps for comparing adjacent reply lengths")
     args = p.parse_args()
     if args.leading_zero_ms is not None and args.repeat_seconds != 10:
         p.error("The leading zero experiment keeps RepeatConnection at 10 s")
     cases = CASES if args.leading_zero_ms is None else ("four",)
+    if args.regroup:
+        if args.leading_zero_ms is not None or args.repeat_seconds != 10:
+            p.error("Regrouping keeps the original timing")
+        cases = REGROUP
     interval = args.leading_zero_ms or 100
     src = args.reviewed_bench_template.read_bytes()
     variants = {key: build(src, key, args.repeat_seconds, interval) for key in cases}

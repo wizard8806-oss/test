@@ -22,12 +22,14 @@ def admit_length(observed, expected, history, *, leading_zero, window):
     return len(history) >= window and observed not in history[-window:]
 
 
-def compare_cycle(window, *, leading_zero=True):
+def compare_cycle(window, *, leading_zero=True, sizes=SIZES):
     """Count different-position duplicates, previous-cycle duplicates and good reads."""
+    if len(sizes) != len(SIZES):
+        raise ValueError("expected one full V4 cycle")
     wrong_position = previous_cycle = good = 0
     blocked = []
-    for i, expected in enumerate(SIZES):
-        history = SIZES[i+1:] + SIZES[:i]
+    for i, expected in enumerate(sizes):
+        history = sizes[i+1:] + sizes[:i]
         options = dict(leading_zero=leading_zero, window=window)
         wrong_position += sum(admit_length(length, expected, history, **options) for length in history)
         # A reply for this same position in the previous cycle has exactly
