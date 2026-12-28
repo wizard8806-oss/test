@@ -54,6 +54,65 @@ def check_rotation(data):
     return counts
 
 
+def check_channel_pair(data):
+    """Check both pressure paths with different values and both table timings."""
+    words = {212: (1, 0x100E), 216: (2, 0x100E),
+             202: (1, 0x1012), 215: (1, 0x1012), 205: (2, 0x1012)}
+    for latch in (False, True):
+        cpu = PollCPU(data)
+        seen = {word: [] for word in words}
+        for step in range(1, 51):
+            saved = cpu.active()
+            for slot in range(10):
+                rows = saved if latch else cpu.active()
+                dest = rows[slot][4]
+                response = None
+                if dest in words:
+                    drive, register = words[dest]
+                    assert rows[slot] == (drive, 1, 1, 13, dest, 4, register + 1)
+                    seen[dest].append(step)
+                    response = [drive * 1000 + step]
+                cpu.tick(step * 10 + slot, slot, False, rows, response)
+            for word, steps in seen.items():
+                if steps:
+                    assert cpu.regs['D', word] == words[word][0] * 1000 + steps[-1]
+        assert all(seen[n] == list(range(1, 51)) for n in (212, 216))
+        for n in (202, 205, 215):
+            assert len(seen[n]) == 10
+            assert all(b - a == 5 for a, b in zip(seen[n], seen[n][1:]))
+        assert set(seen[205]).isdisjoint(seen[215])
+        assert not cpu.transmissions
+
+
+def check_auxiliary_error(data):
+    """Would a read-only diagnostic share the normal VFD 2 fault indication?
+
+    Model a hypothetical reply at the duplicate VFD 1 slot. Change only a
+    detached list of synthetic completion metadata. No PDW or descriptor
+    is exported. The model does not determine actual F5-17 support.
+    """
+    duplicate = (1, 1, 1, 13, 215, 4, 0x1012 + 1)
+    cases = 0
+    for latch, fail in product((False, True), repeat=2):
+        cpu = PollCPU(data)
+        for step in range(1, 51):
+            saved = cpu.active()
+            for slot in range(10):
+                rows = list(saved if latch else cpu.active())
+                test = rows[slot] == duplicate
+                if test:
+                    assert cpu.bits['M', 611]
+                    rows[slot] = (2, 1, 1, 13, 215, 4, 0xF511 + 1)
+                value = [78] if test and not fail else None  # synthetic
+                quality = cpu.tick(step * 10 + slot, slot, test and fail, rows, value)
+                if test:
+                    assert cpu.bits['M', 611] == (not fail)
+                    assert quality[1] == 1  # main frequency can still look valid
+                    cases += 1
+        assert not cpu.transmissions
+    assert cases == 40
+
+
 class BufferCPU(TableCPU):
     def reg(self, operand):
         # ROM table for the saved setpoint preflight.
@@ -137,16 +196,19 @@ def check(source):
     bus = bus_audit(programs, records, include_sources=True)
     readers, writers = dependencies(programs, bus)
     assert not readers.get('D205')
-    for word in ('D205', 'D216'):
+    for word in ('D202', 'D205', 'D212', 'D215', 'D216'):
         assert {short(key) for key in writers[word]} == {'65.00'}
     for number in range(614, 618):
         assert {short(key) for key in writers[f'D{number}']} == {'65.K47C'}
     counts = check_rotation(data)
+    check_channel_pair(data)
+    check_auxiliary_error(data)
     check_selection(code)
     roles = check_role(code, writers)
     mixed = check_buffer(code, master_tables(records)['R6200'])
     assert source.read_bytes() == data
     print(f'50 passes. Scheduled D205: {counts[205]}, D216: {counts[216]}.')
+    print('Both pressure channels, two table timings and 40 simulated diagnostic completions checked.')
     print(f'4 source and {roles} cached role/setpoint cases.',
           f'Prior PI words survive all {mixed} target changes before reply.')
 
