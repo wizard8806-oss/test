@@ -2,7 +2,7 @@
 
 Usage: python -B tools/verify_oshsky_drive_alarm.py r1m.pdw r1q.pdw
 FC03 completions, elapsed ticks and contact values are test inputs. No bus I/O.
-Only the selected alarm networks and the existing PollCPU model run in memory.
+Only selected alarm and recorder networks and the PollCPU model run in memory.
 """
 
 import sys
@@ -62,6 +62,43 @@ def check_prepare_and_poll(versions):
         assert model.value("R2550") == 8192
 
 
+def check_recorder_gate(raw, networks):
+    """The P4 alarm can occur without a first-event record in automatic mode."""
+    codes = indexed(raw)[1]
+    # Extract the saved recorder blocks at the same anchors as replay_recorders.
+    blocks, pending = {}, []
+    for name, body in codes.items():
+        if name.startswith(("95.SD", "95.SR")):
+            pending.append(body)
+        elif pending:
+            blocks[name], pending = pending, []
+    boot = blocks["96.AR001"]
+    end = blocks["95.M043 | MAN_DISPLAY_STATE_4#1"]
+    reset = "65.08 | VFD2_COMM_OK_RESET#2"  # Paired rung clears M613.
+    failed_read = blocks[reset] + [codes[reset]]
+    for manual, latched, output in product(range(2), repeat=3):
+        m = prepared(M1924=1)
+        scan(m, boot)
+        m.set(M1924=0, Y2=1, M321=manual, M363=latched, Y4=output, M1633=1)
+        scan(m, end)
+        armed = manual & latched & output
+        assert m.value("R3206") == armed
+        m.set(D300=0x0A07, D301=0x0403, M601=1, M602=1)
+        scan(m, failed_read)
+        scan(m, networks)
+        assert not m.value("M613") and m.value("R2550") == 4096
+        assert m.slot("poll4")["sequence"] == armed
+        # Inject the later drop independently of the alarm calculation.
+        m.set(Y4=0, M363=0, M1633=0)
+        scan(m, end)
+        assert m.slot("drop4")["sequence"] == 2 * armed
+        # A later timeout without a manual run must leave the first sample intact.
+        before = m.slot("poll4")
+        m.set(M321=0, M613=1, D300=0x0A03)
+        scan(m, failed_read)
+        assert m.slot("poll4") == before
+
+
 def check_poll(raw, networks):
     cpu = PollCPU(raw)
     cpu.select(0)
@@ -103,7 +140,9 @@ def verify(original, candidate):
     check_prepare_and_poll(versions)
     for raw in versions:
         check_poll(raw, networks)
-    print("PASS: 32 contact combinations, 12 alarm cases, scoped reset and two simulated poll sequences")
+        check_recorder_gate(raw, networks)
+    print("PASS: 32 contact combinations, 12 alarm cases, scoped reset, "
+          "two poll sequences, 8 recorder gates per version")
 
 
 if __name__ == "__main__":
