@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>Кут «Ошский» · 11 пауз в показаниях</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1722;color:#ecf4fb;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:950px;margin:auto;padding:28px 24px}
+small{color:#72e7cf;font-size:14px}
+h1{font-size:clamp(23px,4vw,33px);line-height:1.16;margin:9px 0 14px}
+p{margin:10px 0 16px;color:#b9cddf}
+aside{margin:20px 0;padding:12px 15px;border-left:3px solid #f9b650;background:#322b22;color:#ffda9f}
+select{font:inherit;display:block;width:100%;border:1px solid #79b1c7;color:inherit;background:#142536;padding:10px;border-radius:6px;margin:7px 0}
+#hint{font-size:14px;margin:10px 0 20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header span{color:#acbfd3}
+#tally{font-size:19px;color:#64e7c4}
+#tally.hit{color:#ffc068}
+.row{display:grid;grid-template-columns:105px 1fr 80px 80px;align-items:center;gap:12px;min-height:38px;border-bottom:1px solid #253447}
+.row>span:not(:first-child){text-align:right}
+.legend{color:#cbddeb;font-size:14px;padding-top:8px}
+.track{position:relative;height:34px;display:flex;flex-direction:column;justify-content:center;gap:4px;background:linear-gradient(90deg,transparent 62.5%,#e9ae5810 62.5%)}
+.track::after{display:block;position:absolute;left:62.5%;top:0;bottom:0;border-left:1px dashed #f7be69;content:""}
+.track i{background:#809cb9;height:5px;border-radius:2px}
+.track b{background:#5ce0c1;height:8px;border-radius:2px}
+.track b.hit{background:#ffc06a}
+.hit{color:#ffc06a}
+.ok{color:#6ce5c6}
+.ref{color:#b5cae3}
+.scale{height:18px;position:relative}
+.scale em{position:absolute;left:62.5%;transform:translateX(-50%);font-style:normal;color:#fac581;white-space:nowrap}
+footer{font-size:14px}
+@media(max-width:590px){main{padding:18px 12px}.row{grid-template-columns:65px auto 46px 54px;gap:6px;font-size:13px}.legend{font-size:12px}aside{font-size:14px}header span{font-size:14px}select{padding:8px 5px;font-size:15px}}
+</style>
+<main>
+<small>Кут «Ошский» · 28–29 декабря 2026 · Копия Б</small>
+<h1>Когда вернулись бы показания ПЛК</h1>
+<p>Сравнение 11 пауз с одиночным нулём. Измеряем время между двумя обновлениями счётчика ПЛК. Серая полоса показывает запись на объекте, цветная — результат имитации.</p>
+<aside><strong>Риск старого ответа.</strong> При задержке 3,15 с старый пакет прошёл проверку после переподключения через 3 с. Даже короткий интервал не гарантирует свежесть данных.</aside>
+<label for="scenario">Условия опыта</label>
+<select id="scenario">
+<option value="0">Исправный ответ после нуля</option>
+<option value="1" selected>Ошибка CRC · повтор через 3 с</option>
+<option value="2">Ошибка CRC · повтор через 10 с</option>
+<option value="3">Ошибка CRC · 3 с и поздний байт</option>
+<option value="4">Только ноль · ожидание 5 с и повтор через 3 с</option>
+</select>
+<p id="hint"></p>
+<header aria-live="polite"><strong id="tally"></strong><span id="maximum"></span></header>
+<div class="row legend"><span>Запрос</span><div class="scale"><em>15 с</em></div><span>Факт, с</span><span>Опыт, с</span></div>
+<div id="bars"></div>
+<footer>
+<p>Время запросов по часам офисного ПК. На объекте все 11 интервалов превысили 15 с. У второй порции в архиве известна длина, но проверить её содержание и CRC нельзя.</p>
+<p>К времени от предыдущего показания до запроса прибавлено восстановление на имитаторе. Для первых трёх вариантов использованы измерения с отдельным компонентом Gateway. Последние два рассчитаны по модели. Период обычного обмена принят равным 319 мс на запрос и 1051 мс между циклами.</p>
+<p>Рабочие настройки оставлены без изменений. Страница автономна, доступа к оборудованию нет.</p>
+</footer>
+</main>
+<script>
+const records=[["20:53:08",16163,6909,8541,15562,8513,13162],["21:28:47",19893,7045,10986,17982,16819,15588],["21:29:16",19966,7926,12192,19202,12159,16814],["21:29:50",18729,7098,11410,18371,11337,15947],["21:30:22",17768,6950,10304,17274,10242,14930],["23:09:17",19896,7104,12684,19677,12638,17341],["23:09:35",18630,6975,11258,18260,11228,15853],["23:59:12",21493,7040,14240,21206,18772,18843],["23:59:40",21699,7143,14319,21302,14281,18950],["00:00:21",18503,7118,11388,18376,11347,16002],["00:00:36",15232,6885,7869,14875,7842,12498]];
+const hints=[
+'За нулём приходит правильный новый ответ. Фильтр удаляет один ноль и сохраняет опрос. Переподключения нет.',
+'Фильтр отвергает повреждённый кадр. Новый опрос начинается с первой группы через 3 с. Далее идут 13 исправных ответов до счётчика.',
+'Та же проверка с ожиданием 10 с. Поздние одиночные порции в этом варианте исключены.',
+'В шести эпизодах зарегистрирован дополнительный байт. Показан самый длинный интервал для каждого случая при переборе всех 256 значений байта в момент его регистрации.',
+'Модель потери продолжения. После нуля новых данных нет до истечения 5 с от запроса. Затем клиент ждёт 3 с перед новым подключением.'
+];
+const choice=document.querySelector('#scenario');
+const fmt=n=>(n/1000).toFixed(2).replace('.',',');
+function paint(){
+ const k=Number(choice.value);
+ const vals=records.map(r=>r[2+k]);
+ const count=vals.filter(x=>x>15000).length;
+ const badge=document.querySelector('#tally');
+ document.querySelector('#hint').textContent=hints[k];
+ badge.textContent='Дольше 15 с — '+count+' из 11';
+ badge.className=count?'hit':'';
+ document.querySelector('#maximum').textContent='Максимум '+fmt(Math.max(...vals))+' с';
+ document.querySelector('#bars').innerHTML=records.map(([clock,actual],i)=>{
+  const value=vals[i], tag=value>15000?'hit':'ok';
+  return '<div class="row"><span>'+clock+'</span><div class="track"><i style="width:'+actual/240+'%"></i>'+
+   '<b class="'+tag+'" style="width:'+value/240+'%"></b></div><span class="ref">'+fmt(actual)+'</span><span class="'+tag+'">'+fmt(value)+'</span></div>';
+ }).join('');
+}
+choice.onchange=paint;
+paint();
+</script>
+</html>
