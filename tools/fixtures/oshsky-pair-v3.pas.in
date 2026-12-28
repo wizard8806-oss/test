@@ -97,7 +97,7 @@ end;
 procedure StationSpApply(const C,U:string; ID:Int64);
 begin
   if not SpPressureValid(SpDraftRaw) or not SpControlOwnDraft(C,ID) then Halt(101);
-  Inc(Applied); Actual:=SpDraftRaw; SpControlClearDraft;
+  Inc(Applied); Actual:=SpDraftRaw; SpControlClearDraft; SpControlPending:=True;
 end;
 procedure BenchCancelDraft;
 begin BenchSpOwner:=''; end;
@@ -155,8 +155,9 @@ var Elapsed: Integer; Followers: TM_Variable;
 begin
   { OPC quality can stay good while only the Kut counter is frozen. }
   Followers:=GetVariableByAddress(ProcessItemPrefix+'FollowersFrequencyRaw');
-  PairEdit(0,5,'30,5','A','Operator',123);
-  if not P30Accept.Visible or not VarIsEmpty(Followers.Value) then Halt(194);
+  { Local typing and redraws alone must not invoke the input event. }
+  P30FollowInBuf.AsStr:='30,5';
+  if P30Accept.Visible or not VarIsEmpty(Followers.Value) then Halt(194);
   for Elapsed:=1 to 15 do begin
     Seconds:=Seconds+1;
     if Elapsed mod 6=0 then begin
@@ -164,14 +165,53 @@ begin
     end;
     PairTick;
     if (P3OCount1.Text<>IntToStr(Counter)) or (P31SP.Text<>'4.3') then Halt(195);
-    if (Elapsed<15) and not P30Accept.Visible then Halt(196);
+    if (Elapsed<15) and (not P30FollowIn.Visible or P30Accept.Visible) then Halt(196);
   end;
+  PairEdit(0,5,'30,5','A','Operator',123);
   if P30Accept.Visible or P30FollowIn.Visible or (PairOwner[0]<>'') then Halt(197);
   Tick;
   if not P30FollowIn.Visible or not P30FollowIn.Enabled then Halt(198);
-  { A delayed accept after recovery is still inside the 30 s edit window. }
+  { Neither recovery nor an old confirmation click may replay an edit. }
   PairDecide(0,True,'A','Operator',123);
   if not VarIsEmpty(Followers.Value) or (PairWaitSlot[0]<>0) then Halt(199);
+end;
+procedure CheckAllManualFields;
+var N,Site: Integer; Tag: string; Item,Other: TM_Variable; Prior,Count: Integer;
+begin
+  PairConnect; Put('StationMode',20); Stand('StationMode',20);
+  for N:=1 to 4 do begin
+    Tag:='Pump'+IntToStr(N)+'ManualFrequencyViewRaw';
+    Stand(Tag,350); Put(Tag,350);
+    GetVariableByAddress(ProcessItemPrefix+Tag).Value:=Unassigned;
+    GetVariableByAddress('Стенд.Device1.'+Tag).Value:=Unassigned;
+  end;
+  Tick;Tick;Tick;
+  Count:=Chose+Confirmed+BenchChose+BenchConfirmed+Applied;
+  for Site:=0 to 1 do for N:=1 to 4 do begin
+    Tag:='Pump'+IntToStr(N)+'ManualFrequencyViewRaw';
+    if not PairItem(Site,Tag,Item) or not PairItem(1-Site,Tag,Other) then Halt(212);
+    Prior:=Changes;
+    if Site=0 then PairEdit(Site,N,'23,4','A','Name',123)
+    else PairEdit(Site,N,'25.6','B','Name',123);
+    if VarIsEmpty(Item.Value) or (Item.Value<>234+Site*22) or not VarIsEmpty(Other.Value)
+      or (PairWaitSlot[Site]<>N) or (Changes<>Prior+1) then Halt(213);
+    if P30Accept.Visible or P31Accept.Visible or P30Cancel.Visible or P31Cancel.Visible then Halt(214);
+    Item.Value:=Unassigned;
+    PairEdit(Site,N,'23,4','A','Name',123);PairDecide(Site,True,'A','Name',123);
+    if not VarIsEmpty(Item.Value) or (Changes<>Prior+1) then Halt(215);
+    Item.OriginalAsInt:=234+Site*22; Tick;
+    if PairWaiting[Site] then Halt(216);
+    PairEdit(Site,N,PairValue(N,Item.OriginalAsInt),'A','Name',123);
+    if not VarIsEmpty(Item.Value) then Halt(217);
+  end;
+  if Count<>Chose+Confirmed+BenchChose+BenchConfirmed+Applied then Halt(218);
+  PairChoose(0,12,'A','Name',123); RemoteConfirmButton.Enabled:=True; Tick;
+  PairEdit(0,2,'27.1','A','Name',123);
+  if (RemoteDraftCode<>12) or not P30Accept.Visible or not P30Cancel.Visible
+    or not VarIsEmpty(GetVariableByAddress(ProcessItemPrefix+'Pump2ManualFrequencyViewRaw').Value) then Halt(219);
+  for N:=1 to 5 do Tick;
+  PairDecide(0,True,'A','Name',123);
+  if (RemoteDraftCode<>0) or P30Accept.Visible or (Confirmed<>2) then Halt(220);
 end;
 procedure CheckIndependentSelectors;
 var BeforeApply, BeforeKut, BeforeBench: Integer;
@@ -185,23 +225,28 @@ begin
     or not P3RChoice01.Visible or P30Start1.Visible then Halt(183);
   if (P31SP.Text='—') or P31SPIn.Visible or P31FollowIn.Visible or P31HzIn3.Visible
     or P31Start3.Visible or P31Stop3.Visible or P3RChoice11.Visible or P3RChoice12.Visible then Halt(184);
+  PairEdit(0,5,'51','A','Operator',123);
+  if P30Accept.Visible or (Pos('от 20 до 50 Гц',P30Info.Text)=0) then Halt(200);
   CheckStalledCounterDuringEdit;
   { A delayed event from a hidden control cannot target the other station. }
   PairEdit(1,0,'4.5','B','Operator',123); PairDecide(1,True,'B','Operator',123);
   PairChoose(1,1,'B','Operator',123); PairChoose(1,13,'B','Operator',123);
   if (PairOwner[1]<>'') or (PairOwner[0]<>'') then Halt(185);
-  PairEdit(0,0,'3.6','A','Operator',123);
-  if not P30Accept.Visible or P31Accept.Visible then Halt(186);
-  { Switching the selectors discards the first draft without applying it. }
-  Put('StationMode',0); Stand('StationMode',10); Tick;
+  P30SPInBuf.AsStr:='3.6';
+  if P30Accept.Visible or P31Accept.Visible then Halt(186);
+  { The mode has changed between display and OnDoneInput. }
+  Put('StationMode',0); Stand('StationMode',10);
+  PairEdit(0,0,'3.6','A','Operator',123); Tick;
   PairDecide(0,True,'A','Operator',123);
   PairChoose(0,1,'A','Operator',123); PairChoose(0,11,'A','Operator',123);
   if P30SPIn.Visible or P30FollowIn.Visible or P30Start1.Visible or P3RChoice01.Visible
     or P30Accept.Visible or not P31SPIn.Visible or not P31FollowIn.Enabled
     or not P3RChoice11.Visible or P31Start3.Visible then Halt(187);
-  PairEdit(1,0,'4,5','B','Operator',123);
-  if not P31Accept.Visible or P30Accept.Visible then Halt(188);
+  PairEdit(1,0,'4,3','B','Operator',123);
+  if P31Accept.Visible or P30Accept.Visible or (Pos('совпадает',P31Info.Text)=0) then Halt(188);
   PairDecide(1,False,'B','Operator',123); Tick;
+  PairEdit(1,0,'12','B','Operator',123);
+  if P31Accept.Visible or (Pos('до 11,9 бар',P31Info.Text)=0) then Halt(201);
   if P31Accept.Visible or (Applied<>BeforeApply) or (Chose<>BeforeKut)
     or (BenchChose<>BeforeBench) then Halt(189);
   { The existing 117-tag profile has no version items on either route. }
@@ -257,7 +302,7 @@ begin
   Put('AlarmLo',4096); Tick;
   if (Changes<>I+1) or (P30Alarm.FontColor<>PairRed) or (P31Alarm.FontColor=PairRed)
     or (P30State4.FontColor<>PairRed) or (P30State2.FontColor=PairRed)
-    or (P30Hint4.Text<>'Исключён из каскада') or (Pos('ПЧ4',P3AStatus0.Text)=0)
+    or (P30Hint4.Text<>'Исключён из каскада') or (Pos('ПЧ 4',P3AStatus0.Text)=0)
     or (Pos('опроса',P3ARow00.Text)=0) then Halt(83);
   Put('AlarmHi',-1); Tick;
   if (Changes<>I+1) or (P30Alarm.FontColor<>PairRed) then Halt(91);
@@ -281,12 +326,13 @@ begin
   if (Changes<>I+5) or (P30Alarm.FontColor<>PairGreen) then Halt(90);
   if Pos('Давление недостоверно',PairMaskText(8,0))<>1 then Halt(93);
   for I:=1 to 4 do begin
-    if Pos('ПЧ'+IntToStr(I)+' · Нет готовности',PairMaskText(1 shl (I+4),0))<>1 then Halt(94);
-    if Pos('ПЧ'+IntToStr(I)+' · Нет связи',PairMaskText(1 shl (I+8),0))<>1 then Halt(95);
+    if Pos('ПЧ '+IntToStr(I)+' · Нет готовности',PairMaskText(1 shl (I+4),0))<>1 then Halt(94);
+    if Pos('ПЧ '+IntToStr(I)+' · Нет связи',PairMaskText(1 shl (I+8),0))<>1 then Halt(95);
   end;
   if (Pos('Нет готовности',PairMaskText(4352,0))=0) or (Pos('4352 / 0',PairMaskText(4352,0))=0) then Halt(96);
-  if (Pos('ПЧ1–4',PairReason(8136,0))<>1) or (Pos('ПЧ2–4',PairReason(8136,0))=0)
-    or (Pos('Давление недостоверно',PairReason(8136,0))=0) then Halt(98);
+  { A missing en dash in the native font used to turn two lists into drives 14 and 24. }
+  if PairReason(8136,0)<>'ПЧ 1, 2, 3, 4 · Нет связи или ожидание опроса · ПЧ 2, 3, 4 · Нет готовности · Давление недостоверно' then Halt(98);
+  if PairDriveList(512+2048,8)<>'1, 3' then Halt(202);
   if (PairDriveAlarm(-1,4)<>'') or (PairDriveAlarm(4096,2)<>'') then Halt(97);
   Put('Pump1AutoMember',-1); Tick;
   if (P30Hint1.Text<>'Участие в каскаде неизвестно') or (P30Hz1.Text<>'0.0') then Halt(9);
@@ -326,14 +372,31 @@ begin
   PairDecide(0,True,'A','Name',123);
   PairEdit(0,5,'32.5','A','Name',123); PairDecide(0,True,'A','Name',123);
   if P30Accept.Visible or (Applied<>0) or not VarIsEmpty(GetVariableByAddress(ProcessItemPrefix+'FollowersFrequencyRaw').Value) then Halt(17);
+  PairEdit(0,0,'3,0','A','Name',123);
+  PairEdit(1,0,'4.30','B','Name',123);
+  if (Applied<>0) or P30Accept.Visible or P31Accept.Visible or (Pos('совпадает',P30Info.Text)=0) then Halt(206);
+  PairEdit(0,0,'3,20','A','Name',12); PairEdit(1,0,'4,7','','Name',123);
+  if (Applied<>0) then Halt(207);
+  PairEdit(0,0,'3,20','A','Name',123);
+  if P30Accept.Visible or P30Cancel.Visible or (Applied<>1) or (Actual<>320) then Halt(18);
   PairEdit(0,0,'3,20','A','Name',123); PairDecide(0,True,'B','Name',123);
-  if not P30Accept.Visible or (Applied<>0) then Halt(18);
   PairDecide(0,True,'A','Name',123); PairDecide(0,True,'A','Name',123);
   if (Applied<>1) or (Actual<>320) then Halt(19);
-  PairEdit(1,0,'4.7','A','Name',123); PairDecide(1,True,'A','Name',123);
-  if (Applied<>2) or (Actual<>470) then Halt(20);
-  PairEdit(0,0,'3,2','A','Name',123); Put('PressureSP_x100',310); PairDecide(0,True,'A','Name',123);
-  PairEdit(0,0,'3,7','A','Name',123); PairConnect; PairDecide(0,True,'A','Name',123);
+  PairEdit(1,0,'4.7','A','Name',123);
+  if (Applied<>2) or (Actual<>470) or P31Cancel.Visible or P31Accept.Visible or not PairWaiting[1] then Halt(20);
+  PairEdit(1,0,'4.7','A','Name',123); PairEdit(1,0,'4.6','B','Name',123);
+  PairDecide(1,True,'A','Name',123); PairTick;
+  if (Applied<>2) or P31SPIn.Enabled or P30SPIn.Enabled then Halt(208);
+  SpControlPending:=False;
+  Stand('PressureSP_x100',470); PairTick;
+  if not PairWaiting[1] then Halt(209);
+  Tick;
+  if PairWaiting[1] or (Pos('прочитано задание 4.7 бар',P31Info.Text)=0) then Halt(210);
+  Stand('PressureSP_x100',430); Tick;
+  Put('PressureSP_x100',310); PairEdit(0,0,'3,2','A','Name',123);
+  PairConnect; PairDecide(0,True,'A','Name',123);
+  PairEdit(1,0,'4,5','B','Name',123);
+  Put('PressureSP_x100',300); PairEdit(0,0,'3,7','A','Name',123);
   if (Applied<>2) then Halt(21);
   PairChoose(0,12,'A','Name',123);
   if Chose<>0 then Halt(22);
@@ -371,23 +434,23 @@ begin
   if (Pos('Ожидание резерва',P30Rotation.Text)=0) or (P30Spread.Text<>'Разница RUN   1 ч 1 мин') then Halt(150);
   Put('ManualOutputsVersion',27110);Put('ManualCodeVersion',27110);Tick;
   HzTag:=GetVariableByAddress(ProcessItemPrefix+'FollowersFrequencyRaw');
-  PairEdit(0,5,'32,5','A','Name',123);
-  if not P30Accept.Visible or not VarIsEmpty(HzTag.Value) then Halt(151);
+  PairEdit(0,5,'32,5','A','Name',12); PairEdit(0,5,'32,5','','Name',123);
+  if P30Accept.Visible or not VarIsEmpty(HzTag.Value) then Halt(151);
   PairDecide(0,True,'B','Name',123);PairDecide(0,True,'A','Name',12);
   PairAutoDecide(0,True,'A','Name',123);
   if not VarIsEmpty(HzTag.Value) then Halt(152);
-  Put('FollowersFrequencyRaw',305);PairDecide(0,True,'A','Name',123);
+  Put('FollowersFrequencyRaw',305);PairEdit(0,5,'32.5','A','Name',123);
   if not VarIsEmpty(HzTag.Value) or (PairOwner[0]<>'') then Halt(153);
-  PairEdit(0,5,'32.5','A','Name',123); WritePhase:=2; PairDecide(0,True,'A','Name',123);
+  Tick; WritePhase:=2; PairEdit(0,5,'32.5','A','Name',123);
   if not VarIsEmpty(HzTag.Value) then Halt(154);
   WritePhase:=0;
-  PairEdit(0,5,'32.5','A','Name',123); Put('ManualOutputsVersion',-1);
+  Put('ManualOutputsVersion',-1); PairEdit(0,5,'32.5','A','Name',123);
   PairDecide(0,True,'A','Name',123); Put('ManualOutputsVersion',27110);
   if not VarIsEmpty(HzTag.Value) then Halt(155);
-  PairEdit(0,5,'32.5','A','Name',123); HzTag.ComputerName:='another';
+  HzTag.ComputerName:='another'; PairEdit(0,5,'32.5','A','Name',123);
   PairDecide(0,True,'A','Name',123); HzTag.ComputerName:=ProcessOPCHost;
   if not VarIsEmpty(HzTag.Value) then Halt(156);
-  PairEdit(0,5,'32.5','A','Name',123); PairDecide(0,True,'A','Name',123);
+  PairEdit(0,5,'32,5','A','Name',123);
   if VarIsEmpty(HzTag.Value) or (HzTag.Value<>325) or (PairWaitSlot[0]<>5) or P30Accept.Visible then Halt(157);
   HzTag.Value:=Unassigned;
   PairDecide(0,True,'A','Name',123);PairChoose(0,1,'A','Name',123);
@@ -399,22 +462,25 @@ begin
   if (PairWaitSlot[0]<>0) or (Pos('прочитано задание 32.5',P30Info.Text)=0) then Halt(160);
   Stand('StationMode',20);Stand('Pump3ManualFrequencyViewRaw',0);Tick;
   HzTag:=GetVariableByAddress('Стенд.Device1.Pump3ManualFrequencyViewRaw');
-  PairEdit(1,3,'35','A','Name',123);PairDecide(1,True,'A','Name',123);
+  PairEdit(1,3,'9','A','Name',123);
+  if P31Accept.Visible or (Pos('от 10 до 50 Гц',P31Info.Text)=0) or not VarIsEmpty(HzTag.Value) then Halt(203);
+  PairEdit(1,3,'35','A','Name',123);
   if VarIsEmpty(HzTag.Value) or (HzTag.Value<>350) or (PairWaitSlot[1]<>3)
     or not VarIsEmpty(GetVariableByAddress(ProcessItemPrefix+'Pump3ManualFrequencyViewRaw').Value) then Halt(161);
   HzTag.Value:=Unassigned; Tick;Tick;Tick;
   if (PairWaitSlot[1]<>0) or (Pos('результат неизвестен',P31Info.Text)=0)
     or not VarIsEmpty(HzTag.Value) then Halt(162);
-  PairEdit(1,3,'40','A','Name',123);Stand('StationMode',10);PairDecide(1,True,'A','Name',123);
+  Stand('StationMode',10);PairEdit(1,3,'40','A','Name',123);PairDecide(1,True,'A','Name',123);
   if not VarIsEmpty(HzTag.Value) then Halt(163);
-  PairEdit(0,5,'40','A','Name',123);Put('PlcAliveCounter',-1);PairTick;
+  Put('PlcAliveCounter',-1);PairEdit(0,5,'40','A','Name',123);PairTick;
   PairDecide(0,True,'A','Name',123);Tick;Tick;PairDecide(0,True,'A','Name',123);
   HzTag:=GetVariableByAddress(ProcessItemPrefix+'FollowersFrequencyRaw');
   if not VarIsEmpty(HzTag.Value) or (PairOwner[0]<>'') then Halt(164);
-  PairEdit(0,5,'41','A','Name',123);for I:=1 to 5 do Tick;
+  P30FollowInBuf.AsStr:='41';for I:=1 to 5 do Tick;
   PairDecide(0,True,'A','Name',123);
   if not VarIsEmpty(HzTag.Value) then Halt(165);
-  PairEdit(0,5,'41','A','Name',123);PairDecide(0,True,'A','Name',123);
+  PairEdit(0,5,'41','A','Name',123);
+  if VarIsEmpty(HzTag.Value) or (HzTag.Value<>410) then Halt(211);
   HzTag.Value:=Unassigned;Put('PlcAliveCounter',-1);PairTick;
   if PairWaitSlot[0]<>0 then Halt(166);
   Tick;Tick;Tick;PairDecide(0,True,'A','Name',123);
@@ -453,13 +519,11 @@ begin
     PairAutoDecide(1,True,'B','Operator',123);
     if BenchConfirmed<>8+I then Halt(177);
   end;
-  { Concurrent clients on different branches cannot confirm one another's edits. }
+  { Independent direct input on both stations, no second action. }
   Stand('FollowersFrequencyRaw',350); Put('StationMode',20); Tick;
   PairEdit(1,5,'37.1','B','Operator',123);
   PairEdit(0,4,'23.4','A','Name',123);
-  PairDecide(1,True,'A','Name',123);PairDecide(0,True,'B','Operator',123);
-  if not P30Accept.Visible or not P31Accept.Visible then Halt(178);
-  PairDecide(1,True,'B','Operator',123);PairDecide(0,True,'A','Name',123);
+  if P30Accept.Visible or P31Accept.Visible or P30Cancel.Visible or P31Cancel.Visible then Halt(178);
   if (GetVariableByAddress(ProcessItemPrefix+'Pump4ManualFrequencyViewRaw').Value<>234)
     or (GetVariableByAddress('Стенд.Device1.FollowersFrequencyRaw').Value<>371) then Halt(179);
   Stand('FollowersFrequencyRaw',371);Tick;
@@ -471,6 +535,13 @@ begin
   if Confirmed<>2 then Halt(182);
   Seconds:=Seconds+16; PairTick;
   if (P30Count.Text<>'—') or (P31SP.Text<>'—') then Halt(34);
+  CheckAllManualFields;
   CheckIndependentSelectors;
+  PairPlotAt[0]:=0; Seconds:=7259.0;
+  PairPlot(0,286,P3OPlot0);
+  if P3OPlot0.Text<>'За час · 2.86 бар' then Halt(204);
+  Seconds:=Seconds+2;
+  PairPlot(0,274,P3OPlot0);
+  if P3OPlot0.Text<>'За час · от 2.74 до 2.86 бар' then Halt(205);
   WriteLn('Pair native OK');
 end.

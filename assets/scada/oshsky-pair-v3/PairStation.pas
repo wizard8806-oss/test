@@ -79,6 +79,7 @@ __STATION_OBJECTS__
   SPEditLabel.Visible:=Auto; FollowEditLabel.Visible:=Auto;
   OverviewRun.Text:=Run; OverviewCount.Text:=Counter;
   RotationLabel.Text:=Rotation;
+  PairObserveSetting(Site,Live,Mode);
   PairField(Site,0,SPField,SPBuffer,Auto,SP); PairField(Site,5,FollowField,FollowBuffer,Auto,Follow);
   PairLabel(AutoMode,Caption,ModeInk); PairLabel(AutoState,Link,LinkInk);
   AutoStart.Visible:=Auto; AutoStop.Visible:=Auto;

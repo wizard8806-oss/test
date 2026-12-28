@@ -36,8 +36,10 @@ GLOBALS = """var
   PairOwner, PairNote: array[0..1] of string;
   PairNoteAt: array[0..1] of Double;
   PairAt: array[0..1] of Double;
-  PairUser, PairSelectedMode, PairBase, PairWanted: array[0..1] of Int64;
-  PairAction, PairSlot, PairShow: array[0..1] of Integer;
+  PairUser, PairSelectedMode: array[0..1] of Int64;
+  PairDisplayed: array[0..11] of string;
+  PairWaiting: array[0..1] of Boolean;
+  PairAction, PairShow: array[0..1] of Integer;
 """
 
 
@@ -170,7 +172,7 @@ def scripts(raw, screens, groups):
                 "Нужна штатная версия StationDiagnostics",
             )
             # The old bench field events must stay inert even after the two version
-            # tags are restored. There is only one operator confirmation path.
+            # tags are restored. Only the paired fields handle setpoints.
             body = replace_once(
                 body,
                 r"^function BenchFrequencyGate: Boolean;[\s\S]*?^end;",

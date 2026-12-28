@@ -256,7 +256,8 @@ begin
     end;
   Title:='Давление за час · нет данных';
   if Count>0 then begin
-    Title:='За час · '+FormatFloat('0.00',Low/100.0)+' – '+FormatFloat('0.00',High/100.0)+' бар';
+    if Low=High then Title:='За час · '+FormatFloat('0.00',Low/100.0)+' бар'
+    else Title:='За час · от '+FormatFloat('0.00',Low/100.0)+' до '+FormatFloat('0.00',High/100.0)+' бар';
     if High-Low<10 then begin Low:=Low-5; High:=High+5; end;
   end;
   if Caption.Text<>Title then Caption.Text:=Title;

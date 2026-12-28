@@ -12,11 +12,9 @@ var N: Integer;
 begin
   Result:='';
   for N:=1 to 4 do if (Lo and (1 shl (Integer(Offset)+N)))<>0 then begin
-    if Result<>'' then Result:=Result+',';
+    if Result<>'' then Result:=Result+', ';
     Result:=Result+IntToStr(N);
   end;
-  if Result='1,2,3,4' then Result:='1–4';
-  if Result='2,3,4' then Result:='2–4';
 end;
 
 function PairReason(Lo, Hi: Int64): string;
@@ -24,11 +22,11 @@ var Drives: string;
 begin
   Result:='';
   Drives:=PairDriveList(Lo,8);
-  if Drives<>'' then Result:='ПЧ'+Drives+' · Нет связи или ожидание опроса';
+  if Drives<>'' then Result:='ПЧ '+Drives+' · Нет связи или ожидание опроса';
   Drives:=PairDriveList(Lo,4);
   if Drives<>'' then begin
     if Result<>'' then Result:=Result+' · ';
-    Result:=Result+'ПЧ'+Drives+' · Нет готовности';
+    Result:=Result+'ПЧ '+Drives+' · Нет готовности';
   end;
   if (Lo and 8)<>0 then begin
     if Result<>'' then Result:=Result+' · ';

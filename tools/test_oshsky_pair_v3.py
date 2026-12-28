@@ -233,6 +233,32 @@ class Native(unittest.TestCase):
         with self.assertRaises(ValueError):
             sc.direct_draft(SP_SRC.read_text("utf-8-sig").replace("SpControlGate(", "OtherGate("))
 
+    def test_only_operator_input_can_submit_a_setting(self):
+        files, mbp = example()
+        built = v.transform(files, mbp)
+        events = {name: "\n".join(lines) for _, name, _, lines in sc.parse_scripts(built[v.SCRIPT])}
+        fields = {t.name: t for row in v.layout().values() for t in row if t.field}
+        self.assertEqual(len(fields), 12)
+        self.assertEqual(
+            {name for name, body in events.items() if "PairEdit(" in body and name != "StationDiagnostics"},
+            {name + "_Event" for name in fields},
+        )
+        for site in (0, 1):
+            for slot, key in enumerate(("SPIn", "HzIn1", "HzIn2", "HzIn3", "HzIn4", "FollowIn")):
+                name = f"P3{site}{key}"
+                expected = f"PairEdit({site},{slot},{name}Buf.AsStr,GetClientName,GetUserName,GetUserID);"
+                self.assertEqual(events[name + "_Event"], "begin\n  " + expected + "\nend.")
+                self.assertTrue(fields[name].operator and fields[name].hidden)
+        body = sc.procedures([6, 7])
+        self.assertNotIn("Задать", body)
+        self.assertNotIn("Задать", [t.caption for row in v.layout().values() for t in row])
+        finish = body.split("procedure PairFinish(", 1)[1].split("\nend;", 1)[0]
+        self.assertIn("OshRemoteConfirm(", finish)
+        for call in ("PairSendPressure(", "PairSendHz("):
+            self.assertNotIn(call, finish)
+            self.assertEqual(body.count(call), 2)  # declaration and one call in PairEdit
+            self.assertIn(call, body.split("procedure PairEdit(", 1)[1].split("\nend;", 1)[0])
+
     def test_no_cross_station_events(self):
         panels = v.layout()
         controls = {t.name: t for row in panels.values() for t in row if t.action}

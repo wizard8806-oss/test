@@ -171,7 +171,7 @@ def layout():
                 )
         ui("Rib", "", 38, 745, 1844, 68, panel=True)
         ui("Info", "Состояние станции неизвестно", 58, 751, 1360, 56, 0.9)
-        for key, label, left, ok in (("Accept", "Задать", 1434, "True"), ("Cancel", "Отмена", 1670, "False")):
+        for key, label, left, ok in (("Accept", "Подтвердить", 1434, "True"), ("Cancel", "Отмена", 1670, "False")):
             ui(
                 key,
                 label,
