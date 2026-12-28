@@ -62,8 +62,11 @@ public final class GatewayLab {
         }
     }
     static void init(int mode) throws Exception {
+        init(mode, new Sink());
+    }
+    static void init(int mode, ChannelOutboundHandlerAdapter observer) throws Exception {
         ConfigurationManager.INSTANCE.get().serverListenType=mode;
-        EmbeddedChannel uplink=new EmbeddedChannel(new Sink(),new ChannelInboundHandlerAdapter());
+        EmbeddedChannel uplink=new EmbeddedChannel(observer,new ChannelInboundHandlerAdapter());
         Dispatcher.INSTANCE.registerClientContext(uplink.pipeline().lastContext());
         Device d=new Device();
         d.setId(1); d.setName("lab"); d.setEnabled(true); d.setExternalPort(port); d.setChannel(uplink);

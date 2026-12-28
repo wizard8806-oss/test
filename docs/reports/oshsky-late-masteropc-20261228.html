@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кут «Ошский» · Паузы при работе ПЧ2 · 28 декабря</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.45 system-ui,sans-serif;color:#122e43;background:#edf3f6;margin:0}main{max-width:840px;padding:28px 34px;margin:auto;background:white}header{display:flex;justify-content:space-between;font-size:.87rem;font-weight:650;gap:5px;flex-wrap:wrap;color:#25647a;border-bottom:1px solid #d5e2e7;padding-bottom:10px}h1{font-size:2.05rem;letter-spacing:-.04em;line-height:1.12;margin:20px 0 12px}h2{font-size:1.24rem;margin:0 0 10px}p{margin:9px 0}.lead{font-size:1.08rem;color:#254961}.meta,footer{font-size:.88rem;color:#4d6474}.stats{margin:17px 0;display:grid;grid-template-columns:repeat(3,1fr);padding:14px 16px;background:#102f44;gap:10px;color:white}.stats b{display:block;font-size:1.38rem;letter-spacing:-.02em}.stats span{font-size:.85rem;color:#b6dfed}.stats div{align-self:end}.stats small{font-size:.74em;font-weight:500}.time{font-size:.87rem;font-weight:600;grid-column:1/-1;color:#b0eada}section{border-top:1px solid #c7d8e1;margin-top:20px;padding-top:16px}.switch{display:flex;gap:6px;margin-bottom:14px}.switch label{padding:8px 12px;background:#eef4f6;border-radius:5px;color:#193d54;cursor:pointer;font-size:.88rem;font-weight:650}input{position:absolute;opacity:0}#part:checked~.switch [for=part],#all:checked~.switch [for=all]{color:white;background:#056769}#part:focus-visible~.switch [for=part],#all:focus-visible~.switch [for=all]{outline:3px solid #d7862b}#part:checked~.all,#all:checked~.part{display:none}
+article{margin:6px 0 12px}h3{font-size:.92rem;font-weight:600;color:#3c5668;margin:6px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px}.metric{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}.metric b{color:#94390a;font-size:1.14rem}.zero b{color:#006659}.track{margin:6px 0;height:10px;background:#ebeff1;position:relative}.track div{height:100%;background:#c25d26}.zero .track div{background:#087862}.details{font-size:.9rem;line-height:1.5}.note{margin:17px 0 6px;padding:10px 13px;background:#fff6e9;border-left:4px solid #c56f2c}.split{display:flex;width:100%;height:12px;margin:12px 0 6px;background:#91afbf}.split i{width:76%;background:#1a5b7a}footer{margin-top:17px;border-top:1px solid #d5e2e7;padding-top:12px}strong{font-weight:700} @media(max-width:560px){main{padding:14px}body{font-size:15px}h1{font-size:1.67rem}.grid{grid-template-columns:auto;gap:14px}.stats{padding:11px;gap:8px}.stats b{font-size:1.12rem}.stats span{font-size:.77rem}.switch label{padding:9px;font-size:.8rem}.stats small{display:block}.lead{font-size:1rem}}
+@page{size:A4;margin:11mm 13mm} @media print{html{font-size:12.7px}body{background:white;font-size:13px;line-height:1.35}main{padding:0;max-width:none}.switch,input{display:none}article.all,article.part{display:block!important}article{margin:4px 0 10px}.stats{margin:10px 0;padding:12px}section{padding-top:11px;margin-top:13px}h1{margin:14px 0 7px}.grid{grid-template-columns:1fr 1fr}.note{margin-top:12px}footer{margin-top:12px}header,.stats,section{break-inside:avoid}}
+</style>
+<main>
+<header><span>Кут «Ошский» · Наблюдение за связью</span><span>28 декабря 2026 · Время ПК</span></header>
+<h1>Паузы в показаниях при работе ПЧ2</h1>
+<p class="lead">За два отрезка примерно по шесть минут обновления счётчика задержались более чем на 15 секунд четыре раза. Во всех четырёх случаях ПЧ2 показывал ненулевую частоту.</p>
+<div class="stats"><div class="time">Показания на 10:54:32 · Снимок из журнала</div>
+<div><span>Давление</span><b>2,72 <small>бар</small></b></div><div><span>Уставка</span><b>3,00 <small>бар</small></b></div><div><span>ПЧ2</span><b>0 <small>Гц</small></b></div></div>
+<p class="meta">С 10:45:49 ПЧ2 показывал 0 Гц. К 10:54:34 проверено 76 интервалов без длинных пауз, максимум 8,25 с. Обе станции обновляли счётчики. В сравнении ниже использованы первые 53 интервала до 10:51:57.</p>
+<section>
+<h2>Как часто возникали паузы дольше 15 секунд</h2>
+<input id="part" name="scope" type="radio" checked><input id="all" name="scope" type="radio">
+<div class="switch"><label for="part">Сопоставимые отрезки</label><label for="all">Вся выборка до 10:51:57</label></div>
+<article class="part"><h3>10:39–10:51 · После общего пропуска</h3>
+<div class="grid"><div>
+<div class="metric"><strong>ПЧ2 · более 0 Гц</strong> <b>4 из 49 · 8,2 %</b></div>
+<div class="track"><div style="width:8.163%"></div></div>
+<div class="details">6 мин 32 с · Максимум 20,25 с<br>4 приёма по одному байту</div></div>
+<div class="zero"><div class="metric"><strong>ПЧ2 · 0 Гц</strong> <b>0 из 53 · 0 %</b></div>
+<div class="track"><div style="width:0%"></div></div>
+<div class="details">6 мин 06 с · Максимум 8,25 с<br>Однобайтовых приёмов нет</div></div></div></article>
+<article class="all"><h3>09:05–10:51 · Общий пропуск и переход исключены</h3>
+<div class="grid"><div>
+<div class="metric"><strong>ПЧ2 · более 0 Гц</strong> <b>54 из 415 · 13,0 %</b></div>
+<div class="track"><div style="width:13.012%"></div></div>
+<div class="details">71 мин 23 с · Максимум 130,50 с<br>63 приёма по одному байту</div></div>
+<div class="zero"><div class="metric"><strong>ПЧ2 · 0 Гц</strong> <b>0 из 53 · 0 %</b></div>
+<div class="track"><div style="width:0%"></div></div>
+<div class="details">6 мин 06 с · Максимум 8,25 с<br>Однобайтовых приёмов нет</div></div></div></article>
+<p class="meta">Доля от всех интервалов между чтениями счётчика в каждой группе. Частота подтверждена на границах. Внутри пропусков состояние неизвестно. Одного перехода к нулю мало, чтобы установить причину.</p>
+</section>
+<section>
+<h2>Что показал журнал Gateway</h2>
+<p>До 10:44:39 из 52 длинных пауз 10 совпали с отказом новому клиенту. В их числе все 7 проверенных пауз дольше минуты. В 42 остальных паузах таких отказов не было.</p>
+<div class="split" role="img" aria-label="76 процентов времени сверх порога в паузах с отказами, 24 процента без отказов"><i></i></div>
+<div class="metric"><strong>С отказами · 76 %</strong><span>Без отказов · 24 %</span></div>
+<p class="meta">Считаем только часть каждой паузы сверх 15 секунд. Совпадение по времени не показывает, сколько секунд сэкономит другая настройка.</p>
+</section>
+<section><h2>Почему пока сохраняем текущий режим</h2>
+<p>В лаборатории Gateway передал новому клиенту старый ответ с верной контрольной суммой. При равной длине MasterOPC может принять его за ответ на новый запрос. В журнале объекта такой подмены не подтвердили.</p>
+<div class="note"><strong>Две копии профиля в офисе подготовлены.</strong> Для изолированной Windows не хватило минимум 475 МиБ оперативной памяти. Публикацию тега в MasterOPC 5.0.44 ещё нужно проверить. Рабочий опрос сохранён.</div>
+</section>
+<footer>Основа сравнения — журналы MasterOPC и Gateway. Интервал 10:10–10:39 затронул обе станции и исключён из статистики. Сбор на ПК рассчитан до 13:00. Фактическую подачу воды проверяют на объекте.</footer>
+</main></html>
