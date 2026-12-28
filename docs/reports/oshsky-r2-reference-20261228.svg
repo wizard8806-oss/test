@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="724" viewBox="0 0 1020 724" role="img" aria-labelledby="title desc">
+<title id="title">Рабочая V4. Восстановление после одиночного байта</title>
+<desc id="desc">Восемь интервалов между ответами со счётчиком ПЛК в двух эпизодах. В 14:10 Gateway отклонил новое соединение.</desc>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<rect width="1020" height="724" fill="white"/>
+<text x="32" y="38" fill="#006b69" font-size="16" font-weight="700" text-anchor="start">КУТ «ОШСКИЙ»    /    РАБОЧАЯ V4</text>
+<text x="985" y="38" fill="#486476" font-size="16" font-weight="400" text-anchor="end">28.12.2026    ·    Время офисного ПК</text>
+<path d="M32 54 L985 54" stroke="#006b69" stroke-width="2" />
+<text x="32" y="95" fill="#173748" font-size="30" font-weight="700" text-anchor="start">Сколько времени не обновлялся счётчик ПЛК</text>
+<text x="32" y="127" fill="#486476" font-size="17" font-weight="400" text-anchor="start">Все восемь интервалов начинаются с последней успешной пробы. Пунктир показывает порог свежести.</text>
+<text x="32" y="172" fill="#486476" font-size="16" font-weight="700" text-anchor="start">Начало</text>
+<text x="985" y="172" fill="#486476" font-size="16" font-weight="700" text-anchor="end">Интервал</text>
+<text x="171" y="172" fill="#486476" font-size="16" font-weight="400" text-anchor="middle">0 с</text>
+<path d="M171 184 L171 560" stroke="#d4e0e5" stroke-width="1" />
+<text x="272" y="172" fill="#486476" font-size="16" font-weight="400" text-anchor="middle">5 с</text>
+<path d="M272 184 L272 560" stroke="#d4e0e5" stroke-width="1" />
+<text x="373" y="172" fill="#486476" font-size="16" font-weight="400" text-anchor="middle">10 с</text>
+<path d="M373 184 L373 560" stroke="#d4e0e5" stroke-width="1" />
+<text x="474" y="172" fill="#a6401b" font-size="16" font-weight="700" text-anchor="middle">15 с</text>
+<path d="M474 184 L474 560" stroke="#a6401b" stroke-width="1.6" stroke-dasharray="5,4"/>
+<text x="575" y="172" fill="#486476" font-size="16" font-weight="400" text-anchor="middle">20 с</text>
+<path d="M575 184 L575 560" stroke="#d4e0e5" stroke-width="1" />
+<text x="676" y="172" fill="#486476" font-size="16" font-weight="400" text-anchor="middle">25 с</text>
+<path d="M676 184 L676 560" stroke="#d4e0e5" stroke-width="1" />
+<text x="777" y="172" fill="#486476" font-size="16" font-weight="400" text-anchor="middle">30 с</text>
+<path d="M777 184 L777 560" stroke="#d4e0e5" stroke-width="1" />
+<text x="878" y="172" fill="#486476" font-size="16" font-weight="400" text-anchor="middle">35 с</text>
+<path d="M878 184 L878 560" stroke="#d4e0e5" stroke-width="1" />
+<text x="32" y="213" fill="#173748" font-size="17" font-weight="400" text-anchor="start">13:40:38,400</text>
+<text x="985" y="213" fill="#173748" font-size="17" font-weight="700" text-anchor="end">33,785 с</text>
+<path d="M171 207 L853.457 207" stroke="#aec1c9" stroke-width="5" />
+<path d="M171 202 L171 212" stroke="#006b69" stroke-width="2" />
+<circle cx="853.457" cy="207" r="6" fill="#006b69"/>
+<path d="M307.855 207 L531.247 207" stroke="#dd713f" stroke-width="8" />
+<circle cx="307.855" cy="207" r="6" fill="#a6401b"/>
+<path d="M531.247 200 l7 7 -7 7 -7 -7 Z" fill="#173748" stroke="white" stroke-width="1"/>
+<text x="419.551" y="196" fill="#a6401b" font-size="15" font-weight="700" text-anchor="middle">11,059 с</text>
+<path d="M558.436 207 L770.698 207" stroke="#dd713f" stroke-width="8" />
+<circle cx="558.436" cy="207" r="6" fill="#a6401b"/>
+<path d="M770.698 200 l7 7 -7 7 -7 -7 Z" fill="#173748" stroke="white" stroke-width="1"/>
+<text x="664.567" y="196" fill="#a6401b" font-size="15" font-weight="700" text-anchor="middle">10,508 с</text>
+<text x="32" y="257" fill="#173748" font-size="17" font-weight="400" text-anchor="start">13:41:12,185</text>
+<text x="985" y="257" fill="#173748" font-size="17" font-weight="700" text-anchor="end">18,941 с</text>
+<path d="M171 251 L553.608 251" stroke="#aec1c9" stroke-width="5" />
+<path d="M171 246 L171 256" stroke="#006b69" stroke-width="2" />
+<circle cx="553.608" cy="251" r="6" fill="#006b69"/>
+<path d="M253.113 251 L468.364 251" stroke="#dd713f" stroke-width="8" />
+<circle cx="253.113" cy="251" r="6" fill="#a6401b"/>
+<path d="M468.364 244 l7 7 -7 7 -7 -7 Z" fill="#173748" stroke="white" stroke-width="1"/>
+<text x="360.739" y="240" fill="#a6401b" font-size="15" font-weight="700" text-anchor="middle">10,656 с</text>
+<text x="32" y="301" fill="#173748" font-size="17" font-weight="400" text-anchor="start">13:41:37,904</text>
+<text x="985" y="301" fill="#173748" font-size="17" font-weight="700" text-anchor="end">19,097 с</text>
+<path d="M171 295 L556.759 295" stroke="#aec1c9" stroke-width="5" />
+<path d="M171 290 L171 300" stroke="#006b69" stroke-width="2" />
+<circle cx="556.759" cy="295" r="6" fill="#006b69"/>
+<path d="M264.91 295 L479.595 295" stroke="#dd713f" stroke-width="8" />
+<circle cx="264.91" cy="295" r="6" fill="#a6401b"/>
+<path d="M479.595 288 l7 7 -7 7 -7 -7 Z" fill="#173748" stroke="white" stroke-width="1"/>
+<text x="372.253" y="284" fill="#a6401b" font-size="15" font-weight="700" text-anchor="middle">10,628 с</text>
+<text x="32" y="345" fill="#173748" font-size="17" font-weight="400" text-anchor="start">13:41:57,001</text>
+<text x="985" y="345" fill="#173748" font-size="17" font-weight="700" text-anchor="end">17,379 с</text>
+<path d="M171 339 L522.056 339" stroke="#aec1c9" stroke-width="5" />
+<path d="M171 334 L171 344" stroke="#006b69" stroke-width="2" />
+<circle cx="522.056" cy="339" r="6" fill="#006b69"/>
+<path d="M230.731 339 L444.831 339" stroke="#dd713f" stroke-width="8" />
+<circle cx="230.731" cy="339" r="6" fill="#a6401b"/>
+<path d="M444.831 332 l7 7 -7 7 -7 -7 Z" fill="#173748" stroke="white" stroke-width="1"/>
+<text x="337.781" y="328" fill="#a6401b" font-size="15" font-weight="700" text-anchor="middle">10,599 с</text>
+<text x="32" y="389" fill="#173748" font-size="17" font-weight="400" text-anchor="start">13:42:14,380</text>
+<text x="985" y="389" fill="#173748" font-size="17" font-weight="700" text-anchor="end">15,880 с</text>
+<path d="M171 383 L491.776 383" stroke="#aec1c9" stroke-width="5" />
+<path d="M171 378 L171 388" stroke="#006b69" stroke-width="2" />
+<circle cx="491.776" cy="383" r="6" fill="#006b69"/>
+<path d="M197.947 383 L412.148 383" stroke="#dd713f" stroke-width="8" />
+<circle cx="197.947" cy="383" r="6" fill="#a6401b"/>
+<path d="M412.148 376 l7 7 -7 7 -7 -7 Z" fill="#173748" stroke="white" stroke-width="1"/>
+<text x="305.047" y="372" fill="#a6401b" font-size="15" font-weight="700" text-anchor="middle">10,604 с</text>
+<path d="M32 413 L985 413" stroke="#d4e0e5" stroke-width="1" />
+<text x="32" y="455" fill="#173748" font-size="17" font-weight="400" text-anchor="start">14:09:57,670</text>
+<text x="985" y="455" fill="#173748" font-size="17" font-weight="700" text-anchor="end">25,239 с</text>
+<path d="M171 449 L680.828 449" stroke="#aec1c9" stroke-width="5" />
+<path d="M171 444 L171 454" stroke="#006b69" stroke-width="2" />
+<circle cx="680.828" cy="449" r="6" fill="#006b69"/>
+<path d="M176.999 449 L599.018 449" stroke="#dd713f" stroke-width="8" />
+<circle cx="176.999" cy="449" r="6" fill="#a6401b"/>
+<path d="M599.018 442 l7 7 -7 7 -7 -7 Z" fill="#173748" stroke="white" stroke-width="1"/>
+<text x="388.009" y="438" fill="#a6401b" font-size="15" font-weight="700" text-anchor="middle">20,892 с</text>
+<path d="M378.797 443 L390.797 455" stroke="#173748" stroke-width="3" />
+<path d="M378.797 455 L390.797 443" stroke="#173748" stroke-width="3" />
+<text x="32" y="499" fill="#173748" font-size="17" font-weight="400" text-anchor="start">14:10:51,691</text>
+<text x="985" y="499" fill="#173748" font-size="17" font-weight="700" text-anchor="end">30,566 с</text>
+<path d="M171 493 L788.433 493" stroke="#aec1c9" stroke-width="5" />
+<path d="M171 488 L171 498" stroke="#006b69" stroke-width="2" />
+<circle cx="788.433" cy="493" r="6" fill="#006b69"/>
+<path d="M243.76 493 L456.769 493" stroke="#dd713f" stroke-width="8" />
+<circle cx="243.76" cy="493" r="6" fill="#a6401b"/>
+<path d="M456.769 486 l7 7 -7 7 -7 -7 Z" fill="#173748" stroke="white" stroke-width="1"/>
+<text x="350.265" y="482" fill="#a6401b" font-size="15" font-weight="700" text-anchor="middle">10,545 с</text>
+<path d="M491.554 493 L709.007 493" stroke="#dd713f" stroke-width="8" />
+<circle cx="491.554" cy="493" r="6" fill="#a6401b"/>
+<path d="M709.007 486 l7 7 -7 7 -7 -7 Z" fill="#173748" stroke="white" stroke-width="1"/>
+<text x="600.28" y="482" fill="#a6401b" font-size="15" font-weight="700" text-anchor="middle">10,765 с</text>
+<text x="32" y="543" fill="#173748" font-size="17" font-weight="400" text-anchor="start">14:11:22,257</text>
+<text x="985" y="543" fill="#173748" font-size="17" font-weight="700" text-anchor="end">18,749 с</text>
+<path d="M171 537 L549.73 537" stroke="#aec1c9" stroke-width="5" />
+<path d="M171 532 L171 542" stroke="#006b69" stroke-width="2" />
+<circle cx="549.73" cy="537" r="6" fill="#006b69"/>
+<path d="M253.739 537 L467.92 537" stroke="#dd713f" stroke-width="8" />
+<circle cx="253.739" cy="537" r="6" fill="#a6401b"/>
+<path d="M467.92 530 l7 7 -7 7 -7 -7 Z" fill="#173748" stroke="white" stroke-width="1"/>
+<text x="360.829" y="526" fill="#a6401b" font-size="15" font-weight="700" text-anchor="middle">10,603 с</text>
+<path d="M32 571 L985 571" stroke="#d4e0e5" stroke-width="1" />
+<circle cx="40" cy="599" r="6" fill="#a6401b"/>
+<text x="56" y="605" fill="#173748" font-size="16" font-weight="400" text-anchor="start">Один байт</text>
+<path d="M222 592 l7 7 -7 7 -7 -7 Z" fill="#173748" stroke="white" stroke-width="1"/>
+<text x="238" y="605" fill="#173748" font-size="16" font-weight="400" text-anchor="start">Следующий полный ответ</text>
+<circle cx="504" cy="599" r="6" fill="#006b69"/>
+<text x="520" y="605" fill="#173748" font-size="16" font-weight="400" text-anchor="start">Ответ со счётчиком</text>
+<path d="M728 599 L753 599" stroke="#dd713f" stroke-width="8" />
+<text x="765" y="605" fill="#173748" font-size="16" font-weight="400" text-anchor="start">До полного ответа</text>
+<path d="M34 631 L46 643" stroke="#173748" stroke-width="3" />
+<path d="M46 631 L34 643" stroke="#173748" stroke-width="3" />
+<text x="56" y="643" fill="#173748" font-size="17" font-weight="400" text-anchor="start">Gateway отклонил новое подключение в 14:10:08. До первого полного ответа прошло ещё 10,605 с.</text>
+<text x="32" y="689" fill="#486476" font-size="17" font-weight="400" text-anchor="start">В интервалах длительностью 33,785 и 30,566 с после первого полного ответа пришёл ещё один одиночный байт.</text>
+</g></svg>
