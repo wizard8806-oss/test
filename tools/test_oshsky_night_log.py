@@ -270,5 +270,75 @@ class SecondNight(unittest.TestCase):
             read.assert_not_called()
 
 
+class Comparison(unittest.TestCase):
+    def test_retry_intervals_first_error_and_zero_are_not_duplicated(self):
+        start = night.COMPARE_START
+        output = StringIO()
+        link = night.Link(StringIO(), start, night.COMPARE_END, night.Recovery(output, "kut"))
+
+        def at(ms):
+            return start + timedelta(milliseconds=ms)
+
+        def row(ms, text):
+            return ("[" + at(ms).strftime(night.FORMAT)[:-3] + "] " + text + "\n").encode()
+
+        def tx(ms):
+            return frames(2840, [4], at(ms), delay=0).splitlines(keepends=True)[0]
+
+        err = "ERR : codex::Device1: private detail"
+        rx = "TRA : codex::Device1: Rx: "
+        data = tx(0) + row(170, rx + "[0001] 00") + row(1290, err) + row(1291, err) + tx(1300)
+        link.append(data, at(1300))
+        data += row(1430, rx + "[0001] b9") + row(4500, err) + tx(4530)
+        data += row(4650, rx + "[0002] 00") + row(14900, err) + tx(14950)
+        link.append(data, at(14950))
+        link.append(data, at(14950))
+        rows = list(csv.reader(StringIO(output.getvalue()), delimiter=";"))
+        self.assertEqual([r[2] for r in rows[::2]], ["single_zero", "single_nonzero", "single_unknown"])
+        self.assertEqual([r[2:] for r in rows[1::2]],
+                         [["next_tx", "1300", "10", "1"], ["next_tx", "3230", "30", "3"],
+                          ["next_tx", "10420", "50", "10"]])
+        self.assertNotIn("private", output.getvalue())
+        self.assertNotIn("b9", output.getvalue())
+
+    @patch("oshsky_night_log.datetime", wraps=datetime)
+    def test_overlap_near_midnight_separate_branches_and_stop(self, clock):
+        now = datetime(2026, 12, 29, 0, 1)
+        clock.min = datetime.min
+        clock.now.return_value = now
+        for enc in ("cp1251", "utf-8"):
+            with self.subTest(enc=enc), tempfile.TemporaryDirectory() as tmp:
+                dest = Path(tmp) / "new"
+                log, radio = Path(tmp) / "source", Path(tmp) / "service"
+                def frame(stamp, n):
+                    return frames(2840, [n], stamp)
+                raw = frame(now - timedelta(seconds=121), 111)
+                raw += frame(now - timedelta(seconds=80), 112)
+                raw += frame(now - timedelta(seconds=10), 212).replace(b"codex:", "Стенд:".encode(enc))
+                raw += frame(now, 113)
+                def stop(_):
+                    (dest / "STOP").touch()
+                with patch.object(night, "shared_tail", side_effect=lambda path: raw if path == log else None), \
+                        patch.object(night.time, "sleep", side_effect=stop):
+                    night.run(log, dest, radio=radio, compare=True)
+                    with self.assertRaises(SystemExit):
+                        night.run(log, dest, radio=radio, compare=True)
+                def read(name):
+                    with (dest / (name + ".csv")).open(encoding="utf-8-sig") as f:
+                        return list(csv.DictReader(f, delimiter=";"))
+                self.assertEqual([r["PLC"] for r in read("Pump2")], ["112", "113"])
+                self.assertEqual([r["PLC"] for r in read("Bench")], ["212"])
+                self.assertEqual(len(read("BenchLink")), 2)
+                self.assertFalse(read("Recovery"))
+
+    @patch("oshsky_night_log.datetime", wraps=datetime)
+    def test_compare_limits_and_no_start_after_deadline(self, clock):
+        for now in [night.COMPARE_START - timedelta(seconds=1), night.COMPARE_END]:
+            clock.now.return_value = now
+            with patch.object(night, "shared_tail") as read, self.assertRaises(SystemExit):
+                night.run(Path("unused"), Path("unused"), radio=Path("service"), compare=True)
+            read.assert_not_called()
+
+
 if __name__=="__main__":
     unittest.main()

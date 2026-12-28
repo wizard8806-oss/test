@@ -64,7 +64,8 @@ def summary(folder):
             clock.append((t, int(data["PLC"])))
         if data["Q2"] or data["Hz2"]:
             q, hz = data["Q2"], int(data["Hz2"] or -1)
-            drives[t] = ("positive" if q == "2" and 0 < hz <= 5990 else
+            drives[t] = ("unknown" if data["Version"] != "27401" else
+                         "positive" if q == "2" and 0 < hz <= 5990 else
                          "zero" if q == "1" and hz == 0 else "unknown")
     bench = [t for t, _ in read(folder, "Bench")]
     service = list(read(folder, "Service"))
@@ -112,9 +113,9 @@ def compare(clock, drives, bench, service, links):
             if kind == "Tx":
                 if last_tx and error and crc == "OK" and size == "8":
                     delay = seconds(last_tx, t)
-                    if 10 <= delay < 11:
-                        n["tx10"] += 1
-                        n["tx10_ms"] += round(delay * 1000)
+                    band = next((f"tx{s}" for s in (1, 3, 10) if s <= delay < s + 1), "tx_other")
+                    n[band] += 1
+                    n[band + "_ms"] += round(delay * 1000)
                 last_tx = t if crc == "OK" and size == "8" else None
                 error = False
                 n["tx"] += 1
@@ -125,6 +126,8 @@ def compare(clock, drives, bench, service, links):
                 n["rx"] += 1
                 n["rx_ok"] += crc == "OK"
                 n["single"] += size == "1"
+                if crc == "OK":
+                    last_tx, error = None, False
         covered = bool(first_link and first_link <= a and event is not None)
         if covered:
             g["link_intervals"] += 1

@@ -20,6 +20,11 @@ START = END - timedelta(hours=8)
 NOON = END + timedelta(hours=4)
 SECOND_START = datetime(2026, 12, 25, 19)
 SECOND_END = datetime(2026, 12, 26, 8)
+COMPARE_START = datetime(2026, 12, 28, 20)
+COMPARE_END = datetime(2026, 12, 29, 8)
+PUMP2 = (2300, 2301, 2302, 2303, 2304, 2306, 2307, 2308, 2360, 2501, 2505, 2508,
+         2509, 2511, 2808, 2809, 2810, 2811, 2814, 2840, 2850, 2851, 2852, 2854,
+         2856, 2550, 2551, 2554)
 LIMIT = 512 * 1024
 LINE = re.compile(rb"^\[(.{23})\].*?codex::Device1:.*? (Tx|Rx): \[(\d+)\] (.*)")
 FORMAT = "%d-%m-%Y %H:%M:%S.%f"
@@ -125,7 +130,7 @@ def samples(words):
 
 
 class Capture:
-    def __init__(self, station, hours, start=START-timedelta(minutes=5), end=END, *, mode=False):
+    def __init__(self, station, hours, start=START-timedelta(minutes=5), end=END, *, mode=False, pump=None):
         self.start, self.end = start, end
         self.mode = mode
         self.station = csv.writer(station, delimiter=";")
@@ -133,6 +138,10 @@ class Capture:
         self.fields = FIELDS + (("Режим ПЛК",) if mode else ())
         self.station.writerow(self.fields)
         self.hours.writerow(("Время ПК", "Насос", "Минуты RUN", "Целые часы", "Остаток минут"))
+        self.pump = csv.writer(pump, delimiter=";") if pump else None
+        if self.pump:
+            self.pump.writerow(("Time Mode Reason PV OK Leader RUN Group Source SP Hz2 A2 Tick Version Q2 "
+                                "State Fault Fref Fout Iout PLC SPv SPdrive SPval SPerr SPflags AL AH Map").split())
         self.latest = {}
 
     def append(self, data, now):
@@ -140,6 +149,11 @@ class Capture:
         for stamp, words in replies(data):
             if not self.start <= stamp < self.end or stamp > now:
                 continue
+            if self.pump:
+                first = next((k for k in PUMP2 if k in words), None)
+                if first is not None and stamp > self.latest.get(first, datetime.min):
+                    self.latest[first] = stamp
+                    self.pump.writerow((stamp.isoformat(" ", timespec="milliseconds"), *(words.get(k) for k in PUMP2)))
             blocks = list(samples(words))
             if self.mode and 2300 in words:
                 # No inference from RUN. R2300 may arrive in a different reply.
@@ -165,10 +179,37 @@ class Capture:
         return count
 
 
+class Recovery:
+    """Record one-byte events and observed Tx-to-Tx times after errors, never frame contents."""
+    def __init__(self, stream, branch):
+        self.writer = csv.writer(stream, delimiter=";")
+        self.branch = branch
+        self.tx = self.error = None
+
+    def event(self, t, kind, length, check, single):
+        if kind == "Tx":
+            valid = length == 8 and check == "OK"
+            if valid and self.tx and self.error:
+                gap = round((t - self.tx).total_seconds() * 1000)
+                since_err = round((t - self.error).total_seconds() * 1000)
+                band = next((s for s in (1, 3, 10) if s * 1000 <= gap < (s + 1) * 1000), "other")
+                self.writer.writerow((t.isoformat(" ", timespec="milliseconds"), self.branch,
+                                      "next_tx", gap, since_err, band))
+            self.tx = t if valid else None
+            self.error = None
+        elif kind == "ERR":
+            self.error = self.error or t
+        elif kind == "Rx" and length == 1:
+            self.writer.writerow((t.isoformat(" ", timespec="milliseconds"), self.branch, single, "", "", ""))
+        elif kind == "Rx" and check == "OK":
+            self.tx = self.error = None
+
+
 class Link:
     """Keep only times, directions, lengths and frame checks from this node."""
-    def __init__(self, stream, start=END, end=NOON):
+    def __init__(self, stream, start=END, end=NOON, recovery=None):
         self.start, self.end = start, end
+        self.recovery = recovery
         self.writer = csv.writer(stream, delimiter=";")
         self.writer.writerow(("Время ПК", "Событие", "Байт", "CRC"))
         self.latest = None
@@ -188,6 +229,7 @@ class Link:
             if not self.start <= stamp < self.end or stamp > now:
                 continue
             length = check = ""
+            single = "single_unknown"
             match = LINE.match(line)
             if b" ERR " in line:
                 event = "ERR"
@@ -196,6 +238,8 @@ class Link:
                 try:
                     packet = bytes.fromhex(match[4].decode("ascii"))
                     length = len(packet)
+                    if length == int(match[3]) == 1:
+                        single = "single_zero" if packet == b"\0" else "single_nonzero"
                     check = ("OK" if length == int(match[3]) and 5 <= length <= 255
                              and crc16(packet) == 0 else "INVALID")
                 except ValueError:
@@ -210,6 +254,8 @@ class Link:
             self.seen = self.seen + 1 if stamp == self.latest else 1
             self.latest = stamp
             self.writer.writerow((stamp.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3], event, length, check))
+            if self.recovery:
+                self.recovery.event(stamp, event, length, check, single)
 
 
 def radio_sample(raw, epoch):
@@ -239,50 +285,95 @@ def radio_sample(raw, epoch):
     return (status, seq, published, sampled or "", state, *values)
 
 
-def run(log, folder, *, morning=False, radio=None):
+def bench_only(data):
+    # Reuse the same frame validator, with an independent state for the control branch.
+    result = []
+    names = [b" " + "Стенд:".encode(enc) for enc in ("cp1251", "utf-8")]
+    for row in data.splitlines(keepends=True):
+        if row.endswith(b"\n") and b"codex:" not in row:
+            for name in names:
+                if name in row:
+                    result.append(row.replace(name, b" codex:", 1))
+                    break
+    return b"".join(result)
+
+
+def run(log, folder, *, morning=False, radio=None, compare=False):
     second = radio is not None
-    if second and morning:
+    if (second and morning) or (compare and not second):
         raise ValueError("Выберите один интервал")
     start, end = (END, NOON) if morning else (START, END)
     if second:
         start, end = SECOND_START, SECOND_END
+    if compare:
+        start, end = COMPARE_START, COMPARE_END
     now = datetime.now()
     if not start <= now < end:
         raise SystemExit("Вне интервала записи")
     deadline = time.monotonic() + (end-now).total_seconds()
     data = shared_tail(log)
     stamps = [stamp for stamp, _ in replies(data) if 0 <= (now-stamp).total_seconds() < 60]
-    if not stamps:
+    if not stamps and not compare:
         raise SystemExit("Нет свежих пар чтения в журнале")
     if shutil.disk_usage(folder.parent).free < 256*1024*1024:
         raise SystemExit("Мало свободного места")
     if folder.exists() or folder.is_symlink():
         raise SystemExit("Каталог результатов уже существует")
     folder.mkdir()
-    with (folder/"Station.csv").open("x", encoding="utf-8-sig", newline="") as station, \
+    def optional(name):
+        return (folder / name).open("x", encoding="utf-8-sig", newline="") if compare else nullcontext()
+
+    with optional("Pump2.csv") as pump, optional("Bench.csv") as control, \
+         optional("BenchLink.csv") as bl, optional("Recovery.csv") as recovery, \
+         (folder/"Station.csv").open("x", encoding="utf-8-sig", newline="") as station, \
          (folder/"Hours.csv").open("x", encoding="utf-8-sig", newline="") as hours, \
          ((folder/"Link.csv").open("x", encoding="utf-8-sig", newline="")
           if morning or second else nullcontext()) as trace, \
          ((folder/"Service.csv").open("x", encoding="utf-8-sig", newline="")
           if second else nullcontext()) as service:
         # Ignore buffered lines from before the actual start of the second test.
-        if second:
+        if compare:
+            # A bounded overlap is needed to verify the handover to this recorder.
+            start = max(start, now - timedelta(minutes=2))
+            csv.writer(recovery, delimiter=";").writerow(("Time", "Branch", "Event", "TxMs", "FirstErrMs", "Band"))
+            bench = csv.writer(control, delimiter=";")
+            bench.writerow(("Time", "PLC"))
+            last = datetime.min
+            other = Link(bl, start, end, Recovery(recovery, "bench"))
+        elif second:
             start = now
         report = Capture(station, hours, start if trace else start-timedelta(minutes=5),
-                         end, mode=second)
-        link = Link(trace, start, end) if trace else None
+                         end, mode=second, pump=pump)
+        extra = Recovery(recovery, "kut") if compare else None
+        link = Link(trace, start, end, extra) if trace else None
         if service:
             writer = csv.writer(service, delimiter=";")
             writer.writerow(("Время ПК", "Чтение Server.log", "SERVICE", "Номер", "Публикация Unix",
                              "Измерение Unix", "Код", "CSQ", "RAT", "Питание мВ"))
         log_status = "READ"
         while datetime.now() < end and time.monotonic() < deadline:
-            report.append(data, datetime.now())
+            now = datetime.now()
+            report.append(data, now)
+            if compare:
+                sub = bench_only(data)
+                other.append(sub, now)
+                for stamp, words in replies(sub):
+                    if 2840 in words and start <= stamp < end and last < stamp <= now:
+                        bench.writerow((stamp.isoformat(" ", timespec="milliseconds"), words[2840]))
+                        last = stamp
+                control.flush()
+                bl.flush()
+                pump.flush()
             station.flush()
             hours.flush()
             if link and trace.tell() < (64 if second else 24)*1024*1024:
-                link.append(data, datetime.now())
+                link.append(data, now)
                 trace.flush()
+            if compare:
+                recovery.flush()
+                if (max(trace.tell(), bl.tell()) >= 64*1024*1024 or pump.tell() > 24*1024*1024
+                        or max(control.tell(), recovery.tell()) > 8*1024*1024):
+                    break
             if ((folder/"STOP").exists() or max(station.tell(), hours.tell()) > 24*1024*1024
                     or shutil.disk_usage(folder).free < 256*1024*1024):
                 break
@@ -311,19 +402,23 @@ def run(log, folder, *, morning=False, radio=None):
                 # No data is generated during log rotation or a gap.
                 data = b""
                 log_status = "UNREADABLE"
+            if compare and not data:
+                for item in (link.recovery, other.recovery):
+                    item.tx = item.error = None
 
 
 if __name__ == "__main__":
     if os.name != "nt":
         raise SystemExit("Нужен Windows")
-    if sys.argv[1:] not in ([], ["--morning"], ["--second-night"]):
-        raise SystemExit("Допускается только --morning или --second-night")
+    if sys.argv[1:] not in ([], ["--morning"], ["--second-night"], ["--compare"]):
+        raise SystemExit("Допускается только --morning, --second-night или --compare")
     base = Path(os.environ["PROGRAMDATA"]) / "InSAT/MasterOPC Universal Modbus Server"
     morning = sys.argv[1:] == ["--morning"]
     second = sys.argv[1:] == ["--second-night"]
     name = "Oshsky-Morning-25" if morning else "Oshsky-Night-25"
     radio = None
-    if second:
-        name = "Oshsky-Night-26"
+    compare = sys.argv[1:] == ["--compare"]
+    if second or compare:
+        name = "Oshsky-Pair-Pump2-28N" if compare else "Oshsky-Night-26"
         radio = Path(os.environ["PROGRAMDATA"])/"Automatika/Station50008/radio.txt"
-    run(base/"SERVERLOGS/Server.log", Path(__file__).parent/name, morning=morning, radio=radio)
+    run(base/"SERVERLOGS/Server.log", Path(__file__).parent/name, morning=morning, radio=radio, compare=compare)

@@ -69,7 +69,7 @@ class Windows(unittest.TestCase):
                     out.writeheader()
                     if name == "Pump2":
                         for i, v, q in [(0, 500, 2), (24, 0, 2), (49, 0, 1), (57, 0, 1)]:
-                            out.writerow(dict(Time=t(i), Hz2=v, Q2=q))
+                            out.writerow(dict(Time=t(i), Hz2=v, Q2=q, Version=27401))
                             out.writerow(dict(Time=t(i+1), PLC=i+1))
                         stream.write("2026-12")
                     if name == "Bench":
@@ -79,6 +79,19 @@ class Windows(unittest.TestCase):
             self.assertEqual(data["groups"]["unknown"]["over15"], 2)
             self.assertEqual(data["groups"]["zero"]["intervals"], 1)
             self.assertEqual(data["gaps"][0]["bench"], 1)
+            src = folder / "Pump2.csv"
+            src.write_bytes(src.read_bytes().replace(b"27401", b"27402"))
+            self.assertEqual(summary(folder)["groups"]["unknown"]["intervals"], 3)
+
+    def test_measured_tx_bands_exclude_success_and_nonvalidated_requests(self):
+        tx, err = ["Tx", "8", "OK"], ["ERR", "", ""]
+        events = [(t(0), tx), (t(1), tx), (t(2), err), (t(2.1), tx),
+                  (t(3), err), (t(5.6), tx), (t(7), err), (t(10), tx),
+                  (t(10.5), ["Rx", "13", "OK"]), (t(11), err), (t(20), tx),
+                  (t(21), err), (t(23), ["Tx", "8", "INVALID"]), (t(30), tx)]
+        stats = compare(interval(), {}, [], [], events)["gaps"][0]["link"]
+        self.assertEqual((stats["tx1_ms"], stats["tx3_ms"], stats["tx_other_ms"]), (1100, 3500, 4400))
+        self.assertNotIn("tx10", stats)
 
 
 if __name__ == "__main__":
