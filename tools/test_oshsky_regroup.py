@@ -32,8 +32,21 @@ class Regroup(unittest.TestCase):
                 self.assertTrue(all(t["Access"] == "ReadOnly" for t in tags))
                 with self.assertRaises(ValueError):
                     lab.verify(data, "mask" if case == "V4" else "V4")
+                if case == "pulse_mask":
+                    with patch.object(lab, "SOURCE", hashlib.sha256(source).hexdigest()):
+                        fast = lab.build(source, case, 3)
+                    lab.verify(fast, case, 3)
+                    with ZipFile(BytesIO(fast)) as z:
+                        changed = lab.parse(z.read("Late_pulse_mask.mbc"))
+                    root["node"]["device"]["RepeatConnection"] = "3"
+                    self.assertEqual(changed, root)
+                    with self.assertRaises(ValueError):
+                        lab.verify(fast, case, 10)
+                else:
+                    with self.assertRaises(ValueError):
+                        lab.check_variant(case, 3, 100)
                 with self.assertRaises(ValueError):
-                    lab.check_variant(case, 3, 100)
+                    lab.check_variant(case, 3, 400)
 
     def test_preserve_coverage_and_boundaries(self):
         original = set(tag_specs("V4"))

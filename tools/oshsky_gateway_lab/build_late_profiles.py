@@ -60,7 +60,7 @@ def projected_blocks(case):
 def check_variant(case, repeat, interval):
     require(case in CASES or case in REGROUP)
     require(type(repeat) is int and repeat in PERIODS)
-    require(case not in REGROUP or repeat == 10)
+    require(case not in REGROUP or repeat == 10 or case == "pulse_mask")
     require(type(interval) is int and interval in INTERVALS)
     # The leading-byte experiment changes only the TCP interval on the four-word template.
     require(interval == 100 or (case == "four" and repeat == 10))
@@ -143,8 +143,11 @@ def main():
                    help="Change only RepeatConnection on the isolated laboratory device")
     p.add_argument("--leading-zero-ms", type=int, choices=INTERVALS,
                    help="Only the four-word profile, original 10 s reconnect, test TCP interval in ms")
-    p.add_argument("--regroup", action="store_true",
-                   help="Three read-only V4 maps for comparing adjacent reply lengths")
+    profiles = p.add_mutually_exclusive_group()
+    profiles.add_argument("--regroup", action="store_true",
+                          help="Three read-only V4 maps for comparing adjacent reply lengths")
+    profiles.add_argument("--combined", action="store_true",
+                          help="Only the isolated 121-tag profile, with --repeat-seconds 10 or 3")
     args = p.parse_args()
     if args.leading_zero_ms is not None and args.repeat_seconds != 10:
         p.error("The leading zero experiment keeps RepeatConnection at 10 s")
@@ -153,6 +156,10 @@ def main():
         if args.leading_zero_ms is not None or args.repeat_seconds != 10:
             p.error("Regrouping keeps the original timing")
         cases = REGROUP
+    if args.combined:
+        if args.leading_zero_ms is not None:
+            p.error("The combined experiment keeps the original TCP interval")
+        cases = ("pulse_mask",)
     interval = args.leading_zero_ms or 100
     src = args.reviewed_bench_template.read_bytes()
     variants = {key: build(src, key, args.repeat_seconds, interval) for key in cases}
