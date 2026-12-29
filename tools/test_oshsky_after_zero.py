@@ -49,6 +49,59 @@ class AfterZero(TestCase):
                 pair, _ = self.attempt([ZERO, (310, "peer", partial)], size=39, route=route)
                 self.assertFalse(pair.delivered)
 
+    def test_night_start_2255_has_no_proof_of_the_real_suffix(self):
+        # Only the two arrival times and the size are from the Gateway log.
+        frame = response(15, 3100)
+        for route in (exchange_adaptive, exchange_after_zero):
+            def replay(payload, history=()):
+                return self.attempt([(118, "peer", b"\0"), (273, "peer", payload)],
+                                    size=15, history=history, route=route)
+
+            pair, _ = replay(frame)
+            self.assertEqual((pair.now(), pair.delivered), (774, [frame]))
+            for history in (None, (15,)):
+                for candidate in (frame, response(15, 1100)):
+                    pair, result = replay(candidate, history)
+                    self.assertEqual((result.status, pair.delivered), ("ambiguous", []))
+            for bit in range(len(frame) * 8):
+                damaged = bytearray(frame)
+                damaged[bit // 8] ^= 1 << (bit % 8)
+                pair, _ = replay(bytes(damaged))
+                self.assertFalse(pair.delivered, bit)
+
+    def test_night_followups_any_extra_byte_in_hold_blocks_delivery(self):
+        # Observed timings and lengths, synthetic bodies and trailing bytes.
+        for size, first, gap in ((45, 267, 80), (7, 351, 205), (9, 64, 259), (7, 101, 159)):
+            frame = response(size, 3100)
+            arrival = first + gap
+            events = [(first, "peer", b"\0"), (arrival, "peer", frame)]
+            for route in (exchange_adaptive, exchange_after_zero):
+                pair, _ = self.attempt(events, size=size, route=route)
+                self.assertEqual((pair.now(), pair.delivered), (arrival + 501, [frame]))
+                for extra in (b"\0", b"\xff"):
+                    for offset in (0, 1, 499, 500):
+                        pair, _ = self.attempt([*events, (arrival + offset, "peer", extra)],
+                                               size=size, route=route)
+                        self.assertFalse(pair.delivered, (size, gap, extra, offset))
+
+    def test_2256_tail_after_the_hold_cannot_be_detected_by_a_longer_assembly(self):
+        # One connection with a clean EOF. Remaining events belong to the
+        # upstream simulator, not proof that another client receives the byte.
+        for route in (exchange_adaptive, exchange_after_zero):
+            for size, first, full, offsets in ((7, 351, 556, (261, 4925)), (9, 64, 323, (6290,))):
+                body = response(size, 3100)
+                events = [(first, "peer", b"\0"), (full, "peer", body)]
+                events += [(full + offset, "peer", b"\xff") for offset in offsets]
+                pair, result = self.attempt(events, size=size, route=route)
+                if size == 7:
+                    self.assertEqual((pair.delivered, result.status, pair.now()), ([], "second", 817))
+                else:
+                    self.assertEqual((pair.delivered, pair.now()), ([body], 824))
+                    pair_unknown, _ = self.attempt(events, size=size, route=route, history=None)
+                    self.assertFalse(pair_unknown.delivered)
+                self.assertEqual([t for t, _, _ in pair.events], [full + offsets[-1]])
+                self.assertGreater(pair.events[0][0], 5000)
+
     def test_group_five_history_reaches_group_fourteen(self):
         from oshsky_gateway_lab.pump2_cycle import SIZES
 

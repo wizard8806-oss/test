@@ -10,7 +10,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.*;
 
-/** Isolated comparison of two hypothetical test-client read budgets.
+/** Isolated comparison of hypothetical test-client read budgets.
  * Not a measured driver or a real modem. Only synthetic FC03 over loopback.
  */
 public final class BudgetDelay {
@@ -47,10 +47,10 @@ public final class BudgetDelay {
         }
     }
     static double since(long t, long start) {return t==0 ? -1 : (t-start)/1e6;}
-    static void branch(GatewayScope.Route route, long base, boolean late, int budget,
+    static void branch(GatewayScope.Route route, long base, int lag, int budget,
                        ExecutorService pool) throws Exception {
-        int lag = route.number == 1 ? 12916 : 13151;
-        GatewayLab.waitUntil(base + (route.number==1 ? 235*MS : 0));
+        boolean late = lag != 0;
+        GatewayLab.waitUntil(base);
         Read first = new Read(route, 1);
         Future<Long> injected = late ? first.simulate(pool,lag) : null;
         long reply=0, closed=0, reconnect=0;
@@ -86,7 +86,19 @@ public final class BudgetDelay {
             since(first.sent,t),since(injection,t),since(reply,t),since(closed,t),
             since(reconnect,t),since(second.start,t),since(valid2,t),since(valid3,t));
     }
-    static void run(boolean late, int budget) throws Exception {
+    static int[] delays(String scenario) {
+        // Client 1 offset from client 2, followed by return delays in ms.
+        switch (scenario) {
+            case "short": return new int[] {145,5233,5378};
+            case "edge": return new int[] {601,7503,8103};
+            case "middle": return new int[] {-202,9537,9338};
+            case "late": return new int[] {235,12916,13151};
+            case "none": return new int[] {235,0,0};
+            default: throw new IllegalArgumentException("fixture");
+        }
+    }
+    static void run(String scenario, int budget) throws Exception {
+        int[] lag = delays(scenario);
         ConfigurationManager.INSTANCE.get().serverListenType = 0;
         EmbeddedChannel uplink = new EmbeddedChannel(peer, new ChannelInboundHandlerAdapter());
         Dispatcher.INSTANCE.registerClientContext(uplink.pipeline().lastContext());
@@ -107,8 +119,8 @@ public final class BudgetDelay {
             long base=System.nanoTime()+100*MS;
             ExecutorService pool=Executors.newFixedThreadPool(4);
             try {
-                Future<?> left=pool.submit(() -> { branch(a,base,late,budget,pool);return null; });
-                Future<?> right=pool.submit(() -> { branch(b,base,late,budget,pool);return null; });
+                Future<?> left=pool.submit(() -> { branch(a,base+Math.max(0,lag[0])*MS,lag[1],budget,pool);return null; });
+                Future<?> right=pool.submit(() -> { branch(b,base+Math.max(0,-lag[0])*MS,lag[2],budget,pool);return null; });
                 left.get(35,TimeUnit.SECONDS);
                 right.get(35,TimeUnit.SECONDS);
                 GatewayLab.require(GatewayLab.tx.isEmpty(),"extra request");
@@ -118,9 +130,8 @@ public final class BudgetDelay {
     }
     public static void main(String[] args) {
         try {
-            GatewayLab.require(args.length==2 && args[0].matches("late|none") &&
-                    args[1].matches("5000|15000"), "fixture");
-            run(args[0].equals("late"),Integer.parseInt(args[1]));
+            GatewayLab.require(args.length==2 && args[1].matches("5000|8000|10000|15000"), "fixture");
+            run(args[0],Integer.parseInt(args[1]));
             System.exit(0);
         } catch(Throwable e) {e.printStackTrace();System.exit(1);}
     }

@@ -1,0 +1,5 @@
+branch,case,opc_tx,gateway_forward,gateway_inbound,opc_outcome,opc_at,next_tx,query_bytes,expected_bytes,inbound_bytes,first_no_pair,forward_to_inbound_ms,tx_to_outcome_ms,outcome_to_next_tx_ms
+kut,control,22:19:52.081,22:19:52.081,22:19:52.431,Rx,22:19:52.431,22:19:52.449,8,45,45,,350,350,18
+kut,late,22:19:52.449,22:19:52.449,22:20:05.365,ERR,22:20:07.917,22:20:07.947,8,57,57,22:19:58.260,12916,15468,30
+bench,control,22:19:50.779,22:19:50.779,22:19:51.117,Rx,22:19:51.130,22:19:52.214,8,45,45,,338,351,1084
+bench,late,22:19:52.214,22:19:52.214,22:20:05.365,ERR,22:20:07.597,22:20:07.614,8,13,13,22:19:57.259,13151,15383,17
