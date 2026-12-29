@@ -10,16 +10,48 @@ public final class BridgeReplay {
         return new LateReplies.Block(132, (bytes - 5) / 2);
     }
 
+    static void sendInitial(LateReplies.Block initial, String fault, int size, int gap) throws Exception {
+        byte[] body = initial.reply(fault.matches("old|repeat") ? 1000 : 3000);
+        if (fault.equals("short") || fault.equals("abort")) {
+            // Only the batch lengths and, except for 6/7, first zero are known.
+            byte[] shortBatch = Arrays.copyOf(body, size - 1);
+            if (size != 7) {
+                System.arraycopy(body, 0, shortBatch, 1, size - 2);
+                shortBatch[0] = 0;
+            }
+            GatewayLab.gateway.writeData(shortBatch);
+        } else if (fault.matches("joined|drop|corrupt|repeat|trailing")) {
+            byte[] extra = new byte[size + 1];
+            System.arraycopy(body, 0, extra, fault.equals("trailing") ? 0 : 1, size);
+            if (fault.equals("corrupt")) extra[extra.length - 1] ^= 1;
+            GatewayLab.gateway.writeData(extra);
+        } else if (fault.equals("normal")) {
+            GatewayLab.gateway.writeData(body);
+        } else {
+            GatewayLab.gateway.writeData(new byte[]{0});
+            if (fault.equals("badcrc")) body[body.length-1] ^= 1;
+            if (!fault.equals("lone")) CombinedReplay.emit(System.nanoTime(), gap, body);
+            if (fault.equals("double"))
+                CombinedReplay.emit(System.nanoTime(), 100, initial.reply(1000));
+        }
+    }
+
     static void run(String fault, int size, int gap, String follow) throws Exception {
-        GatewayLab.require(Arrays.asList(7,9,13,15,37,41,45,57).contains(size), "size");
+        GatewayLab.require(Arrays.asList(7,9,13,15,17,23,25,37,39,41,45,57).contains(size), "size");
         GatewayLab.require(gap >= 0 && gap <= 900, "gap");
-        GatewayLab.require(fault.matches("short|zero|badcrc|normal|lone|double|abort|old|joined|drop|corrupt|repeat|trailing"), "fault");
-        GatewayLab.require(follow.matches("none|fresh|before|after|same|wrong|direct"), "follow");
+        boolean delayed = fault.equals("silent");
+        if (delayed) {
+            GatewayLab.require(size == 39 && gap == 0 &&
+                    follow.matches("late39|clean39|late27|control27"), "late fixture");
+        } else {
+            GatewayLab.require(fault.matches("short|zero|badcrc|normal|lone|double|abort|old|joined|drop|corrupt|repeat|trailing"), "fault");
+            GatewayLab.require(follow.matches("none|fresh|before|after|same|wrong|direct"), "follow");
+        }
         GatewayLab.stock();
         GatewayLab.port = LateReplies.LAB_PORT;
         EveningReplay.Observer peer = new EveningReplay.Observer();
         LateReplies.Block initial = block(size);
-        LateReplies.Block next = block(follow.equals("same") ? size : 27);
+        LateReplies.Block next = block(follow.equals("same") || follow.endsWith("39") ? size : 27);
         peer.expected = initial.query;
         GatewayLab.init(0, peer);
         try {
@@ -27,31 +59,25 @@ public final class BridgeReplay {
             System.out.println("READY");
             CombinedReplay.sent(3000);
             peer.expected = next.query;
-            byte[] body = initial.reply(fault.matches("old|repeat") ? 1000 : 3000);
-            if (fault.equals("short") || fault.equals("abort")) {
-                // Only the batch lengths and, except for 6/7, first zero are known.
-                byte[] shortBatch = Arrays.copyOf(body, size - 1);
-                if (size != 7) {
-                    System.arraycopy(body, 0, shortBatch, 1, size - 2);
-                    shortBatch[0] = 0;
-                }
-                GatewayLab.gateway.writeData(shortBatch);
-            } else if (fault.matches("joined|drop|corrupt|repeat|trailing")) {
-                byte[] extra = new byte[size + 1];
-                System.arraycopy(body, 0, extra, fault.equals("trailing") ? 0 : 1, size);
-                if (fault.equals("corrupt")) extra[extra.length - 1] ^= 1;
-                GatewayLab.gateway.writeData(extra);
-            } else if (fault.equals("normal")) {
-                GatewayLab.gateway.writeData(body);
-            } else {
-                GatewayLab.gateway.writeData(new byte[]{0});
-                if (fault.equals("badcrc")) body[body.length-1] ^= 1;
-                if (!fault.equals("lone")) CombinedReplay.emit(System.nanoTime(), gap, body);
-                if (fault.equals("double"))
-                    CombinedReplay.emit(System.nanoTime(), 100, initial.reply(1000));
-            }
+            if (!delayed) sendInitial(initial, fault, size, gap);
             GatewayLab.require("closed".equals(control.readLine()), "end of first exchange");
-            if (!follow.equals("none")) {
+            if (delayed) {
+                // Preserve only the measured 6630 ms from disappearance to reception.
+                // Clean control: the new reply, unlike the late one, requires a new query.
+                long closed = System.nanoTime();
+                if (!follow.equals("clean39"))
+                    CombinedReplay.emit(closed, 6630, initial.reply(1000));
+                long tx = CombinedReplay.sent(13000);
+                System.out.println("FORWARDED");
+                if (follow.equals("clean39")) {
+                    GatewayLab.require(tx >= closed && tx < closed + 6630000000L, "control timing");
+                    CombinedReplay.emit(closed, 6630, next.reply(3200));
+                }
+                if (follow.equals("control27")) {
+                    GatewayLab.require(tx > closed + 6630000000L, "control after delay");
+                    CombinedReplay.emit(tx, 319, next.reply(3200));
+                }
+            } else if (!follow.equals("none")) {
                 long tx = GatewayLab.forwarded(13000);
                 if (tx > 0) {
                     System.out.println("FORWARDED");

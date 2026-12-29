@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
-/** Offline driver fixture for the 119-tag read-only Late_V4 profile only.
+/** Offline driver fixture for read-only Late_V4 or Late_V4_31 with the same 18 blocks.
  *  Nothing is connected to a physical device. The only upstream is memory.
  *  One baseline cycle, one challenge, two observed control requests at most.
  */

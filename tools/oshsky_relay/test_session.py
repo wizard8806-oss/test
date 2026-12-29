@@ -25,6 +25,49 @@ def turn(message, text, status="completed"):
 
 
 class Binding(unittest.TestCase):
+    def test_memory_uses_windows_layout_and_handles_missing_smbios(self):
+        import ctypes
+
+        def read(status):
+            row = status._obj
+            self.assertEqual(row.length, 64)
+            row.total = 16310 << 20
+            row.available = 8560 << 20
+            return 1
+
+        def physical(size):
+            ctypes.cast(size, ctypes.POINTER(ctypes.c_uint64))[0] = 16384 << 10
+            return 1
+
+        kernel = Mock()
+        kernel.GlobalMemoryStatusEx.side_effect = read
+        kernel.GetPhysicallyInstalledSystemMemory.side_effect = physical
+        self.assertEqual(s.memory_summary(kernel),
+                         "ОЗУ · установлено 16384 МиБ · видно Windows 16310 МиБ · доступно 8560 МиБ")
+        kernel.GetPhysicallyInstalledSystemMemory.side_effect = lambda _: 0
+        self.assertNotIn("установлено", s.memory_summary(kernel))
+        kernel.GlobalMemoryStatusEx.side_effect = lambda _: 0
+        self.assertIn("не вернула", s.memory_summary(kernel))
+
+    def test_diagnostic_hides_raw_data_and_does_not_pick_another_thread(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "binding.json").write_text(json.dumps(dict(id=CHAT, project=str(root))))
+            row = {"id": CHAT, "source": "cli", "cwd": str(root)}
+            with patch.object(s, "rpc", return_value=[{"id": OTHER}, row]):
+                self.assertEqual(s.pick(root, root), CHAT)
+            with patch.object(s, "rpc", side_effect=PermissionError(13, CHAT, tmp)):
+                try:
+                    s.pick(root, root)
+                except PermissionError as exc:
+                    note = s.startup_error(exc)
+                else:
+                    self.fail("permission failure swallowed")
+            self.assertIn("список чатов", note)
+            self.assertIn("код 13", note)
+            self.assertNotIn(CHAT, note)
+            self.assertNotIn(tmp, note)
+
     def test_signed_task_hint_keeps_original_text_and_limits(self):
         original = dict(SPEC, mode="manual")
         hinted = r.desk_report_hint("desk-0042", original)

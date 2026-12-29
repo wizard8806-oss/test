@@ -13,7 +13,8 @@ if __name__ == "__main__" and not __package__:
     __package__ = path.name
 
 from .bridge import exchange
-from .combined_client import GATEWAY, SIZES, now, require
+from .association import SIZES
+from .combined_client import GATEWAY, now, require
 from .drain_client import Link, pause
 from .drain_trials import framed, request
 
@@ -118,7 +119,7 @@ def bare(size, batch, control, delay):
         except (BrokenPipeError, ConnectionResetError):
             data = b""
         require(not data or data == answer(27, 3200), "control data")
-        return ("bare", n, 0, -1, attempt, "accepted" if data else "refused")
+        return ("bare", n, 0, -1, attempt, "accepted" if data else "refused"), len(data)
     finally:
         link.close()
 
@@ -143,13 +144,15 @@ def trial(control, fault, size, follow, delay):
     end = first.recovery.closed
     print("closed", file=control, flush=True)
     if follow == "none":
-        attempt, status = -1, "-"
+        attempt, status, second_bytes = -1, "-", "-"
     else:
         pause(end.closed_ms + delay)
         attempt = now() - end.closed_ms
-        second = turn(size if follow == "same" else 27, SIZES, first)
-        status = second.status
-    return first.status, first.received, end.discarded, end.closed_ms-started, attempt, status
+        second = turn(size if follow in ("same", "late39", "clean39") else 27, SIZES, first)
+        status, second_bytes = second.status, second.received
+        if fault == "silent":
+            require(first.status == "timeout" and not first.received, "first timeout")
+    return (first.status, first.received, end.discarded, end.closed_ms-started, attempt, status), second_bytes
 
 
 def run(fault, size, gap, follow, delay):
@@ -157,6 +160,10 @@ def run(fault, size, gap, follow, delay):
     require(hashlib.sha256(Path("Gateway291.jar").read_bytes()).hexdigest() == GATEWAY,
             "wrong Gateway component")
     require(delay in (3000, 10000), "delay")
+    if fault == "silent":
+        require(size == 39 and gap == 0 and
+                (follow in ("late39", "late27") or
+                 (delay, follow) in ((3000, "clean39"), (10000, "control27"))), "late fixture")
     log_path = Path("logs/gateway.log")
     offset = log_path.stat().st_size if log_path.exists() else 0
     args = ["java", "-Xmx128m", "-XX:ActiveProcessorCount=2", "-Djava.awt.headless=true",
@@ -166,7 +173,7 @@ def run(fault, size, gap, follow, delay):
                           stderr=subprocess.STDOUT, text=True) as proc:
         try:
             require(any(line.strip() == "READY" for line in proc.stdout), "startup")
-            result = trial(proc.stdin, fault, size, follow, delay)
+            result, second_bytes = trial(proc.stdin, fault, size, follow, delay)
             log = proc.communicate("done\n", timeout=15)[0]
             require(proc.returncode == 0 and "DONE" in log.splitlines(), "peer verification")
             forwarded = "FORWARDED" in log.splitlines()
@@ -180,7 +187,7 @@ def run(fault, size, gap, follow, delay):
         finally:
             if proc.poll() is None:
                 proc.terminate()
-    print(fault, size, gap, follow, delay, *result, int(forwarded), sep=",")
+    print(fault, size, gap, follow, delay, *result, int(forwarded), second_bytes, sep=",")
 
 
 if __name__ == "__main__":

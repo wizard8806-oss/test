@@ -104,6 +104,8 @@ def threads(project, selected=None):
         params["includedThreadIds"] = [selected]
     items = {}
     for row in rpc(project, "thread/list", params):
+        if selected and row.get("id") != selected:
+            continue
         # 0.179.0 reports a TUI chat as source=vscode, originator=codex-tui.
         cli = row.get("source") == "cli" or (row.get("source") == "vscode"
                                              and row.get("originator") == "codex-tui")
@@ -430,11 +432,62 @@ def launch(action, home, project):
             time.sleep(30)
 
 
+def memory_summary(kernel):
+    """Read aggregate host memory for the local console only."""
+    import ctypes as c
+
+    class Status(c.Structure):
+        _fields_ = [("length", c.c_uint32), ("load", c.c_uint32),
+                    ("total", c.c_uint64), ("available", c.c_uint64),
+                    ("other", c.c_uint64 * 5)]
+
+    status = Status(length=c.sizeof(Status))
+    installed = c.c_uint64()
+    if not kernel.GlobalMemoryStatusEx(c.byref(status)):
+        return "ОЗУ · Windows не вернула данные"
+    parts = ["ОЗУ"]
+    if kernel.GetPhysicallyInstalledSystemMemory(c.byref(installed)):
+        parts.append(f"установлено {installed.value // 1024} МиБ")
+    parts.extend((f"видно Windows {status.total >> 20} МиБ",
+                  f"доступно {status.available >> 20} МиБ"))
+    return " · ".join(parts)
+
+
+def startup_error(exc):
+    # Never include exception text, command arguments, paths, or chat identifiers.
+    if isinstance(exc, r.Error):
+        return str(exc)
+    stages = {
+        "main": "профиль Windows", "launch": "папка приёмника",
+        "load_pair": "комплект", "single_instance": "блокировка приёмника",
+        "pick": "сохранённая привязка", "threads": "список чатов",
+        "_request": "связь с Codex CLI", "__init__": "подготовка обмена",
+        "one_window": "открытие чата", "atomic": "сохранение состояния",
+    }
+    stage, line = "начало", 0
+    trace = exc.__traceback__
+    while trace:
+        frame = trace.tb_frame
+        name = frame.f_code.co_name
+        if frame.f_globals.get("__name__") in (__name__, r.__name__, stand.__name__) and name in stages:
+            stage, line = stages[name], trace.tb_lineno
+        trace = trace.tb_next
+    code = getattr(exc, "winerror", None) or getattr(exc, "errno", None)
+    suffix = f" · код {code}" if type(code) is int else ""
+    return f"Приёмник · {stage} · строка {line} · {type(exc).__name__}{suffix}"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=("connect", "resume", "work", "auto-review"))
     action = parser.parse_args().action
     r.check(os.name == "nt", "Используйте на офисном компьютере Windows")
+    if action in ("work", "auto-review"):
+        import ctypes
+        try:
+            print(memory_summary(ctypes.WinDLL("kernel32.dll", winmode=0x800)), flush=True)
+        except (OSError, AttributeError):
+            print("ОЗУ · показания недоступны", flush=True)
     home = Path(os.environ["LOCALAPPDATA"]) / "OshskyRelay-v1"
     project = (Path.home() / "CodexProjects/pump-station").resolve()
     r.check((project / ".git").exists(), "Не найден проект pump-station")
@@ -447,6 +500,6 @@ if __name__ == "__main__":
     try:
         main()
     except (r.Error, OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
-        sys.exit(str(exc) if isinstance(exc, r.Error) else "Не удалось открыть рабочую привязку.")
+        sys.exit(startup_error(exc))
     except (EOFError, KeyboardInterrupt):
         print("Приём остановлен.")

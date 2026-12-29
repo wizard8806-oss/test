@@ -3,7 +3,8 @@ import csv
 from pathlib import Path
 import unittest
 
-from oshsky_gateway_lab.bridge import exchange
+from oshsky_gateway_lab.association import SIZES
+from oshsky_gateway_lab.bridge import LAB_SIZES, exchange
 from oshsky_gateway_lab.bridge_trials import Pair, matrix, run
 from oshsky_gateway_lab.drain_trials import framed, request, response
 
@@ -15,7 +16,8 @@ NORMAL = [(0, "client", REQUEST), (40, "peer", FRAME)]
 
 class Guard(unittest.TestCase):
     def test_splits_and_cancel(self):
-        self.assertEqual(matrix(), (1972, 5423, 493, 126))
+        self.assertEqual(set(LAB_SIZES), set(SIZES) | {27})
+        self.assertEqual(matrix(), (2788, 7667, 697, 182))
 
     def test_reject_before_forwarding(self):
         for data in (b"", REQUEST[:6], REQUEST + REQUEST, request(9),
@@ -87,6 +89,32 @@ class Guard(unittest.TestCase):
 
 
 class RecordedBridge(unittest.TestCase):
+    def test_new_sizes_and_stand_delay(self):
+        path = Path(__file__).resolve().parents[1] / "docs/reports/oshsky-bridge-ram-20261229.csv"
+        with path.open(encoding="utf8", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        index = {(r["fault"], int(r["expected"]), r["follow"], int(r["wait_ms"])): r for r in rows}
+        self.assertEqual(len(index), len(rows))
+        self.assertEqual(len(index), 28)
+        for length in (17, 23, 25, 39):
+            for fault, expect in (("normal", "accepted"), ("repeat", "ambiguous"), ("corrupt", "CRC")):
+                self.assertEqual(index[fault, length, "none", 3000]["first"], expect)
+        for delay in (3000, 10000):
+            plain = index["abort", 23, "direct", delay]
+            drained = index["abort", 23, "fresh", delay]
+            self.assertEqual((plain["second"], plain["forwarded"]), ("refused", "0"))
+            self.assertEqual((drained["received"], drained["discarded"]), ("1", "21"))
+            self.assertEqual((drained["second"], drained["forwarded"]), ("accepted", "1"))
+        for delay, follow, expected, size in (
+                (3000, "late39", "ambiguous", 39), (3000, "clean39", "ambiguous", 39),
+                (3000, "late27", "excess bytes", 39), (10000, "late39", "timeout", 0),
+                (10000, "late27", "timeout", 0), (10000, "control27", "accepted", 27)):
+            row = index["silent", 39, follow, delay]
+            self.assertEqual(row["first"], "timeout")
+            self.assertGreaterEqual(int(row["first_end_ms"]), 5000)
+            self.assertGreaterEqual(int(row["retry_ms"]), delay)
+            self.assertEqual((row["second"], int(row["second_received"])), (expected, size))
+
     @classmethod
     def setUpClass(cls):
         path = Path(__file__).resolve().parents[1] / "docs/reports/oshsky-bridge-20261229.csv"

@@ -1,0 +1,29 @@
+fault,expected,gap_ms,follow,wait_ms,first,received,discarded,first_end_ms,retry_ms,second,forwarded,second_received
+abort,23,0,after,3000,cancelled,1,21,40,3003,second,1,50
+abort,23,0,before,3000,cancelled,1,21,35,3002,byte count,1,23
+abort,23,0,direct,10000,bare,1,0,-1,10000,refused,0,0
+abort,23,0,direct,3000,bare,1,0,-1,3000,refused,0,0
+abort,23,0,fresh,10000,cancelled,1,21,28,10000,accepted,1,27
+abort,23,0,fresh,3000,cancelled,1,21,41,3000,accepted,1,27
+abort,23,0,same,3000,cancelled,1,21,32,3000,ambiguous,1,23
+abort,23,0,wrong,3000,cancelled,1,21,17,3000,byte count,1,23
+corrupt,17,0,none,3000,CRC,18,0,34,-1,-,0,-
+corrupt,23,0,none,3000,CRC,24,0,21,-1,-,0,-
+corrupt,25,0,none,3000,CRC,26,0,15,-1,-,0,-
+corrupt,39,0,none,3000,CRC,40,0,19,-1,-,0,-
+normal,17,0,none,3000,accepted,17,0,519,-1,-,0,-
+normal,23,0,none,3000,accepted,23,0,557,-1,-,0,-
+normal,25,0,none,3000,accepted,25,0,532,-1,-,0,-
+normal,39,0,none,3000,accepted,39,0,523,-1,-,0,-
+repeat,17,0,none,3000,ambiguous,18,0,521,-1,-,0,-
+repeat,23,0,none,3000,ambiguous,24,0,528,-1,-,0,-
+repeat,25,0,none,3000,ambiguous,26,0,523,-1,-,0,-
+repeat,39,0,none,3000,ambiguous,40,0,551,-1,-,0,-
+short,23,0,fresh,3000,incomplete,22,0,523,3001,accepted,1,27
+silent,39,0,clean39,3000,timeout,0,0,5010,3000,ambiguous,1,39
+silent,39,0,control27,10000,timeout,0,0,5008,10000,accepted,1,27
+silent,39,0,late27,10000,timeout,0,0,5045,10001,timeout,1,0
+silent,39,0,late27,3000,timeout,0,0,5006,3000,excess bytes,1,39
+silent,39,0,late39,10000,timeout,0,0,5013,10000,timeout,1,0
+silent,39,0,late39,3000,timeout,0,0,5014,3000,ambiguous,1,39
+zero,23,265,none,3000,accepted,24,0,790,-1,-,0,-

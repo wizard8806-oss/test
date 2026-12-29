@@ -30,6 +30,11 @@ public final class EveningReplay {
                 ByteBuf packet = (ByteBuf)message;
                 byte[] data = new byte[8];
                 if (packet.readableBytes() == 22) packet.getBytes(packet.readerIndex()+11, data);
+                // Stock 2.9.1 adds one byte after the final EF of this exact
+                // synthetic request. Do not accept arbitrary longer envelopes.
+                if (packet.readableBytes() == 23 && io.netty.buffer.ByteBufUtil.hexDump(packet)
+                        .equals("ab01000000000000000000010300840011c5ef1011f7cd"))
+                    packet.getBytes(packet.readerIndex()+11, data);
                 GatewayLab.tx.add(Arrays.equals(data,expected) ? System.nanoTime() : -1L);
                 promise.setSuccess();
             } finally { ReferenceCountUtil.release(message); }

@@ -13,7 +13,8 @@ from .zero_stream import ReadStream, Rejected
 
 
 PART_MS = 500
-LAB_SIZES = (7, 9, 13, 15, 27, 37, 41, 45, 57)
+# All response sizes in the 18-read V4 cycle plus the unused 27-byte control.
+LAB_SIZES = (7, 9, 13, 15, 17, 23, 25, 27, 37, 39, 41, 45, 57)
 
 
 @dataclass(frozen=True)
