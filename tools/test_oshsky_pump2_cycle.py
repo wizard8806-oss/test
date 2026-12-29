@@ -1,0 +1,39 @@
+"""Verify the timing fixture and the limits of its independent upstreams."""
+from concurrent.futures import ThreadPoolExecutor
+from unittest import TestCase
+from unittest.mock import patch
+
+from oshsky_gateway_lab import association, pump2_cycle as lab
+from oshsky_gateway_lab.drain_trials import response
+
+
+class PumpCycle(TestCase):
+    def test_intervals(self):
+        self.assertEqual(lab.SIZES, association.SIZES)
+        self.assertEqual((len(lab.REPLY_MS), len(lab.GAPS_MS)), (18, 18))
+        self.assertEqual((sum(lab.REPLY_MS), sum(lab.GAPS_MS)), (5723, 1332))
+
+    def test_period_includes_last_gap_but_excludes_boundary_response(self):
+        clock = [0]
+
+        def advance(seconds):
+            clock[0] += round(seconds * 1e9)
+
+        def service(_, step, mode):
+            advance(lab.REPLY_MS[step % 18] / 1000)
+            return True
+
+        with patch.object(lab.time, "monotonic_ns", lambda: clock[0]), \
+                patch.object(lab.time, "sleep", advance), patch.object(lab, "run_read", service):
+            self.assertEqual(lab.cycle(None, "direct"), (18, 7055, 6019))
+        self.assertEqual(clock[0], (7055 + 253) * 1_000_000)
+
+    def test_fourth_read_needs_independent_source(self):
+        with ThreadPoolExecutor(max_workers=1) as worker, \
+                patch.object(lab, "REPLY_MS", (1,) * 18):
+            for mode in ("direct", "bridge"):
+                self.assertEqual(lab.run_read(worker, 3, mode), response(57, 1003))
+            self.assertIsNone(lab.run_read(worker, 3, "history"))
+            for step, mode in ((-1, "direct"), (91, "bridge"), (0, "send")):
+                with self.assertRaises(RuntimeError):
+                    lab.run_read(worker, step, mode)

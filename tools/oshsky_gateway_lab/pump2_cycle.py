@@ -1,0 +1,102 @@
+"""Time a series of independent, one-use FC03 simulators on private pipes.
+
+The fake source cannot retain a reply across calls. The history control models
+what happens if that guarantee is lost. No sockets, files or driver calls.
+"""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, closing
+from multiprocessing import Pipe
+from multiprocessing.connection import wait
+from pathlib import Path
+import sys
+import time
+
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    __package__ = "oshsky_gateway_lab"
+
+from .bridge import exchange
+from .drain_trials import request, response
+from .pump2_pipes import Pair, Peer, read, require
+from .zero_stream import valid_crc
+
+
+# Only lengths and intervals from the median of five complete V4 cycles.
+SIZES = (13, 57, 45, 57, 9, 23, 7, 7, 37, 15, 7, 57, 39, 9, 17, 41, 25, 45)
+REPLY_MS = (253, 368, 301, 384, 301, 317, 249, 305, 334, 285, 331, 335,
+            306, 281, 337, 344, 324, 368)
+GAPS_MS = (32, 16, 15, 17, 15, 18, 30, 15, 15, 15, 19, 10, 16, 15, 17, 19, 12, 1036)
+
+
+def _source(rx, tx, step):
+    i = step % len(SIZES)
+    with closing(tx):
+        require(wait([rx], 6), "missing request")
+        raw = read(rx)
+        require(raw == request(SIZES[i]) and valid_crc(raw), "unexpected request")
+        time.sleep(REPLY_MS[i] / 1000)
+        tx.send_bytes(response(SIZES[i], 1000 + step))
+        require(wait([rx], 6) and not read(rx), "extra request or missing EOF")
+
+
+def run_read(worker, step, mode):
+    """One checked response. The history control stops at the first collision."""
+    require(mode in ("direct", "bridge", "history") and 0 <= step <= 90, "fixture")
+    size = SIZES[step % len(SIZES)]
+    with ExitStack() as stack:
+        def channel():
+            return tuple(stack.enter_context(end) for end in Pipe(duplex=False))
+
+        rx, send = channel()
+        receive, tx = channel()
+        task = worker.submit(_source, rx, tx, step)
+        if mode == "direct":
+            send.send_bytes(request(size))
+            require(wait([receive], 6), "source timeout")
+            frame = read(receive)
+            send.close()
+            require(wait([receive], 1) and not read(receive), "extra source data")
+        else:
+            client, submit = channel()
+            result, output = channel()
+            pair = Pair(client, output, Peer(send, receive))
+            submit.send_bytes(request(size))
+            old = SIZES[:step] if mode == "history" else ()
+            outcome = exchange(pair, size, history=old)
+            output.close()
+            frame = read(result)
+            require(outcome.received == size and outcome.recovery.closed.reason == "eof",
+                    "incomplete exchange")
+            if size in old:
+                require(outcome.status == "ambiguous" and not frame, "history check failed")
+                task.result(timeout=1)
+                return None
+            require(outcome.status == "accepted" and frame and not read(result),
+                    "missing or duplicate output")
+        task.result(timeout=1)
+        require(frame == response(size, 1000 + step) and valid_crc(frame), "frame mismatch")
+        return frame
+
+
+def cycle(worker, mode):
+    """Start of call 1 to start of call 19, including the final idle time."""
+    start = time.monotonic_ns()
+    for step in range(len(SIZES) + 1):
+        if step == len(SIZES):
+            boundary = time.monotonic_ns()
+        if run_read(worker, step, mode) is None:
+            require(mode == "history" and step == 3, "unexpected rejection")
+            return step, None, None
+        if step == len(SIZES) - 1:
+            last = time.monotonic_ns()
+        if step < len(SIZES):
+            time.sleep(GAPS_MS[step] / 1000)
+    require(mode != "history", "collision missed")
+    return len(SIZES), (boundary - start) / 1e6, (last - start) / 1e6
+
+
+if __name__ == "__main__":
+    print("mode completed cycle_ms last_ms", flush=True)
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        for mode in ("direct", "bridge", "bridge", "direct", "history"):
+            print(mode, *cycle(worker, mode), flush=True)
