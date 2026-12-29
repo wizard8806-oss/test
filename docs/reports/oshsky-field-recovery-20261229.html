@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>«Ошский» · разбор десяти сбоев</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1520;color:#e8f2fa;font:16px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:970px;margin:auto;padding:26px}
+small{color:#76e5ce;font-size:14px}
+h1{font-size:clamp(24px,4vw,35px);line-height:1.14;letter-spacing:-.02em;margin:8px 0}
+h2{font-size:19px;margin:0 0 8px}
+p{color:#c2d0dd;margin:10px 0}
+section{display:grid;grid-template-columns:1.05fr 1fr;background:#142434;margin:20px 0;border-radius:8px}
+article{padding:18px;min-width:0}
+article+article{border-left:1px solid #3a5061}
+button{cursor:pointer;color:inherit;background:#20354a;font:inherit;border:none}
+button:focus-visible{outline:3px solid white;outline-offset:1px}
+#grid{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:1.1fr 1fr .8fr;gap:4px;align-items:center;border-radius:4px;padding:9px 10px;text-align:left;font-size:14px}
+.head{color:#acbdce;font-size:13px}
+.row span:last-child{text-align:right}
+.row[aria-pressed=true]{background:#29485d;box-shadow:inset 3px 0 #80dfff}
+.amber{color:#ffd381}
+.red{color:#ffaca0}
+.green{color:#82e1c5}
+#detail{display:grid;gap:8px;margin:16px 0}
+#detail div{display:grid;grid-template-columns:1.25fr 1fr;gap:4px;align-items:center}
+#detail b{text-align:right}
+#status{padding:12px;background:#0b1a25;border-radius:5px}
+#controls{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#controls button{padding:6px 9px;border-radius:4px;font-size:14px}
+#controls button[aria-pressed=true]{color:#0c2232;background:#7ce7ce}
+.foot{font-size:14px;color:#afc4d6}
+.scale{height:10px;border-radius:4px;background:#31495b;overflow:hidden}
+#bar{height:100%;background:#70dbca}
+#bar.red{background:#ffac92}
+@media(max-width:740px){section{grid-template-columns:1fr}article+article{border-left:0;border-top:1px solid #3a5061}main{padding:13px}article{padding:14px}.row{padding:7px;font-size:14px}#detail{font-size:14px}}
+</style>
+<main>
+<small>Кут «Ошский» · журнал 29 декабря 2026 · часы офиса</small>
+<h1>Почему пропали показания на 24 минуты</h1>
+<p>В 10:56 шлюз получил 6 байт при ожидаемых 7. Затем он 136 раз отклонил подключение. Счётчик ПЛК снова изменился в 11:19:58. Данные внутри паузы неизвестны.</p>
+<section>
+<article>
+<h2>Десять сбоев за утро</h2>
+<p class="foot">Выбери событие. В середине указаны размеры первых двух порций Gateway в байтах.</p>
+<div class="row head"><span>Время</span><span>Порции</span><span>Отказы</span></div>
+<div id="grid"></div>
+</article>
+<article>
+<h2 id="event"></h2>
+<div id="detail"></div>
+<p id="status" aria-live="polite"></p>
+<h2>Если дожидаться продолжения</h2>
+<p class="foot">Время ожидания в имитаторе, мс</p>
+<div id="controls" aria-label="Время ожидания"></div>
+<div class="scale"><div id="bar"></div></div>
+<p id="outcome" aria-live="polite"></p>
+<p id="counts" class="foot"></p>
+</article>
+</section>
+<h2>Что видно на двух версиях Gateway</h2>
+<p>У 2.9.1 и 3.0.1 совпали все 41 исход. При одном способе закрытия шлюз повторно отказал клиенту спустя 3 и 10 секунд. Во всех 12 опытах на каждой версии с завершением передачи и вычитыванием до конца потока запрос прошёл.</p>
+<p class="foot">Цвет обозначает различия сценариев. Зелёным выделена отдельная первая порция из одного байта, жёлтым — укороченная порция. Интервалы взяты из журналов. Содержимое продолжения и CRC неизвестны. Изменение времени на этой странице влияет только на расчёт.</p>
+</main>
+<script>
+const data=[["09:15:08,219",57,56,1,1,1,7268,0],["09:16:00,901",13,1,1,1,13,120,0],["09:16:51,011",9,8,1,1,1,13401,1],["10:54:34,406",41,1,1,1,41,85,0],["10:55:03,929",41,40,1,1,1,35418,3],["10:56:02,545",7,6,2,0,1,1425651,136],["11:20:16,169",57,1,1,1,57,125,0],["11:20:29,363",37,1,1,1,37,78,0],["11:21:03,791",15,1,1,1,15,79,0],["11:21:48,185",45,1,1,1,45,94,0]];
+const get=id=>document.getElementById(id);
+let index=5, wait=200;
+const fmt=ms=>ms<1000 ? ms+' мс':(ms/1000).toFixed(3).replace('.',',')+' с';
+const returnTimes={2:'09:17:11,735',4:'10:55:45,687',5:'11:19:54,537'};
+function draw(){
+ const [time,n,first,read,zero,second,delay,refusals]=data[index];
+ for(const [i,b] of [...get('grid').children].entries())b.setAttribute('aria-pressed',String(i===index));
+ for(const b of get('controls').children)b.setAttribute('aria-pressed',String(Number(b.textContent)===wait));
+ get('event').textContent='Событие в '+time;
+ const details=[['Ожидалось',n+' байт'],['Поступило сначала',first+' байт'],['Отметка MasterOPC',zero?'00':'2 негодных байта'],['Следующая порция',second+' байт'],['Между порциями',fmt(delay)],['Отказов шлюза',refusals]];
+ if(refusals)details.push(['Пересылка вернулась',returnTimes[index]]);
+ get('detail').replaceChildren();
+ for(const [name,value] of details){
+  const d=document.createElement('div'),b=document.createElement('b');b.textContent=value;d.append(name,b);get('detail').append(d);
+ }
+ get('status').textContent=first===1 ? 'Следующая порция по длине совпала с ожидаемым ответом. Подтвердить её содержимое по журналу нельзя.' :
+  (refusals ? 'После последнего отказа поступил один байт. Следующий запрос прошёл.' : 'Ответ короче ожидаемого. Отказов по занятости в этом эпизоде не было.');
+ const ok=delay<=wait && first===1;
+ get('bar').style.width=Math.min(100,100*delay/wait)+'%';
+ get('bar').className=ok?'':'red';
+ get('outcome').textContent=ok?'Вторая порция укладывается в срок. Нужна проверка целостности и свежести.':'Вторая порция пришла бы позже срока на '+fmt(delay-wait)+'.';
+ get('counts').textContent='В срок уложились бы '+data.filter(r=>r[2]===1&&r[6]<=wait).length+' из 6 продолжений после отдельного нуля. Для 4 укороченных порций времени не хватило бы ни разу.';
+}
+data.forEach(([time,n,first,read,zero,second,delay,refusals],i)=>{
+ const b=document.createElement('button');b.className='row';
+ for(const [text,style] of [[time.slice(0,8),''],[first+' + '+second,first===1?'green':'amber'],[String(refusals),refusals?'red':'']]){
+  const span=document.createElement('span');span.textContent=text;span.className=style;b.append(span);
+ }
+ b.onclick=()=>{index=i;draw()};get('grid').append(b);
+});
+for (const ms of [50,100,125,200,500]){
+ const b=document.createElement('button');b.textContent=ms;b.onclick=()=>{wait=ms;draw()};get('controls').append(b);
+}
+draw();
+</script>
+</html>
