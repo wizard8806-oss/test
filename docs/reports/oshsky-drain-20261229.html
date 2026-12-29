@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>Кут «Ошский» · остаток ответа и повторное подключение</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1520;color:#ebf3fa;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:940px;padding:24px}
+h1{font-size:clamp(23px,4vw,33px);margin:6px 0;line-height:1.16}
+h2{font-size:18px;margin:0 0 4px}
+p{margin:8px 0 14px;color:#bfcede}
+small{color:#6eead0;font-size:14px}
+nav,section{display:flex;gap:10px;flex-wrap:wrap}
+label,article{padding:13px;background:#152637;border-radius:7px}
+label{display:flex;align-items:center;gap:8px;cursor:pointer;flex:1 1 250px}
+select{background:#203b51;color:white;padding:5px;border:1px solid #56809a;font:inherit;border-radius:4px}
+li b{white-space:nowrap}
+li{grid-template-columns:84px 1fr!important}
+#why{font-size:15px;min-height:60px}
+input{width:20px;height:20px;accent-color:#63e1c9}
+section{margin:20px 0 12px}
+article{flex:1 1 310px;min-width:0}
+table{table-layout:fixed;width:100%;border-spacing:3px;text-align:center;font-size:14px}
+th,td{padding:0;height:35px}
+thead th{height:24px;font-weight:500;color:#b5ccdf}
+thead th:first-child{width:21%}
+button{display:block;height:100%;width:100%;font:inherit;border:0;border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{outline:2px solid white;outline-offset:0}
+:focus-visible{outline:3px solid #ffe485!important;outline-offset:0}
+.good{color:#7ff2cf;background:#143e3a}
+.bad{color:#ffb1a8;background:#532c31}
+.empty{color:#d3e0ed;background:#304355}
+#totals{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px}
+#totals span{padding:5px 9px;border-radius:4px}
+#events{padding:0;list-style:none;margin-top:16px}
+li{display:grid;grid-template-columns:68px 1fr;gap:8px;border-bottom:1px solid #34495e;padding:9px 0}
+li b{color:#93c7ee}
+#verdict{padding:12px;border-radius:5px;font-weight:600}
+.foot{font-size:14px}
+@media(max-width:550px){main{padding:14px 10px}article{padding:10px}table{font-size:13px}label{padding:9px}th,td{height:38px}#totals{font-size:14px}}
+</style>
+<main>
+<small>Кут «Ошский» · лабораторные данные · 29 декабря 2026</small>
+<h1>После закрытия может прийти старый ответ</h1>
+<p>В каждом опыте фильтр отбросил 37 байт и дождался конца потока. Через 3 секунды клиент подключился снова. Сравни, что попало бы на экран при разных правилах приёма.</p>
+<nav aria-label="Выбор опыта и способа проверки">
+<label>Запоздать может <select id="history"><option value="cycle">13 байт</option><option value="different">только 37 байт</option></select></label>
+<label><input type="checkbox" id="guard">Отклонять при совпадении длин</label>
+<label>Серия <select id="series"><option value="1">Первая</option><option value="2">Повторная</option></select></label>
+</nav>
+<div id="totals" aria-live="polite"></div>
+<section>
+<article>
+<h2>45 сочетаний задержек</h2>
+<p class="foot">Строка показывает время старого ответа от закрытия, столбец — задержку свежего от запроса. Оба значения заданы в миллисекундах. Выбери ячейку для разбора.</p>
+<table aria-label="Решение фильтра для каждого сочетания">
+<thead><tr><th>↓ / →</th><th>120</th><th>250</th><th>319</th><th>600</th><th>нет</th></tr></thead>
+<tbody id="grid"></tbody>
+</table>
+<p class="foot">«Нов.» — принято свежее показание. «Стар.» — за свежее принято старое. Прочерк означает отсутствие показания. Данные каждой серии получены через изолированный Gateway 2.9.1.</p>
+</article>
+<article id="story" aria-live="polite">
+<h2 id="current"></h2>
+<p class="foot">Очистка, время от закрытия и время от нового запроса со знаком «+»</p>
+<ol id="events"></ol>
+<div id="verdict"></div>
+<p id="why"></p>
+<p id="compare" class="foot"></p>
+</article>
+</section>
+<p class="foot">Новый ответ имеет длину 13 байт. Условие «только 37 байт» задаёт имитатор. В реальном цикле последний запрос не исключает запоздания более раннего 13-байтового кадра. Вывод о свежести только по длине для V4 преждевременен.</p>
+</main>
+<script>
+const rows = [[1,"cycle",9,-1,-1,37,2,3000,201,0,-1,-1,5006,"timeout","timeout"],[1,"cycle",9,-1,120,37,1,3000,202,0,128,-1,630,"new","ambiguous"],[1,"cycle",9,-1,250,37,1,3002,201,0,251,-1,752,"new","ambiguous"],[1,"cycle",9,-1,319,37,1,3001,200,0,322,-1,823,"new","ambiguous"],[1,"cycle",9,-1,600,37,3,3002,200,0,601,-1,1102,"new","ambiguous"],[1,"cycle",9,2900,-1,37,2,3001,200,0,-1,-1,5005,"timeout","timeout"],[1,"cycle",9,2900,120,37,1,3001,201,0,121,-1,628,"new","ambiguous"],[1,"cycle",9,2900,250,37,2,3005,201,0,251,-1,752,"new","ambiguous"],[1,"cycle",9,2900,319,37,4,3001,200,0,321,-1,823,"new","ambiguous"],[1,"cycle",9,2900,600,37,4,3000,201,0,602,-1,1103,"new","ambiguous"],[1,"cycle",9,3050,-1,37,1,3000,229,13,-1,-1,5003,"timeout","timeout"],[1,"cycle",9,3050,120,37,2,3001,200,13,121,-1,626,"new","ambiguous"],[1,"cycle",9,3050,250,37,3,3001,200,13,252,-1,753,"new","ambiguous"],[1,"cycle",9,3050,319,37,1,3001,200,13,320,-1,821,"new","ambiguous"],[1,"cycle",9,3050,600,37,1,3001,200,13,602,-1,1103,"new","ambiguous"],[1,"cycle",9,3150,-1,37,8,3000,200,13,-1,-1,5006,"timeout","timeout"],[1,"cycle",9,3150,120,37,1,3000,200,13,121,-1,623,"new","ambiguous"],[1,"cycle",9,3150,250,37,6,3001,200,13,252,-1,754,"new","ambiguous"],[1,"cycle",9,3150,319,37,1,3005,200,13,320,-1,821,"new","ambiguous"],[1,"cycle",9,3150,600,37,6,3000,201,13,601,-1,1102,"new","ambiguous"],[1,"cycle",9,3250,-1,37,5,3002,200,0,50,-1,551,"old","ambiguous"],[1,"cycle",9,3250,120,37,1,3002,201,0,50,121,121,"second","second"],[1,"cycle",9,3250,250,37,2,3000,201,0,49,251,251,"second","second"],[1,"cycle",9,3250,319,37,0,3001,200,0,50,320,320,"second","second"],[1,"cycle",9,3250,600,37,6,3001,201,0,54,-1,556,"old","ambiguous"],[1,"cycle",9,3400,-1,37,4,3001,201,0,199,-1,700,"old","ambiguous"],[1,"cycle",9,3400,120,37,4,3003,200,0,122,198,198,"second","second"],[1,"cycle",9,3400,250,37,1,3003,200,0,198,251,251,"second","second"],[1,"cycle",9,3400,319,37,2,3000,201,0,199,320,320,"second","second"],[1,"cycle",9,3400,600,37,2,3001,200,0,202,602,602,"second","second"],[1,"cycle",9,3650,-1,37,1,3000,200,0,458,-1,960,"old","ambiguous"],[1,"cycle",9,3650,120,37,1,3001,200,0,121,450,450,"second","second"],[1,"cycle",9,3650,250,37,2,3004,200,0,251,447,447,"second","second"],[1,"cycle",9,3650,319,37,1,3000,201,0,324,450,450,"second","second"],[1,"cycle",9,3650,600,37,1,3010,200,0,441,601,601,"second","second"],[1,"cycle",9,3950,-1,37,1,3001,200,0,751,-1,1252,"old","ambiguous"],[1,"cycle",9,3950,120,37,3,3001,200,0,121,-1,623,"new","ambiguous"],[1,"cycle",9,3950,250,37,1,3006,201,0,251,744,744,"second","second"],[1,"cycle",9,3950,319,37,1,3003,200,0,320,748,748,"second","second"],[1,"cycle",9,3950,600,37,4,3001,200,0,601,749,749,"second","second"],[1,"cycle",9,4250,-1,37,0,3001,200,0,1054,-1,1556,"old","ambiguous"],[1,"cycle",9,4250,120,37,0,3000,200,0,122,-1,632,"new","ambiguous"],[1,"cycle",9,4250,250,37,2,3009,200,0,252,-1,754,"new","ambiguous"],[1,"cycle",9,4250,319,37,11,3004,201,0,320,-1,822,"new","ambiguous"],[1,"cycle",9,4250,600,37,4,3000,201,0,601,1051,1051,"second","second"],[1,"different",9,-1,-1,37,1,3000,201,0,-1,-1,5006,"timeout","timeout"],[1,"different",9,-1,120,37,5,3002,200,0,121,-1,624,"new","new"],[1,"different",9,-1,250,37,2,3001,200,0,252,-1,756,"new","new"],[1,"different",9,-1,319,37,5,3000,201,0,319,-1,821,"new","new"],[1,"different",9,-1,600,37,3,3000,201,0,601,-1,1105,"new","new"],[1,"different",9,2900,-1,37,3,3001,201,0,-1,-1,5006,"timeout","timeout"],[1,"different",9,2900,120,37,2,3001,201,0,122,-1,624,"new","new"],[1,"different",9,2900,250,37,3,3017,201,0,251,-1,755,"new","new"],[1,"different",9,2900,319,37,1,3000,200,0,320,-1,822,"new","new"],[1,"different",9,2900,600,37,3,3000,201,0,601,-1,1103,"new","new"],[1,"different",9,3050,-1,37,1,3001,200,37,-1,-1,5007,"timeout","timeout"],[1,"different",9,3050,120,37,5,3001,200,37,124,-1,632,"new","new"],[1,"different",9,3050,250,37,1,3003,200,37,251,-1,753,"new","new"],[1,"different",9,3050,319,37,1,3000,200,37,320,-1,821,"new","new"],[1,"different",9,3050,600,37,1,3001,201,37,600,-1,1102,"new","new"],[1,"different",9,3150,-1,37,1,3002,200,37,-1,-1,5006,"timeout","timeout"],[1,"different",9,3150,120,37,1,3001,200,37,122,-1,623,"new","new"],[1,"different",9,3150,250,37,1,3001,201,37,254,-1,756,"new","new"],[1,"different",9,3150,319,37,3,3001,201,37,323,-1,824,"new","new"],[1,"different",9,3150,600,37,3,3001,200,37,604,-1,1106,"new","new"],[1,"different",9,3250,-1,37,3,3004,201,0,46,-1,47,"excess bytes","excess bytes"],[1,"different",9,3250,120,37,5,3001,200,0,49,-1,49,"excess bytes","excess bytes"],[1,"different",9,3250,250,37,1,3001,201,0,51,-1,51,"excess bytes","excess bytes"],[1,"different",9,3250,319,37,2,3001,200,0,49,-1,49,"excess bytes","excess bytes"],[1,"different",9,3250,600,37,1,3001,200,0,50,-1,51,"excess bytes","excess bytes"],[1,"different",9,3400,-1,37,1,3000,204,0,196,-1,196,"excess bytes","excess bytes"],[1,"different",9,3400,120,37,2,3000,202,0,121,199,199,"second","second"],[1,"different",9,3400,250,37,2,3002,201,0,200,-1,202,"excess bytes","excess bytes"],[1,"different",9,3400,319,37,6,3001,200,0,202,-1,202,"excess bytes","excess bytes"],[1,"different",9,3400,600,37,3,3002,200,0,201,-1,201,"excess bytes","excess bytes"],[1,"different",9,3650,-1,37,1,3001,201,0,448,-1,449,"excess bytes","excess bytes"],[1,"different",9,3650,120,37,1,3000,201,0,121,450,450,"second","second"],[1,"different",9,3650,250,37,1,3001,200,0,251,450,450,"second","second"],[1,"different",9,3650,319,37,1,3001,200,0,322,450,450,"second","second"],[1,"different",9,3650,600,37,1,3001,201,0,449,-1,449,"excess bytes","excess bytes"],[1,"different",9,3950,-1,37,1,3001,200,0,751,-1,751,"excess bytes","excess bytes"],[1,"different",9,3950,120,37,4,3000,201,0,121,-1,622,"new","new"],[1,"different",9,3950,250,37,1,3001,200,0,251,752,752,"new","new"],[1,"different",9,3950,319,37,1,3001,200,0,321,750,750,"second","second"],[1,"different",9,3950,600,37,2,3001,200,0,601,754,754,"second","second"],[1,"different",9,4250,-1,37,1,3001,200,0,1051,-1,1051,"excess bytes","excess bytes"],[1,"different",9,4250,120,37,2,3001,200,0,122,-1,624,"new","new"],[1,"different",9,4250,250,37,5,3001,200,0,251,-1,753,"new","new"],[1,"different",9,4250,319,37,1,3000,201,0,320,-1,822,"new","new"],[1,"different",9,4250,600,37,1,3001,200,0,604,-1,1106,"new","new"],[2,"cycle",9,-1,-1,37,1,3002,200,0,-1,-1,5009,"timeout","timeout"],[2,"cycle",9,-1,120,37,2,3003,202,0,127,-1,628,"new","ambiguous"],[2,"cycle",9,-1,250,37,1,3001,201,0,251,-1,752,"new","ambiguous"],[2,"cycle",9,-1,319,37,1,3001,201,0,323,-1,825,"new","ambiguous"],[2,"cycle",9,-1,600,37,2,3000,205,0,617,-1,1119,"new","ambiguous"],[2,"cycle",9,2900,-1,37,3,3002,200,0,-1,-1,5009,"timeout","timeout"],[2,"cycle",9,2900,120,37,4,3001,200,0,121,-1,623,"new","ambiguous"],[2,"cycle",9,2900,250,37,3,3001,200,0,251,-1,753,"new","ambiguous"],[2,"cycle",9,2900,319,37,3,3006,200,0,320,-1,822,"new","ambiguous"],[2,"cycle",9,2900,600,37,2,3000,201,0,600,-1,1103,"new","ambiguous"],[2,"cycle",9,3050,-1,37,4,3001,200,13,-1,-1,5004,"timeout","timeout"],[2,"cycle",9,3050,120,37,8,3000,200,13,121,-1,623,"new","ambiguous"],[2,"cycle",9,3050,250,37,1,3002,201,13,251,-1,753,"new","ambiguous"],[2,"cycle",9,3050,319,37,3,3001,200,13,320,-1,822,"new","ambiguous"],[2,"cycle",9,3050,600,37,1,3001,201,13,601,-1,1103,"new","ambiguous"],[2,"cycle",9,3150,-1,37,3,3001,200,13,-1,-1,5005,"timeout","timeout"],[2,"cycle",9,3150,120,37,1,3001,200,13,121,-1,623,"new","ambiguous"],[2,"cycle",9,3150,250,37,1,3001,201,13,251,-1,753,"new","ambiguous"],[2,"cycle",9,3150,319,37,2,3001,200,13,321,-1,822,"new","ambiguous"],[2,"cycle",9,3150,600,37,2,3001,201,13,603,-1,1105,"new","ambiguous"],[2,"cycle",9,3250,-1,37,1,3001,200,0,49,-1,551,"old","ambiguous"],[2,"cycle",9,3250,120,37,1,3006,201,0,44,121,121,"second","second"],[2,"cycle",9,3250,250,37,3,3000,200,0,50,253,253,"second","second"],[2,"cycle",9,3250,319,37,1,3001,200,0,50,320,320,"second","second"],[2,"cycle",9,3250,600,37,2,3000,201,0,49,-1,551,"old","ambiguous"],[2,"cycle",9,3400,-1,37,4,3001,200,0,200,-1,707,"old","ambiguous"],[2,"cycle",9,3400,120,37,1,3010,201,0,121,190,190,"second","second"],[2,"cycle",9,3400,250,37,1,3013,201,0,188,251,251,"second","second"],[2,"cycle",9,3400,319,37,1,3001,200,0,200,320,320,"second","second"],[2,"cycle",9,3400,600,37,2,3001,205,0,195,601,601,"second","second"],[2,"cycle",9,3650,-1,37,10,3005,200,0,446,-1,950,"old","ambiguous"],[2,"cycle",9,3650,120,37,1,3003,200,0,121,452,452,"second","second"],[2,"cycle",9,3650,250,37,4,3012,200,0,254,439,439,"second","second"],[2,"cycle",9,3650,319,37,3,3006,201,0,320,444,444,"second","second"],[2,"cycle",9,3650,600,37,5,3004,200,0,452,620,620,"second","second"],[2,"cycle",9,3950,-1,37,1,3002,201,0,755,-1,1256,"old","ambiguous"],[2,"cycle",9,3950,120,37,3,3009,200,0,126,-1,628,"new","ambiguous"],[2,"cycle",9,3950,250,37,1,3002,200,0,251,749,749,"second","second"],[2,"cycle",9,3950,319,37,1,3001,200,0,324,750,750,"second","second"],[2,"cycle",9,3950,600,37,2,3003,201,0,601,758,759,"second","second"],[2,"cycle",9,4250,-1,37,1,3000,201,0,1050,-1,1552,"old","ambiguous"],[2,"cycle",9,4250,120,37,6,3001,200,0,128,-1,630,"new","ambiguous"],[2,"cycle",9,4250,250,37,1,3003,200,0,251,-1,753,"new","ambiguous"],[2,"cycle",9,4250,319,37,2,3001,201,0,319,-1,820,"new","ambiguous"],[2,"cycle",9,4250,600,37,2,3000,201,0,601,1050,1050,"second","second"],[2,"different",9,-1,-1,37,1,3001,200,0,-1,-1,5006,"timeout","timeout"],[2,"different",9,-1,120,37,3,3000,212,0,129,-1,632,"new","new"],[2,"different",9,-1,250,37,1,3001,200,0,251,-1,753,"new","new"],[2,"different",9,-1,319,37,1,3001,200,0,320,-1,822,"new","new"],[2,"different",9,-1,600,37,1,3001,201,0,606,-1,1108,"new","new"],[2,"different",9,2900,-1,37,7,3002,201,0,-1,-1,5006,"timeout","timeout"],[2,"different",9,2900,120,37,1,3001,201,0,121,-1,624,"new","new"],[2,"different",9,2900,250,37,1,3001,201,0,250,-1,752,"new","new"],[2,"different",9,2900,319,37,3,3001,200,0,320,-1,828,"new","new"],[2,"different",9,2900,600,37,2,3000,204,0,615,-1,1117,"new","new"],[2,"different",9,3050,-1,37,4,3001,200,37,-1,-1,5006,"timeout","timeout"],[2,"different",9,3050,120,37,4,3002,200,37,121,-1,623,"new","new"],[2,"different",9,3050,250,37,1,3001,200,37,251,-1,753,"new","new"],[2,"different",9,3050,319,37,1,3001,200,37,331,-1,833,"new","new"],[2,"different",9,3050,600,37,2,3001,201,37,600,-1,1101,"new","new"],[2,"different",9,3150,-1,37,3,3009,200,37,-1,-1,5007,"timeout","timeout"],[2,"different",9,3150,120,37,1,3000,200,37,121,-1,627,"new","new"],[2,"different",9,3150,250,37,1,3001,200,37,251,-1,753,"new","new"],[2,"different",9,3150,319,37,1,3001,200,37,326,-1,827,"new","new"],[2,"different",9,3150,600,37,1,3000,200,37,601,-1,1103,"new","new"],[2,"different",9,3250,-1,37,5,3004,201,0,46,-1,46,"excess bytes","excess bytes"],[2,"different",9,3250,120,37,2,3000,201,0,50,-1,50,"excess bytes","excess bytes"],[2,"different",9,3250,250,37,2,3002,201,0,48,-1,48,"excess bytes","excess bytes"],[2,"different",9,3250,319,37,3,3004,201,0,47,-1,47,"excess bytes","excess bytes"],[2,"different",9,3250,600,37,2,3000,201,0,50,-1,51,"excess bytes","excess bytes"],[2,"different",9,3400,-1,37,1,3001,201,0,199,-1,199,"excess bytes","excess bytes"],[2,"different",9,3400,120,37,1,3002,201,0,121,198,198,"second","second"],[2,"different",9,3400,250,37,1,3003,201,0,197,-1,197,"excess bytes","excess bytes"],[2,"different",9,3400,319,37,3,3000,201,0,201,-1,201,"excess bytes","excess bytes"],[2,"different",9,3400,600,37,3,3000,201,0,200,-1,200,"excess bytes","excess bytes"],[2,"different",9,3650,-1,37,5,3002,201,0,450,-1,450,"excess bytes","excess bytes"],[2,"different",9,3650,120,37,1,3001,201,0,122,450,450,"second","second"],[2,"different",9,3650,250,37,3,3000,200,0,255,451,451,"second","second"],[2,"different",9,3650,319,37,5,3002,201,0,320,448,448,"second","second"],[2,"different",9,3650,600,37,2,3004,201,0,446,-1,446,"excess bytes","excess bytes"],[2,"different",9,3950,-1,37,3,3001,201,0,767,-1,767,"excess bytes","excess bytes"],[2,"different",9,3950,120,37,1,3001,200,0,122,-1,623,"new","new"],[2,"different",9,3950,250,37,5,3001,200,0,252,749,749,"second","second"],[2,"different",9,3950,319,37,1,3002,201,0,319,747,747,"second","second"],[2,"different",9,3950,600,37,1,3001,201,0,601,749,749,"second","second"],[2,"different",9,4250,-1,37,1,3002,200,0,1049,-1,1049,"excess bytes","excess bytes"],[2,"different",9,4250,120,37,5,3001,200,0,121,-1,622,"new","new"],[2,"different",9,4250,250,37,1,3005,200,0,252,-1,754,"new","new"],[2,"different",9,4250,319,37,3,3000,201,0,320,-1,822,"new","new"],[2,"different",9,4250,600,37,2,3001,202,0,603,1047,1047,"second","second"]];
+const el = id => document.getElementById(id);
+const style = {new:'good', old:'bad'};
+const verdict = {new:'Принят свежий ответ', old:'Старый ответ принят за свежий',
+  second:'Две порции за 500 мс. Нет показания', timeout:'За 5 секунд ответ не получен',
+  'excess bytes':'Слишком длинный ответ. Нет показания', 'byte count':'Неверная длина. Нет показания',
+  ambiguous:'Возможен старый ответ. Нет показания'};
+let old = 3250, fresh = 600;
+const label = n => n < 0 ? 'нет' : String(n);
+function show(r, key) {
+  const [series,mode,position,target,delay,size,drain,up,wait,ignored,a,b,decision,timing,guarded] = r;
+  el('current').textContent = 'Задержки ' + label(target) + ' / ' + label(delay) + ' мс';
+  const events = el('events');
+  events.replaceChildren();
+  function note(t, text) {
+    const item = document.createElement('li');
+    const time = document.createElement('b');
+    time.textContent = t; item.append(time, text); events.append(item);
+  }
+  note(drain+' мс', 'Вычитаны 37 байт, старое соединение закрыто');
+  note(up+' мс', 'Установлено новое соединение');
+  note((up+wait)+' мс', 'Запрос отправлен. До отправки отброшено байт — '+ignored);
+  if (a>=0) note('+'+a+' мс','Получена первая порция');
+  if (b>=0) note('+'+b+' мс','Вторая порция через '+(b-a)+' мс после первой');
+  note('+'+decision+' мс','Решение фильтра');
+  el('verdict').textContent=verdict[r[key]];
+  el('verdict').className=style[r[key]] || 'empty';
+  el('why').textContent=timing==='old'
+    ? (delay<0 ? 'Свежий ответ потерян. Пришёл только дубликат. Он прошёл проверку времени и CRC.' : 'Старый ответ пришёл первым. К моменту решения свежего ещё не было.')
+    : guarded==='ambiguous' ? 'Здесь имитатор прислал свежий кадр. Фильтр видит ту же длину и исправную CRC, что и у возможного дубликата.'
+    : mode==='different' ? 'По условию этой серии задержаться мог только кадр длиной 37 байт. Ответ на новый запрос занимает 13 байт.'
+    : 'Оба правила дали одинаковый результат. До конца ожидания в 500 мс вторая порция отменяет показание.';
+  const other = rows.find(x=>x[0]!==series && x[1]===mode && x[3]===old && x[4]===fresh);
+  el('compare').textContent='В другой серии при тех же задержках — '+verdict[other[key]].toLowerCase()+'.';
+}
+function draw() {
+  const selected=rows.filter(r=>r[0]===Number(el('series').value) && r[1]===el('history').value);
+  const key=el('guard').checked ? 14 : 13;
+  const counts={good:0,bad:0,empty:0};
+  const table=el('grid');
+  table.replaceChildren();
+  for (const t of [2900,3050,3150,3250,3400,3650,3950,4250,-1]) {
+    const line=table.insertRow();
+    const th=document.createElement('th');
+    th.textContent=label(t); th.scope='row'; line.append(th);
+    for (const d of [120,250,319,600,-1]) {
+      const row=selected.find(r=>r[3]===t && r[4]===d);
+      const button=document.createElement('button');
+      const value=row[key];
+      button.className=style[value] || 'empty';
+      counts[button.className]++;
+      button.textContent=({new:'Нов.',old:'Стар.'})[value] || '—';
+      button.setAttribute('aria-label',label(t)+' / '+label(d)+' мс. '+verdict[value]);
+      button.setAttribute('aria-pressed',String(old===t && fresh===d));
+      button.onclick=()=>{
+        old=t; fresh=d;
+        table.querySelector('[aria-pressed=true]').setAttribute('aria-pressed','false');
+        button.setAttribute('aria-pressed','true'); show(row,key);
+      };
+      line.insertCell().append(button);
+      if (old===t && fresh===d) show(row,key);
+    }
+  }
+  el('totals').replaceChildren();
+  for (const [k,description] of [['good','Свежие'],['bad','Ошибочно принятые старые'],['empty','Нет показания']]) {
+    const span=document.createElement('span');
+    span.className=k; span.textContent=description+' · '+counts[k]; el('totals').append(span);
+  }
+}
+document.querySelector('nav').onchange=draw;
+draw();
+</script>
