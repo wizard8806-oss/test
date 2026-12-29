@@ -1,0 +1,5 @@
+branch,gateway_inbound,opc_rx_ok,elapsed_ms,other_gateway_inbound_same_ms
+bench,22:10:30.377,22:10:30.989,612,yes
+kut,22:12:54.920,22:12:56.064,1144,yes
+bench,22:57:15.798,22:57:16.299,501,no
+kut,23:05:58.727,23:05:59.756,1029,yes
