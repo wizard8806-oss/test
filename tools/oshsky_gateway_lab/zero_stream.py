@@ -10,14 +10,18 @@ class Rejected(ValueError):
     """The experiment cannot safely pair further bytes on this stream."""
 
 
-def valid_crc(frame):
-    # A complete RTU frame, including the two CRC bytes, has zero residue.
+def crc16(frame):
     value = 0xffff
     for byte in frame:
         value ^= byte
         for _ in range(8):
             value = (value >> 1) ^ (0xa001 if value & 1 else 0)
-    return value == 0
+    return value
+
+
+def valid_crc(frame):
+    # A complete RTU frame, including the two CRC bytes, has zero residue.
+    return crc16(frame) == 0
 
 
 class ReadStream:
@@ -33,9 +37,13 @@ class ReadStream:
         self._expected = None
         self._buffer = bytearray()
 
-    def _reject(self, reason):
+    def retire(self):
+        """Invalidate this connection before discarding unread transport data."""
         self.closed = True
         self._reset()
+
+    def _reject(self, reason):
+        self.retire()
         raise Rejected(reason)
 
     def tick(self, now):

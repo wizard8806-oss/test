@@ -10,7 +10,7 @@ from typing import NamedTuple
 
 from .combined import sample
 from .combined_client import query
-from .zero_stream import ReadStream, Rejected
+from .drain import FirstReply
 
 RETRY = 3000
 OLD = (2900, 3050, 3150, 3250, 3400, 3650, 3950, 4250, -1)
@@ -26,28 +26,15 @@ def decide(sent, hold, chunks, *, pos=1):
     bytes during a nonzero hold invalidate the candidate, including at expiry.
     A published result cannot be recalled by a later chunk.
     """
-    stream = ReadStream()
-    stream.request(query(pos), sent)
-    candidate = None
-    try:
-        for at, chunk in chunks:
-            if at < sent:
-                continue
-            if candidate is not None:
-                return None if at <= publish else candidate
-            candidate = stream.reply(chunk, at)
-            if candidate is None:
-                continue
-            publish = at + hold
-            if candidate[1] != 3 or publish >= sent + 5000:
-                return None
-            if hold == 0:
-                return candidate
-        if candidate is None:
-            stream.tick(sent + 5000)
-        return candidate
-    except Rejected:
-        return None
+    window = FirstReply(query(pos), sent, hold=hold, possible_old=())
+    for at, chunk in chunks:
+        if at < sent:
+            continue
+        window.advance(at, chunk)
+        if window.state not in ("reading", "holding"):
+            return window.result
+    window.advance(window.deadline + 1)
+    return window.result
 
 
 class Trace(NamedTuple):
