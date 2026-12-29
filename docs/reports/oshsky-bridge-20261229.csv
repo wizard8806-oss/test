@@ -1,0 +1,90 @@
+fault,expected,gap_ms,follow,wait_ms,first,received,discarded,first_end_ms,retry_ms,second,forwarded
+abort,7,0,after,3000,cancelled,2,4,99,3000,second,1
+abort,7,0,before,3000,cancelled,2,4,76,3000,byte count,1
+abort,7,0,direct,3000,bare,2,0,-1,3001,refused,0
+abort,7,0,direct,10000,bare,2,0,-1,10000,refused,0
+abort,7,0,fresh,3000,cancelled,2,4,73,3003,accepted,1
+abort,7,0,fresh,10000,cancelled,2,4,35,10001,accepted,1
+abort,7,0,same,3000,cancelled,2,4,39,3000,ambiguous,1
+abort,7,0,wrong,3000,cancelled,2,4,57,3000,byte count,1
+abort,9,0,after,3000,cancelled,1,7,30,3015,second,1
+abort,9,0,before,3000,cancelled,1,7,68,3000,byte count,1
+abort,9,0,direct,3000,bare,1,0,-1,3000,refused,0
+abort,9,0,direct,10000,bare,1,0,-1,10000,refused,0
+abort,9,0,fresh,3000,cancelled,1,7,23,3000,accepted,1
+abort,9,0,fresh,10000,cancelled,1,7,33,10000,accepted,1
+abort,9,0,same,3000,cancelled,1,7,22,3001,ambiguous,1
+abort,9,0,wrong,3000,cancelled,1,7,22,3001,byte count,1
+abort,41,0,after,3000,cancelled,1,39,107,3000,second,1
+abort,41,0,before,3000,cancelled,1,39,21,3000,excess bytes,1
+abort,41,0,direct,3000,bare,1,0,-1,3009,refused,0
+abort,41,0,direct,10000,bare,1,0,-1,10000,refused,0
+abort,41,0,fresh,3000,cancelled,1,39,187,3000,accepted,1
+abort,41,0,fresh,10000,cancelled,1,39,225,10000,accepted,1
+abort,41,0,same,3000,cancelled,1,39,30,3002,ambiguous,1
+abort,41,0,wrong,3000,cancelled,1,39,61,3000,excess bytes,1
+abort,57,0,after,3000,cancelled,1,55,21,3002,second,1
+abort,57,0,before,3000,cancelled,1,55,103,3000,excess bytes,1
+abort,57,0,direct,3000,bare,1,0,-1,3001,refused,0
+abort,57,0,direct,10000,bare,1,0,-1,10000,refused,0
+abort,57,0,fresh,3000,cancelled,1,55,66,3000,accepted,1
+abort,57,0,fresh,10000,cancelled,1,55,73,10000,accepted,1
+abort,57,0,same,3000,cancelled,1,55,25,3000,ambiguous,1
+abort,57,0,wrong,3000,cancelled,1,55,40,3001,excess bytes,1
+badcrc,13,120,none,3000,CRC,14,0,169,-1,-,0
+badcrc,13,312,none,3000,CRC,14,0,386,-1,-,0
+badcrc,15,79,none,3000,CRC,16,0,155,-1,-,0
+badcrc,37,78,none,3000,CRC,38,0,160,-1,-,0
+badcrc,41,85,none,3000,CRC,42,0,207,-1,-,0
+badcrc,45,94,none,3000,CRC,46,0,142,-1,-,0
+badcrc,57,125,none,3000,CRC,58,0,183,-1,-,0
+corrupt,9,0,none,3000,CRC,10,0,20,-1,-,0
+corrupt,57,0,none,3000,CRC,58,0,31,-1,-,0
+double,37,78,none,3000,second,75,0,231,-1,-,0
+drop,9,0,after,3000,cancelled,1,9,22,3001,second,1
+drop,9,0,before,3000,cancelled,1,9,92,3001,byte count,1
+drop,9,0,direct,3000,bare,1,0,-1,3000,refused,0
+drop,9,0,direct,10000,bare,1,0,-1,10001,refused,0
+drop,9,0,fresh,3000,cancelled,1,9,66,3000,accepted,1
+drop,9,0,fresh,10000,cancelled,1,9,101,10000,accepted,1
+drop,9,0,same,3000,cancelled,1,9,111,3000,ambiguous,1
+drop,9,0,wrong,3000,cancelled,1,9,25,3000,byte count,1
+drop,57,0,after,3000,cancelled,1,57,54,3001,second,1
+drop,57,0,before,3000,cancelled,1,57,38,3000,excess bytes,1
+drop,57,0,direct,3000,bare,1,0,-1,3009,refused,0
+drop,57,0,direct,10000,bare,1,0,-1,10051,refused,0
+drop,57,0,fresh,3000,cancelled,1,57,98,3000,accepted,1
+drop,57,0,fresh,10000,cancelled,1,57,38,10004,accepted,1
+drop,57,0,same,3000,cancelled,1,57,84,3000,ambiguous,1
+drop,57,0,wrong,3000,cancelled,1,57,63,3001,excess bytes,1
+joined,9,0,none,3000,accepted,10,0,531,-1,-,0
+joined,57,0,none,3000,accepted,58,0,537,-1,-,0
+lone,41,0,none,3000,incomplete,1,0,584,-1,-,0
+normal,13,0,none,3000,accepted,13,0,523,-1,-,0
+old,13,120,none,3000,ambiguous,14,0,655,-1,-,0
+old,13,312,none,3000,ambiguous,14,0,903,-1,-,0
+old,15,79,none,3000,ambiguous,16,0,653,-1,-,0
+old,37,78,none,3000,ambiguous,38,0,628,-1,-,0
+old,41,85,none,3000,ambiguous,42,0,648,-1,-,0
+old,45,94,none,3000,ambiguous,46,0,661,-1,-,0
+old,57,125,none,3000,ambiguous,58,0,825,-1,-,0
+repeat,9,0,none,3000,ambiguous,10,0,531,-1,-,0
+repeat,57,0,none,3000,ambiguous,58,0,527,-1,-,0
+short,7,0,fresh,3000,incomplete,6,0,538,3001,accepted,1
+short,7,0,fresh,10000,incomplete,6,0,549,10001,accepted,1
+short,9,0,fresh,3000,incomplete,8,0,527,3002,accepted,1
+short,9,0,fresh,10000,incomplete,8,0,540,10000,accepted,1
+short,41,0,fresh,3000,incomplete,40,0,691,3000,accepted,1
+short,41,0,fresh,10000,incomplete,40,0,735,10000,accepted,1
+short,57,0,fresh,3000,incomplete,56,0,622,3001,accepted,1
+short,57,0,fresh,10000,incomplete,56,0,566,10000,accepted,1
+trailing,9,0,none,3000,trailing bytes,10,0,21,-1,-,0
+trailing,57,0,none,3000,trailing bytes,58,0,36,-1,-,0
+zero,13,120,none,3000,accepted,14,0,659,-1,-,0
+zero,13,312,none,3000,accepted,14,0,869,-1,-,0
+zero,13,650,none,3000,incomplete,1,0,548,-1,-,0
+zero,15,79,none,3000,accepted,16,0,638,-1,-,0
+zero,37,78,none,3000,accepted,38,0,660,-1,-,0
+zero,41,85,none,3000,accepted,42,0,666,-1,-,0
+zero,45,94,none,3000,accepted,46,0,636,-1,-,0
+zero,57,125,none,3000,accepted,58,0,838,-1,-,0

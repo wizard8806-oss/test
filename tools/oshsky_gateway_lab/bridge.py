@@ -1,0 +1,108 @@
+"""Single-use FC03 lab bridge. No socket creation or station configuration.
+
+The lab supplies a pair of independently cancellable byte streams and a clock.
+Every exchange owns its upstream until bounded cleanup finishes, even when
+the simulator disappears. No request or partial reply is carried over.
+"""
+from dataclasses import dataclass
+from typing import FrozenSet, Optional
+
+from .drain import FirstReply, QUIET_MS, Recovery
+from .drain_trials import request
+from .zero_stream import ReadStream, Rejected
+
+
+PART_MS = 500
+LAB_SIZES = (7, 9, 13, 15, 27, 37, 41, 45, 57)
+
+
+@dataclass(frozen=True)
+class Outcome:
+    status: str
+    received: int
+    recovery: Recovery
+    possible_old: Optional[FrozenSet[int]]
+
+
+def exchange(pair, size, *, history, previous=None):
+    """Exactly one caller-supplied synthetic query. No automatic retries.
+
+    pair.event(until) returns ('client'|'peer', bytes) or ('tick', None)
+    on timeout, with downstream cancellation taking priority. An empty byte
+    string is EOF. Only an independently supplied complete history can allow
+    a result. Never drop earlier sizes when changing the downstream client.
+    """
+    if type(size) is not int or size not in LAB_SIZES:
+        raise ValueError("lab size")
+    expected = request(size)
+    if history is not None:
+        history = frozenset(history)
+    if previous is not None:
+        if previous.possible_old is None:
+            history = None
+        elif history is not None:
+            history |= previous.possible_old
+    gate = ReadStream()
+    received = 0
+    result = None
+    status = "cancelled"
+    try:
+        start = pair.now()
+        if previous is not None:
+            previous.recovery.connected(start)
+        raw = None
+        while raw is None:
+            side, data = pair.event(start + 5000)
+            at = pair.now()
+            if at >= start + 5000 or side != "client":
+                raise Rejected("no single request")
+            raw = gate.request(data, at)
+        if raw != expected:
+            raise Rejected("outside fixture")
+        if previous is not None and pair.now() < start + QUIET_MS:
+            side, _ = pair.event(start + QUIET_MS)
+            if side != "tick":
+                raise Rejected("early traffic")
+        sent = pair.now()
+        if previous is None:
+            gate = FirstReply(raw, sent, possible_old=history)
+        else:
+            gate = previous.recovery.first(raw, sent, possible_old=history)
+        pair.peer.sendall(raw)
+        partial_end = None
+        while gate.state in ("reading", "holding"):
+            holding = gate.state == "holding"
+            until = gate.deadline + int(holding)
+            if not holding and partial_end is not None:
+                until = min(until, partial_end + 1)
+            side, chunk = pair.event(until)
+            at = pair.now()
+            if at >= sent + 5000:
+                raise Rejected("timeout")
+            if side == "client":
+                raise Rejected("overlap" if chunk else "cancelled")
+            if side == "peer":
+                received += len(chunk)
+                if holding:
+                    raise Rejected("second")
+                if partial_end is None:
+                    partial_end = at + PART_MS
+            if not holding and partial_end is not None and at > partial_end:
+                raise Rejected("incomplete")
+            gate.advance(at, chunk)
+        status, result = gate.state, gate.result
+    except Rejected as error:
+        status = str(error)
+    except OSError:
+        status = "io"
+    finally:
+        recovery = Recovery(gate, pair.peer, pair.now)
+    closed = recovery.closed
+    if result is not None and (closed.reason != "eof" or closed.discarded):
+        status = "unconfirmed end"
+    elif result is not None:
+        try:
+            pair.deliver(result)
+        except OSError:
+            status = "delivery failed"
+    return Outcome(status, received, recovery, None if history is None else history | {size})
