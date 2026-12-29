@@ -22,6 +22,7 @@ SECOND_START = datetime(2026, 12, 25, 19)
 SECOND_END = datetime(2026, 12, 26, 8)
 COMPARE_START = datetime(2026, 12, 28, 20)
 COMPARE_END = datetime(2026, 12, 29, 8)
+DAY29_END = datetime(2026, 12, 29, 22)
 PUMP2 = (2300, 2301, 2302, 2303, 2304, 2306, 2307, 2308, 2360, 2501, 2505, 2508,
          2509, 2511, 2808, 2809, 2810, 2811, 2814, 2840, 2850, 2851, 2852, 2854,
          2856, 2550, 2551, 2554)
@@ -298,15 +299,15 @@ def bench_only(data):
     return b"".join(result)
 
 
-def run(log, folder, *, morning=False, radio=None, compare=False):
+def run(log, folder, *, morning=False, radio=None, compare=False, day29=False):
     second = radio is not None
-    if (second and morning) or (compare and not second):
+    if (second and morning) or (compare and not second) or (day29 and not compare):
         raise ValueError("Выберите один интервал")
     start, end = (END, NOON) if morning else (START, END)
     if second:
         start, end = SECOND_START, SECOND_END
     if compare:
-        start, end = COMPARE_START, COMPARE_END
+        start, end = (COMPARE_END, DAY29_END) if day29 else (COMPARE_START, COMPARE_END)
     now = datetime.now()
     if not start <= now < end:
         raise SystemExit("Вне интервала записи")
@@ -410,15 +411,19 @@ def run(log, folder, *, morning=False, radio=None, compare=False):
 if __name__ == "__main__":
     if os.name != "nt":
         raise SystemExit("Нужен Windows")
-    if sys.argv[1:] not in ([], ["--morning"], ["--second-night"], ["--compare"]):
-        raise SystemExit("Допускается только --morning, --second-night или --compare")
+    if sys.argv[1:] not in ([], ["--morning"], ["--second-night"], ["--compare"], ["--day-29"]):
+        raise SystemExit("Допускается только --morning, --second-night, --compare или --day-29")
     base = Path(os.environ["PROGRAMDATA"]) / "InSAT/MasterOPC Universal Modbus Server"
     morning = sys.argv[1:] == ["--morning"]
     second = sys.argv[1:] == ["--second-night"]
     name = "Oshsky-Morning-25" if morning else "Oshsky-Night-25"
     radio = None
-    compare = sys.argv[1:] == ["--compare"]
+    day29 = sys.argv[1:] == ["--day-29"]
+    compare = day29 or sys.argv[1:] == ["--compare"]
     if second or compare:
         name = "Oshsky-Pair-Pump2-28N" if compare else "Oshsky-Night-26"
         radio = Path(os.environ["PROGRAMDATA"])/"Automatika/Station50008/radio.txt"
-    run(base/"SERVERLOGS/Server.log", Path(__file__).parent/name, morning=morning, radio=radio, compare=compare)
+    if day29:
+        name = "Oshsky-Pair-Pump2-29D"
+    run(base/"SERVERLOGS/Server.log", Path(__file__).parent/name, morning=morning,
+        radio=radio, compare=compare, day29=day29)

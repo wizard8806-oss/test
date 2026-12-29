@@ -339,6 +339,33 @@ class Comparison(unittest.TestCase):
                 night.run(Path("unused"), Path("unused"), radio=Path("service"), compare=True)
             read.assert_not_called()
 
+    @patch("oshsky_night_log.datetime", wraps=datetime)
+    def test_day29_separate_window_and_deadline(self, clock):
+        clock.min = datetime.min
+        args = dict(radio=Path("service"), compare=True, day29=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            log, dest = Path(tmp) / "log", Path(tmp) / "day"
+            for invalid in (night.COMPARE_END - timedelta(seconds=1), night.DAY29_END):
+                clock.now.return_value = invalid
+                with patch.object(night, "shared_tail") as read, self.assertRaises(SystemExit):
+                    night.run(log, dest, **args)
+                read.assert_not_called()
+            now = night.DAY29_END - timedelta(seconds=1)
+            clock.now.return_value = now
+            raw = frames(2840, [10], now - timedelta(minutes=3)) + frames(2840, [11], now)
+            raw += frames(2840, [22], now).replace(b"codex:", "Стенд:".encode())
+            def finish(_):
+                clock.now.return_value = night.DAY29_END
+            with patch.object(night, "shared_tail", side_effect=lambda p: raw if p == log else None), \
+                    patch.object(night.time, "sleep", side_effect=finish):
+                night.run(log, dest, **args)
+                clock.now.return_value = now
+                with self.assertRaises(SystemExit):
+                    night.run(log, dest, **args)
+            for name, n in (("Pump2", "11"), ("Bench", "22")):
+                with (dest / (name + ".csv")).open(encoding="utf-8-sig") as f:
+                    self.assertEqual([r["PLC"] for r in csv.DictReader(f, delimiter=";")], [n])
+
 
 if __name__=="__main__":
     unittest.main()
