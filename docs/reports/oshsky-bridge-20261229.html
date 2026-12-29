@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>Ошский · почему связь не возвращается сразу</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b151f;color:#edf5fb;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1040px;margin:auto;padding:32px 26px}header{display:flex;justify-content:space-between;gap:6px 18px;flex-wrap:wrap;color:#9cc5dc;font-size:14px}
+h1{font-size:clamp(26px,4.3vw,39px);letter-spacing:-.03em;line-height:1.12;margin:13px 0 9px}p{color:#bbccd9;max-width:80ch;margin:9px 0 15px}
+h2{margin:0 0 12px;font-size:19px}em{font-style:normal;color:#72e9cf}strong{font-weight:650}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:21px 0}
+section{border:1px solid #294053;background:#142434;padding:20px;border-radius:9px;min-width:0}
+.line,.tabs{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.tabs{gap:3px;background:#0d1925;padding:3px;border-radius:7px}button{cursor:pointer;border:none;color:inherit;background:transparent;font:inherit}
+button:focus-visible{outline:3px solid #f2b653;outline-offset:1px}.tabs button{padding:8px 15px;border-radius:5px}
+[aria-pressed=true]{background:#225459;color:#afffee}.events{margin-top:9px}.events button,.caption{display:grid;grid-template-columns:1.15fr 1fr 1fr .8fr;width:100%;text-align:right;gap:6px}
+.events button{padding:13px 7px;border-top:1px solid #2d4459}.events button:hover{background:#234754}
+.events button:first-child{border-top:0}.events span:first-child,.caption span:first-child{text-align:left}
+.caption,small{font-size:13px;color:#acbfce}.caption{padding:0 7px}.events span:last-child,.bad{color:#ffb788}
+.line h2{margin:0}.results{margin:16px 0 11px}.results div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid #30475a;padding:10px 0}
+.results b{font-size:20px}.good{color:#75e7c3}.info{font-size:14px;color:#bcd2de;line-height:1.5}
+.ruler{position:relative;margin:21px 0 0}.range{height:14px;background:#0b1723;position:relative;margin:7px 0 10px}
+.range:after{content:"";position:absolute;inset:-5px auto -5px 83.333%;width:2px;background:#f3cd7a}
+#bar{display:block;height:100%;background:#54dec1}.ticks{display:flex;justify-content:space-between;color:#9eb7cb;font-size:13px}
+.ticks span:nth-child(2){position:absolute;left:83.333%;transform:translateX(-50%);color:#f3cd7a}
+label{display:block;color:#cfe0ec}input{width:100%;margin:15px 0 4px;accent-color:#6bd7c1;cursor:pointer}
+.metrics{display:flex;gap:16px 34px;flex-wrap:wrap;margin:19px 0 8px}.metrics b{display:block;font-size:24px}
+footer{color:#a9becf;font-size:14px;margin-top:16px}output{color:#7eedd1}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.events button{padding:11px 6px}}
+@media(max-width:500px){body{font-size:15px}main{padding:19px 11px}section{padding:14px 12px}.caption,.events button{font-size:13px;padding-inline:3px;gap:3px}.caption{font-size:12px}.grid{gap:10px}.metrics b{font-size:21px}.ticks{font-size:12px}}
+</style>
+<main>
+<header><strong>Кут «Ошский» · 29 декабря 2026</strong><span>Архив по 14:24 · Время офиса</span></header>
+<h1>Почему связь не возвращается сразу</h1>
+<p>После шести повреждённых порций Gateway 148 раз отклонил повторное подключение. На самый длинный перерыв пришлось 136 отказов. Выбери эпизод, чтобы сравнить два способа закрытия соединения в лаборатории.</p>
+<div class="grid">
+<section>
+<h2>На объекте · 6 эпизодов</h2>
+<div class="caption"><span>Время</span><span>Байт¹</span><span>Пауза</span><span>Отказы</span></div>
+<div class="events" id="events"></div>
+<p class="info">¹ Принято / ожидалось. Пауза измерена между показаниями счётчика ПЛК. Время в первом столбце относится к повреждённой порции.</p>
+</section>
+<section>
+<div class="line"><h2>В лаборатории</h2><div class="tabs" aria-label="Пауза перед повтором" role="group"><button data-sec="3">3 с</button><button data-sec="10">10 с</button></div></div>
+<p id="details"></p>
+<div class="results" aria-live="polite">
+<div><span>Прямое закрытие</span><b class="bad">Канал занят</b></div>
+<div><span>С вычитыванием</span><b class="good">Ответ получен</b></div>
+<div><span>Удалён остаток</span><b id="rest"></b></div>
+<div><span>Первый обмен до закрытия</span><b id="closed"></b></div>
+</div>
+<small id="retry"></small>
+<p class="info">В 12 парных опытах с исправным новым ответом очистка помогла 12 раз. Для контроля использована ранее свободная длина 27 байт. Реакция штатного MasterOPC ещё не измерена.</p>
+</section>
+</div>
+<section>
+<h2>Сколько времени можно потратить на проверку</h2>
+<label for="groups">Ожидание по 500 мс. Число групп из 18 — <output id="count" for="groups"></output></label>
+<input type="range" min="0" max="18" value="18" id="groups">
+<div class="ruler">
+<div class="range"><span id="bar"></span></div>
+<div class="ticks"><span>0 с</span><span>15 с</span><span>18 с</span></div>
+</div>
+<div class="metrics" aria-live="polite"><div><small>Минимум</small><b id="low"></b></div><div><small>Медиана</small><b id="med"></b></div><div><small>Максимум</small><b id="high"></b></div></div>
+<p id="threshold"></p>
+<small>Расчёт по 300 штатным циклам с 13:46 до 14:23. К каждому интервалу добавлено выбранное ожидание при неизменности прочих задержек. Полоса показывает медиану. В SCADA признак связи пропадает после 15 секунд без движения счётчика.</small>
+</section>
+<footer>Контрольная сумма проверяет целостность. В непрерывном опыте старый корректный ответ без лишнего нуля прошёл и при ожидании 500 мс. Автоматически выдавать такие данные за свежие нельзя. Это автономное сравнение без подключения к станции.</footer>
+</main>
+<script>
+const rows=[
+["09:16:51",8,9,"25,219 с",1,14,7,[23,3000,3000],[33,10000,10000]],
+["10:55:03",40,41,"46,958 с",3,16,39,[187,3009,3000],[225,10000,10000]],
+["10:56:02",6,7,"24 мин 2 с",136,8,4,[73,3001,3003],[35,10000,10001]],
+["13:02:26",10,9,"71,864 с",4,5,9,[66,3000,3000],[101,10001,10000]],
+["13:50:22",58,57,"52,116 с",2,2,57,[98,3009,3000],[38,10051,10004]],
+["13:51:50",56,57,"38,607 с",2,2,55,[66,3001,3000],[73,10000,10000]]
+]
+const el=id=>document.getElementById(id)
+let chosen=2, seconds=3
+function format(ms){return (ms/1000).toFixed(3).replace(".",",")+" с"}
+function show(){
+ const row=rows[chosen], sample=row[seconds===3?7:8]
+ document.querySelectorAll(".events button").forEach((b,i)=>b.setAttribute("aria-pressed",i===chosen))
+ document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.sec)===seconds))
+ el("details").textContent=row[0]+" · По порядку опроса это группа "+row[5]+". Имитатор получил "+row[1]+" байт при ожидаемых "+row[2]+"."
+ el("rest").textContent=row[6]+(row[6]===4?" байта":" байт")
+ el("closed").textContent=sample[0]+" мс"
+ el("retry").textContent="До начала новой попытки после закрытия прошло "+format(sample[1])+" напрямую и "+format(sample[2])+" с фильтром."
+}
+rows.forEach((r,i)=>{
+ const button=document.createElement("button")
+ for(const item of [r[0],r[1]+" / "+r[2],r[3],r[4]]){
+  const span=document.createElement("span")
+  span.textContent=item
+  button.append(span)
+ }
+ button.onclick=()=>{chosen=i;show()}
+ el("events").append(button)
+})
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{seconds=Number(b.dataset.sec);show()})
+function calculate(){
+ const n=Number(el("groups").value),extra=n*500
+ el("count").textContent=n
+ ;["low","med","high"].forEach((id,i)=>{el(id).textContent=format([6566,7001,7982][i]+extra)})
+ el("bar").style.width=(7001+extra)/180+"%"
+ el("bar").style.background=7001+extra>=15000?"#ffa56e":"#54dec1"
+ el("threshold").textContent=6566+extra>=15000?"Все 300 циклов достигли бы порога 15 секунд.":7982+extra<15000?"Все 300 циклов остались бы короче 15 секунд.":"Часть циклов достигла бы 15 секунд. Для точного числа нужны все отдельные интервалы."
+}
+el("groups").oninput=calculate
+show()
+calculate()
+</script>
+</html>
