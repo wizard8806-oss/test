@@ -25,21 +25,32 @@ def answer(size, marker):
 
 
 class Upstream(Link):
+    sent_at = None
+
     def sendall(self, data):
         self.sock.sendall(data)
+        self.sent_at = now()
 
 
 class Pair:
     """No simultaneous clients. The bridge knows neither marker nor fault."""
     now = staticmethod(now)
 
-    def __init__(self, downstream, upstream, cancel):
+    def __init__(self, downstream, upstream, cancel, finish=None):
         self.client = downstream
         self.peer = upstream
         self.cancel = cancel
+        self.finish = finish
 
     def event(self, until):
-        ready, _, _ = select.select([self.client, self.peer.sock], [], [], max(0, until-now())/1000)
+        deadline = until
+        if self.finish and self.peer.sent_at is not None:
+            deadline = min(until, self.peer.sent_at + self.finish[0])
+        ready, _, _ = select.select([self.client, self.peer.sock], [], [], max(0, deadline-now())/1000)
+        if self.finish and self.peer.sent_at is not None and now() >= self.peer.sent_at + self.finish[0]:
+            self.finish[1].shutdown(socket.SHUT_WR)
+            self.finish = None
+            return self.event(until)
         if self.client in ready:
             try:
                 return "client", self.client.recv(9)
@@ -71,7 +82,7 @@ def receive(sock):
         require(len(data) <= 257, "excess output")
 
 
-def turn(size, history, previous=None, abort=False):
+def turn(size, history, previous=None, abort=False, finish_ms=None):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen(1)
@@ -84,7 +95,8 @@ def turn(size, history, previous=None, abort=False):
                 upstream = Upstream()
                 try:
                     cancel = (2 if size == 7 else 1, caller) if abort else None
-                    pair = Pair(downstream, upstream, cancel)
+                    finish = (finish_ms, caller) if finish_ms else None
+                    pair = Pair(downstream, upstream, cancel, finish)
                     result = exchange(pair, size, history=history, previous=previous)
                 finally:
                     upstream.close()
@@ -134,24 +146,28 @@ def receive_exact(sock, size):
     return bytes(data)
 
 
-def trial(control, fault, size, follow, delay):
+def trial(control, fault, size, follow, delay, gap=0):
     if follow == "direct":
         require(fault in ("abort", "drop"), "no direct control")
         return bare(size, size + (1 if fault == "drop" else -1), control, delay)
     started = now()
     # A pristine synthetic line is known only in this new namespace.
-    first = turn(size, SIZES if fault in ("old", "repeat") else (), abort=fault in ("abort", "drop"))
+    finish = gap if fault == "elapsed" and gap != 5000 else None
+    history = SIZES if fault in ("old", "repeat") or follow == "history" else ()
+    first = turn(size, history,
+                 abort=fault in ("abort", "drop"), finish_ms=finish)
     end = first.recovery.closed
     print("closed", file=control, flush=True)
-    if follow == "none":
+    if follow in ("none", "history"):
         attempt, status, second_bytes = -1, "-", "-"
     else:
         pause(end.closed_ms + delay)
         attempt = now() - end.closed_ms
-        second = turn(size if follow in ("same", "late39", "clean39") else 27, SIZES, first)
+        second = turn(size if follow in ("same", "late39", "both39", "clean39") else 27, SIZES, first)
         status, second_bytes = second.status, second.received
-        if fault == "silent":
-            require(first.status == "timeout" and not first.received, "first timeout")
+        if fault in ("silent", "elapsed"):
+            require(first.status == ("cancelled" if finish else "timeout") and
+                    not first.received, "first exchange")
     return (first.status, first.received, end.discarded, end.closed_ms-started, attempt, status), second_bytes
 
 
@@ -160,6 +176,12 @@ def run(fault, size, gap, follow, delay):
     require(hashlib.sha256(Path("Gateway291.jar").read_bytes()).hexdigest() == GATEWAY,
             "wrong Gateway component")
     require(delay in (3000, 10000), "delay")
+    if fault in ("burst", "burstTail"):
+        require((size == 57 and gap == 73 and fault == "burst" or size == 7 and gap == 67)
+                and follow in ("none", "history") and delay == 3000, "burst fixture")
+    if fault == "elapsed":
+        require(size == 39 and gap in (3300, 3522, 5000) and
+                follow in ("late39", "both39", "clean39", "control27", "clean27"), "elapsed fixture")
     if fault == "silent":
         require(size == 39 and gap == 0 and
                 (follow in ("late39", "late27") or
@@ -173,12 +195,12 @@ def run(fault, size, gap, follow, delay):
                           stderr=subprocess.STDOUT, text=True) as proc:
         try:
             require(any(line.strip() == "READY" for line in proc.stdout), "startup")
-            result, second_bytes = trial(proc.stdin, fault, size, follow, delay)
+            result, second_bytes = trial(proc.stdin, fault, size, follow, delay, gap)
             log = proc.communicate("done\n", timeout=15)[0]
             require(proc.returncode == 0 and "DONE" in log.splitlines(), "peer verification")
             forwarded = "FORWARDED" in log.splitlines()
-            require(forwarded == (result[-1] not in ("refused", "-")), "forward mismatch")
-            if result[-1] == "refused":
+            require(forwarded == (result[-1] not in ("refused", "early traffic", "-")), "forward mismatch")
+            if result[-1] in ("refused", "early traffic"):
                 require("NOT_FORWARDED" in log.splitlines(), "undetermined refusal")
             with log_path.open("rb") as local:
                 local.seek(offset)
@@ -187,7 +209,18 @@ def run(fault, size, gap, follow, delay):
         finally:
             if proc.poll() is None:
                 proc.terminate()
-    print(fault, size, gap, follow, delay, *result, int(forwarded), second_bytes, sep=",")
+    timing = []
+    if fault == "elapsed":
+        times = [s.split()[1:] for s in log.splitlines() if s.startswith("TIMING ")]
+        require(len(times) == 1 and len(times[0]) == 3, "missing timing")
+        timing = list(map(int, times[0]))
+        closed, injected, tx = timing
+        require(0 < closed < 6622 and (tx > 0) == forwarded, "timing mismatch")
+        require(injected == -1 if follow.startswith("clean") else 6622 <= injected < 6650,
+                "injection outside window")
+        if follow == "clean27":
+            require(result[-1] == "accepted" and second_bytes == 27, "missing fresh control")
+    print(fault, size, gap, follow, delay, *result, int(forwarded), second_bytes, *timing, sep=",")
 
 
 if __name__ == "__main__":

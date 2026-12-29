@@ -1,0 +1,31 @@
+fault,expected,close_target_ms,follow,wait_ms,first,received,discarded,first_end_ms,retry_ms,second,forwarded,second_received,closed_notice_ms,old_ms,next_tx_ms
+elapsed,39,3300,both39,3000,cancelled,0,0,3319,3001,second,1,78,3291,6622,6492
+elapsed,39,3300,clean27,3000,cancelled,0,0,3309,3000,accepted,1,27,3289,-1,6493
+elapsed,39,3300,clean39,3000,cancelled,0,0,3318,3003,ambiguous,1,39,3258,-1,6466
+elapsed,39,3300,control27,3000,cancelled,0,0,3316,3001,excess bytes,1,39,3303,6622,6505
+elapsed,39,3300,late39,3000,cancelled,0,0,3339,3000,ambiguous,1,39,3320,6622,6516
+elapsed,39,3522,both39,3000,cancelled,0,0,3532,3018,early traffic,0,0,3505,6622,-1
+elapsed,39,3522,clean27,3000,cancelled,0,0,3531,3001,accepted,1,27,3505,-1,6708
+elapsed,39,3522,clean39,3000,cancelled,0,0,3534,3001,ambiguous,1,39,3509,-1,6716
+elapsed,39,3522,control27,3000,cancelled,0,0,3536,3000,early traffic,0,0,3495,6622,-1
+elapsed,39,3522,late39,3000,cancelled,0,0,3538,3000,early traffic,0,0,3509,6622,-1
+elapsed,39,5000,both39,3000,timeout,0,0,5011,3000,ambiguous,1,39,4984,6622,8191
+elapsed,39,5000,clean27,3000,timeout,0,0,5021,3001,accepted,1,27,5002,-1,8202
+elapsed,39,5000,clean39,3000,timeout,0,0,5080,3001,ambiguous,1,39,4933,-1,8136
+elapsed,39,5000,control27,3000,timeout,0,0,5013,3001,accepted,1,27,5003,6622,8202
+elapsed,39,5000,late39,3000,timeout,0,0,5013,3000,timeout,1,0,4987,6622,8188
+elapsed,39,3300,both39,10000,cancelled,0,0,3316,10007,ambiguous,1,39,3289,6622,13497
+elapsed,39,3300,clean27,10000,cancelled,0,0,3315,10000,accepted,1,27,3286,-1,13488
+elapsed,39,3300,clean39,10000,cancelled,0,0,3308,10001,ambiguous,1,39,3293,-1,13493
+elapsed,39,3300,control27,10000,cancelled,0,0,3313,10000,accepted,1,27,3289,6622,13488
+elapsed,39,3300,late39,10000,cancelled,0,0,3342,10000,timeout,1,0,3287,6622,13498
+elapsed,39,3522,both39,10000,cancelled,0,0,3533,10000,ambiguous,1,39,3505,6622,13706
+elapsed,39,3522,clean27,10000,cancelled,0,0,3542,10003,accepted,1,27,3509,-1,13720
+elapsed,39,3522,clean39,10000,cancelled,0,0,3550,10006,ambiguous,1,39,3539,-1,13758
+elapsed,39,3522,control27,10000,cancelled,0,0,3537,10000,accepted,1,27,3516,6622,13717
+elapsed,39,3522,late39,10000,cancelled,0,0,3533,10000,timeout,1,0,3509,6622,13711
+elapsed,39,5000,both39,10000,timeout,0,0,5011,10001,ambiguous,1,39,4994,6622,15214
+elapsed,39,5000,clean27,10000,timeout,0,0,5017,10001,accepted,1,27,4994,-1,15199
+elapsed,39,5000,clean39,10000,timeout,0,0,5019,10000,ambiguous,1,39,4997,-1,15200
+elapsed,39,5000,control27,10000,timeout,0,0,5020,10000,accepted,1,27,4994,6622,15194
+elapsed,39,5000,late39,10000,timeout,0,0,5010,10000,timeout,1,0,4991,6622,15192

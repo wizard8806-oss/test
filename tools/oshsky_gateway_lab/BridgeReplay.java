@@ -36,11 +36,48 @@ public final class BridgeReplay {
         }
     }
 
+    // Only lengths and times were recorded. Both payload and suffix are invented.
+    static void burst(long first, LateReplies.Block initial, int size, boolean tail) throws Exception {
+        CombinedReplay.emit(first, size == 57 ? 269 : 277, new byte[]{0});
+        CombinedReplay.emit(first, size == 57 ? 342 : 344, initial.reply(3000));
+        if (tail) CombinedReplay.emit(first, 602, new byte[]{0x7f});
+    }
+
+    // Only the interval from the first forward was observed. Client lifetime,
+    // lengths and reply contents are independent experimental variables.
+    static void fromForward(long first, LateReplies.Block old, LateReplies.Block next,
+                            String follow) throws Exception {
+        long closedNotice = (System.nanoTime() - first) / 1000000L;
+        long injection = -1;
+        if (!follow.startsWith("clean")) {
+            GatewayLab.waitUntil(first + 6622000000L);
+            injection = (System.nanoTime() - first) / 1000000L;
+            GatewayLab.gateway.writeData(old.reply(1000));
+        }
+        long tx = GatewayLab.forwarded(11000);
+        System.out.println(tx > 0 ? "FORWARDED" : "NOT_FORWARDED");
+        System.out.println("TIMING " + closedNotice + " " + injection
+                + " " + (tx == 0 ? -1 : (tx-first)/1000000L));
+        if (tx > 0 && !follow.equals("late39")) {
+            GatewayLab.require(System.nanoTime() < tx + 319000000L, "missed fresh slot");
+            CombinedReplay.emit(tx, 319, next.reply(3200));
+        }
+    }
+
     static void run(String fault, int size, int gap, String follow) throws Exception {
         GatewayLab.require(Arrays.asList(7,9,13,15,17,23,25,37,39,41,45,57).contains(size), "size");
-        GatewayLab.require(gap >= 0 && gap <= 900, "gap");
+        boolean elapsed = fault.equals("elapsed");
+        boolean burst = fault.matches("burst|burstTail");
+        GatewayLab.require(elapsed ? gap == 3300 || gap == 3522 || gap == 5000
+                                   : gap >= 0 && gap <= 900, "gap");
         boolean delayed = fault.equals("silent");
-        if (delayed) {
+        if (burst) {
+            GatewayLab.require((size == 57 && gap == 73 && fault.equals("burst") ||
+                                size == 7 && gap == 67) && follow.matches("none|history"), "burst");
+        } else if (elapsed) {
+            GatewayLab.require(size == 39 && follow.matches("late39|both39|clean39|control27|clean27"),
+                    "elapsed fixture");
+        } else if (delayed) {
             GatewayLab.require(size == 39 && gap == 0 &&
                     follow.matches("late39|clean39|late27|control27"), "late fixture");
         } else {
@@ -57,11 +94,14 @@ public final class BridgeReplay {
         try {
             BufferedReader control = new BufferedReader(new InputStreamReader(System.in, "US-ASCII"));
             System.out.println("READY");
-            CombinedReplay.sent(3000);
+            long first = CombinedReplay.sent(3000);
             peer.expected = next.query;
-            if (!delayed) sendInitial(initial, fault, size, gap);
+            if (burst) burst(first, initial, size, fault.equals("burstTail"));
+            else if (!delayed && !elapsed) sendInitial(initial, fault, size, gap);
             GatewayLab.require("closed".equals(control.readLine()), "end of first exchange");
-            if (delayed) {
+            if (elapsed) {
+                fromForward(first, initial, next, follow);
+            } else if (delayed) {
                 // Preserve only the measured 6630 ms from disappearance to reception.
                 // Clean control: the new reply, unlike the late one, requires a new query.
                 long closed = System.nanoTime();
@@ -77,7 +117,7 @@ public final class BridgeReplay {
                     GatewayLab.require(tx > closed + 6630000000L, "control after delay");
                     CombinedReplay.emit(tx, 319, next.reply(3200));
                 }
-            } else if (!follow.equals("none")) {
+            } else if (!burst && !follow.equals("none")) {
                 long tx = GatewayLab.forwarded(13000);
                 if (tx > 0) {
                     System.out.println("FORWARDED");

@@ -1,0 +1,7 @@
+fault,expected,gap_ms,follow,wait_ms,first,received,discarded,first_end_ms,retry_ms,second,forwarded,second_received
+burst,57,73,history,3000,ambiguous,58,0,862,-1,-,0,-
+burst,57,73,none,3000,accepted,58,0,867,-1,-,0,-
+burst,7,67,history,3000,ambiguous,8,0,877,-1,-,0,-
+burst,7,67,none,3000,accepted,8,0,867,-1,-,0,-
+burstTail,7,67,history,3000,second,9,0,623,-1,-,0,-
+burstTail,7,67,none,3000,second,9,0,620,-1,-,0,-
