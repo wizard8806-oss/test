@@ -1,0 +1,15 @@
+mode,fault,size,gap_ms,follow,reconnect_ms,first,received,discarded,elapsed_ms,attempt_ms,next,forwarded,next_received
+held,normal,39,0,none,3000,accepted,39,0,525,-1,-,0,-
+adaptive,normal,39,0,none,3000,accepted,39,0,22,-1,-,0,-
+adaptive,normal,57,0,none,3000,accepted,57,0,40,-1,-,0,-
+held,normal,57,0,none,3000,accepted,57,0,534,-1,-,0,-
+adaptive,joined,39,0,none,3000,accepted,40,0,555,-1,-,0,-
+adaptive,old,39,125,none,3000,ambiguous,40,0,667,-1,-,0,-
+adaptive,repeat,39,0,none,3000,ambiguous,40,0,525,-1,-,0,-
+adaptive,double,39,125,none,3000,second,79,0,268,-1,-,0,-
+adaptive,normal,39,0,same,3000,accepted,39,0,31,3001,ambiguous,1,39
+adaptive,twinOld,39,0,same,3000,timeout,0,0,5048,3003,ambiguous,1,39
+adaptive,twinNew,39,0,same,3000,timeout,0,0,5014,3000,ambiguous,1,39
+adaptive,twinOld,57,73,same,3000,timeout,0,0,5013,3002,ambiguous,1,58
+adaptive,twinNew,57,73,same,3000,timeout,0,0,5026,3000,ambiguous,1,58
+adaptive,normal,39,0,fresh,3000,accepted,39,0,28,3019,accepted,1,27

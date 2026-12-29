@@ -1,0 +1,12 @@
+case,fault,old,size,gap_ms,emitted_ms,received_bytes,observed_ms,status,delivered_bytes,client_ms
+0,zero,0,9,207,207,10,207.510485,accepted,9,1023.773
+1,zero,0,57,253,253,58,253.937838,accepted,57,870.374
+2,zero,0,15,99,100,16,97.138175,accepted,15,836.757
+3,zero,0,17,177,177,18,177.3767,accepted,17,775.522
+4,zero,0,9,1214,1217,1,None,incomplete,0,534.172
+0,badcrc,0,9,207,207,10,207.937367,CRC,0,537.508
+1,badcrc,0,57,253,253,58,254.274631,CRC,0,396.453
+2,badcrc,0,15,99,99,16,99.241689,CRC,0,332.845
+3,badcrc,0,17,177,177,18,177.687245,CRC,0,267.626
+2,twoZeros,0,15,99,99,2,None,unit,0,232.907
+3,zero,1,17,177,177,18,177.591254,ambiguous,0,772.582

@@ -88,6 +88,24 @@ class Adaptive(TestCase):
         self.assertEqual(pristine.delivered, [OLD])
         self.assertFalse(untrusted.delivered)
 
+    def test_945_ms_tail_is_discarded_not_reused(self):
+        # Timings from the 22:10 gateway log. Body and EOF are synthetic.
+        # A late frame can still arrive during the half-close. Even a valid
+        # CRC at this point must never rescue this request or feed the next.
+        frame = response(9, 3100)
+        events = [(0, "client", request(9)), (252, "peer", b"\0")]
+        for gap, reason, discarded in ((945, "eof", 9), (1214, "timeout", 0)):
+            arrival = 252 + gap
+            pair, result = attempt(events, 9, end=[(arrival, frame), (arrival + 1, b"")])
+            self.assertEqual((result.status, result.received, pair.delivered),
+                             ("incomplete", 1, []))
+            self.assertEqual((result.recovery.closed.reason, result.recovery.closed.discarded),
+                             (reason, discarded))
+            start = result.recovery.closed.closed_ms + 3000
+            retry = [(start, "client", request(9)), (start + 230, "peer", frame)]
+            next_pair, _ = attempt(retry, 9, start=start, previous=result)
+            self.assertFalse(next_pair.delivered)
+
     def test_reconnect_inherits_previous_risk_and_holds_first_clean_reply(self):
         for size, history in ((13, ()), (27, ()), (27, None)):
             _, first = attempt([TX, (2, "client", b"")], history=history)
