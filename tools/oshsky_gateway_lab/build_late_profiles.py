@@ -24,6 +24,7 @@ CASES = {"one": [2840], "four": list(range(720, 724)),
 # to give the seventh response a distinct size without a gap in the read.
 MASK = FIRST["PressureBreakMask"]
 REGROUP = {"V4": (), "mask": (MASK,), "pulse_mask": (2328, MASK)}
+COMPACT = "V4_31"
 
 
 def require(condition):
@@ -38,6 +39,16 @@ def parse(data):
 def tag_specs(case):
     if case in CASES:
         return [(address, "uint16") for address in CASES[case]]
+    if case == COMPACT:
+        # Only the spans matter to NativeWindow. A two-word value here is
+        # a synthetic marker, never a process value or an operator command.
+        tags = []
+        for start, words in projected_blocks("V4"):
+            tags.append((start, "uint32" if words == 2 else "uint16"))
+            if words > 2:
+                tags.append((start + words - 1, "uint16"))
+        require(len(tags) == 31)
+        return tags
     require(case in REGROUP)
     tags = [(t["address"], t["device_type"]) for t in plan()["tags"]]
     tags.extend((address, "uint16") for address in (*VERSION_TAGS.values(), *REGROUP[case]))
@@ -58,9 +69,9 @@ def projected_blocks(case):
 
 
 def check_variant(case, repeat, interval):
-    require(case in CASES or case in REGROUP)
+    require(case in CASES or case in REGROUP or case == COMPACT)
     require(type(repeat) is int and repeat in PERIODS)
-    require(case not in REGROUP or repeat == 10 or case == "pulse_mask")
+    require(repeat == 10 or case in CASES or case == "pulse_mask")
     require(type(interval) is int and interval in INTERVALS)
     # The leading-byte experiment changes only the TCP interval on the four-word template.
     require(interval == 100 or (case == "four" and repeat == 10))
@@ -83,6 +94,10 @@ def build(data, case, repeat=10, interval=100):
         node[prefix + "IPPort"] = PORT
     require(device["RepeatConnection"] == "10")
     device.update(RepeatCount="1", ReinitNode="True", RepeatConnection=str(repeat))
+    if case == COMPACT:
+        # Allow 24 omitted words in a 26-word group but never merge the
+        # immediately adjacent 26-word and two-word laboratory requests.
+        device.update(MaxCountHoldingsRegisters="26", MaxCountBreakInRegisters="24")
     template, = [t for t in device["tag"] if t["Address"] == "2840"]
     device["tag"] = [dict(template, NameInTree="Test" + str(reg), Address=str(reg),
                           Type=kind, TypeInDevice=kind, UBSDevice="False" if kind == "uint32" else "True")
@@ -122,8 +137,9 @@ def verify(data, case, repeat=10, interval=100):
     require((dev["Address"], dev["AnswerTimeOut"], dev["RepeatConnection"], dev["RepeatCount"],
              dev["ReinitNode"], dev["RepeatCountForWrite"]) == ("1", "5000", str(repeat), "1", "True", "0"))
     tags = dev["tag"] if isinstance(dev["tag"], list) else [dev["tag"]]
-    require((dev["EnableGroupQ"], dev["MaxCountHoldingsRegisters"],
-             dev["MaxCountBreakInRegisters"]) == ("True", "28", "16"))
+    expected = ("26", "24") if case == COMPACT else ("28", "16")
+    require(dev["EnableGroupQ"] == "True")
+    require((dev["MaxCountHoldingsRegisters"], dev["MaxCountBreakInRegisters"]) == expected)
     for tag, (reg, kind) in zip(tags, tag_specs(case), strict=True):
         require((tag["NameInTree"], tag["Address"], tag["Access"], tag["Region"],
                  tag["Type"], tag["TypeInDevice"], tag["Enabled"]) ==
@@ -148,14 +164,16 @@ def main():
                           help="Three read-only V4 maps for comparing adjacent reply lengths")
     profiles.add_argument("--combined", action="store_true",
                           help="Only the isolated 121-tag profile, with --repeat-seconds 10 or 3")
+    profiles.add_argument("--compact-v4", action="store_true",
+                          help="31 read-only markers for the isolated NativeWindow simulator")
     args = p.parse_args()
     if args.leading_zero_ms is not None and args.repeat_seconds != 10:
         p.error("The leading zero experiment keeps RepeatConnection at 10 s")
     cases = CASES if args.leading_zero_ms is None else ("four",)
-    if args.regroup:
+    if args.regroup or args.compact_v4:
         if args.leading_zero_ms is not None or args.repeat_seconds != 10:
             p.error("Regrouping keeps the original timing")
-        cases = REGROUP
+        cases = (COMPACT,) if args.compact_v4 else REGROUP
     if args.combined:
         if args.leading_zero_ms is not None:
             p.error("The combined experiment keeps the original TCP interval")

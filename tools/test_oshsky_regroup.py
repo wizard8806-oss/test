@@ -16,6 +16,52 @@ from test_oshsky_zero_stream import LEAD, request, response
 
 
 class Regroup(unittest.TestCase):
+    def test_compact_simulator_preserves_all_v4_requests(self):
+        device = dict(NameInTree="Device1", RepeatConnection="10", tag=dict(NameInTree="MapVersion"))
+        node = dict(NameInTree="codex", device=device, CharacterIntervalTCP="100", TimeOutConnection="10")
+        source = archive(descriptor(dict(node=[node])))
+        with patch.object(lab, "SOURCE", hashlib.sha256(source).hexdigest()):
+            data = lab.build(source, lab.COMPACT)
+            self.assertEqual(lab.verify(data, lab.COMPACT), hashlib.sha256(data).hexdigest())
+            for timing in ((3, 100), (10, 400)):
+                with self.assertRaises(ValueError):
+                    lab.build(source, lab.COMPACT, *timing)
+        with ZipFile(BytesIO(data)) as z:
+            name, companion = z.namelist()
+            root = lab.parse(z.read(name))
+            other = z.read(companion)
+        node = root["node"]
+        device = node["device"]
+        tags = device["tag"]
+        self.assertEqual(len(tags), 31)
+        self.assertEqual(sum(t["TypeInDevice"] == "uint32" for t in tags), 2)
+        limit, gap = int(device["MaxCountHoldingsRegisters"]), int(device["MaxCountBreakInRegisters"])
+        self.assertEqual((limit, gap), (26, 24))
+        # Reconstruct only from serialized tags. The native driver still
+        # needs to demonstrate this order before any fault injection.
+        spans = []
+        for tag in tags:
+            start = int(tag["Address"])
+            end = start + {"uint16": 1, "uint32": 2}[tag["TypeInDevice"]]
+            if spans and start - spans[-1][1] <= gap and end - spans[-1][0] <= limit:
+                spans[-1] = spans[-1][0], end
+            else:
+                spans.append((start, end))
+        self.assertEqual(tuple((a, b-a) for a, b in spans), projected_blocks("V4"))
+        for record, key, value in ((tags[-1], "Access", "ReadWrite"),
+                                   (tags[0], "IsWriteRegister", "True"),
+                                   (node, "IPPort", "50007"), (node, "R2ChannelEnable", "True"),
+                                   (node, "EnableScript", "True"), (device, "StartNow", "True"),
+                                   (device, "MaxCountHoldingsRegisters", "28"),
+                                   (device, "MaxCountBreakInRegisters", "16")):
+            with self.subTest(field=key), patch.dict(record, {key: value}):
+                altered = BytesIO()
+                with ZipFile(altered, "w") as z:
+                    z.writestr(name, lab.encode(root).encode("cp1251"))
+                    z.writestr(companion, other)
+                with self.assertRaises(ValueError):
+                    lab.verify(altered.getvalue(), lab.COMPACT)
+
     def test_isolated_mbp_round_trip(self):
         device = dict(NameInTree="Device1", RepeatConnection="10", tag=dict(NameInTree="MapVersion"))
         node = dict(NameInTree="codex", device=device, CharacterIntervalTCP="100", TimeOutConnection="10")
