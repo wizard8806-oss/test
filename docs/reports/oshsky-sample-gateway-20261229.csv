@@ -1,0 +1,22 @@
+break_after,case,step,result,initial_ms,from_close_ms,final_read_ms,first_attempt,final_plan
+0,extra,1,second,14,3724,521,-,27/19/29/31
+0,extra,2,second,17,4544,1343,-,27/19/29/31
+0,extra,3,second,12,5371,2168,-,27/19/29/31
+0,extra,4,second,14,6187,2986,-,27/19/29/31
+0,good,1,fresh,22,6512,3307,-,27/19/29/31
+0,mirror,3,mirror,35,6496,3295,-,27/19/29/31
+0,ordinary,1,byte count,12,3323,121,-,27/19/29/31
+0,ordinary,2,byte count,13,4147,945,-,27/19/29/31
+0,ordinary,3,byte count,17,4965,1765,-,27/19/29/31
+0,ordinary,4,byte count,34,5802,2601,-,27/19/29/31
+0,quality,3,drive quality,25,6495,3291,-,27/19/29/31
+0,zero,1,fresh,13,6499,3298,-,27/19/29/31
+0,zero,2,fresh,28,6491,3287,-,27/19/29/31
+0,zero,3,fresh,19,6491,3290,-,27/19/29/31
+0,zero,4,fresh,12,6497,3296,-,27/19/29/31
+1,good,1,fresh,18,9707,3288,27,29/19/31/33
+2,duplicate,2,byte count,16,8382,1142,27/19,29/21/31/33
+2,forget,2,stale pressure,12,10542,3288,27/19,27/19/29/31
+2,good,1,fresh,26,10521,3291,27/19,29/21/31/33
+3,good,1,fresh,20,11360,3290,27/19/29,31/21/33/35
+4,good,1,exhausted,17,5668,-1,27/19/29/31,-
