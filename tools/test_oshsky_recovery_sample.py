@@ -8,6 +8,7 @@ import unittest
 
 from oshsky_gateway_lab.association import SIZES as V4
 from oshsky_gateway_lab.combined_client import SIZES
+from oshsky_gateway_lab.field_shapes import counts, shapes
 from oshsky_gateway_lab.recovery_sample import History, SHAPES, ROLES
 from oshsky_gateway_lab.sample_trials import GOOD, PRIOR, frame, ready, replay, trial_matrix
 from oshsky_gateway_lab.sample_windows import results
@@ -22,6 +23,19 @@ def recorded(name):
 
 
 class RecoverySample(unittest.TestCase):
+    def test_field_shapes_and_timing_limits(self):
+        rows = [r for _,r in shapes()]
+        single = [r for r in rows if r["first_bytes"] == 1]
+        short = [r for r in rows if r["first_bytes"] == r["expected_bytes"]-1]
+        self.assertEqual((len(rows), len(single), len(short)), (10, 6, 4))
+        self.assertEqual(sum(r["zero_confirmed"] for r in rows), 9)
+        self.assertEqual(sum(r["between_batches_ms"] for r in single), 581)
+        self.assertEqual(sum(r["refusals"] for r in single), 0)
+        self.assertEqual(sorted(r["refusals"] for r in short), [0, 1, 3, 136])
+        self.assertEqual(list(counts()), [(50, 0, 6, 4, 0, 0), (100, 4, 2, 4, 0, 4),
+                                          (125, 6, 0, 4, 0, 6), (200, 6, 0, 4, 0, 6),
+                                          (500, 6, 0, 4, 0, 6)])
+
     def test_shapes_fit_prefixes_and_ignore_no_previous_position(self):
         for role, max_words in zip(ROLES, (17, 9, 16, 17)):
             for n in SHAPES[role]:
