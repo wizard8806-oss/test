@@ -1,0 +1,211 @@
+trial,scenario,position,old_target_ms,fresh_delay_ms,discarded_bytes,drain_ms,reconnect_ms,wait_ms,ignored_bytes,first_rx_ms,second_rx_ms,decision_ms,timing,guarded
+1,cycle,1,-1,250,13,1,3000,201,0,251,-1,753,new,ambiguous
+1,cycle,1,3150,319,13,1,3001,200,13,324,-1,826,new,ambiguous
+1,cycle,1,3250,-1,13,1,3001,200,0,49,-1,551,old,ambiguous
+1,cycle,1,3250,319,13,2,3001,201,0,48,319,319,second,second
+1,cycle,1,3250,600,13,1,3001,200,0,51,-1,561,old,ambiguous
+1,cycle,2,-1,250,57,1,3005,200,0,251,-1,753,new,ambiguous
+1,cycle,2,3150,319,57,3,3012,200,13,320,-1,822,new,ambiguous
+1,cycle,2,3250,-1,57,4,3027,203,0,21,-1,522,old,ambiguous
+1,cycle,2,3250,319,57,1,3001,200,0,51,323,323,second,second
+1,cycle,2,3250,600,57,2,3001,200,0,49,-1,550,old,ambiguous
+1,cycle,8,-1,250,7,1,3001,201,0,251,-1,752,new,ambiguous
+1,cycle,8,3150,319,7,2,3000,200,13,321,-1,826,new,ambiguous
+1,cycle,8,3250,-1,7,1,3001,200,0,50,-1,552,old,ambiguous
+1,cycle,8,3250,319,7,4,3002,201,0,48,320,320,second,second
+1,cycle,8,3250,600,7,1,3001,200,0,50,-1,551,old,ambiguous
+1,cycle,9,-1,-1,37,2,3000,201,0,-1,-1,5006,timeout,timeout
+1,cycle,9,-1,120,37,1,3000,202,0,128,-1,630,new,ambiguous
+1,cycle,9,-1,250,37,1,3002,201,0,251,-1,752,new,ambiguous
+1,cycle,9,-1,319,37,1,3001,200,0,322,-1,823,new,ambiguous
+1,cycle,9,-1,600,37,3,3002,200,0,601,-1,1102,new,ambiguous
+1,cycle,9,2900,-1,37,2,3001,200,0,-1,-1,5005,timeout,timeout
+1,cycle,9,2900,120,37,1,3001,201,0,121,-1,628,new,ambiguous
+1,cycle,9,2900,250,37,2,3005,201,0,251,-1,752,new,ambiguous
+1,cycle,9,2900,319,37,4,3001,200,0,321,-1,823,new,ambiguous
+1,cycle,9,2900,600,37,4,3000,201,0,602,-1,1103,new,ambiguous
+1,cycle,9,3050,-1,37,1,3000,229,13,-1,-1,5003,timeout,timeout
+1,cycle,9,3050,120,37,2,3001,200,13,121,-1,626,new,ambiguous
+1,cycle,9,3050,250,37,3,3001,200,13,252,-1,753,new,ambiguous
+1,cycle,9,3050,319,37,1,3001,200,13,320,-1,821,new,ambiguous
+1,cycle,9,3050,600,37,1,3001,200,13,602,-1,1103,new,ambiguous
+1,cycle,9,3150,-1,37,8,3000,200,13,-1,-1,5006,timeout,timeout
+1,cycle,9,3150,120,37,1,3000,200,13,121,-1,623,new,ambiguous
+1,cycle,9,3150,250,37,6,3001,200,13,252,-1,754,new,ambiguous
+1,cycle,9,3150,319,37,1,3005,200,13,320,-1,821,new,ambiguous
+1,cycle,9,3150,600,37,6,3000,201,13,601,-1,1102,new,ambiguous
+1,cycle,9,3250,-1,37,5,3002,200,0,50,-1,551,old,ambiguous
+1,cycle,9,3250,120,37,1,3002,201,0,50,121,121,second,second
+1,cycle,9,3250,250,37,2,3000,201,0,49,251,251,second,second
+1,cycle,9,3250,319,37,0,3001,200,0,50,320,320,second,second
+1,cycle,9,3250,600,37,6,3001,201,0,54,-1,556,old,ambiguous
+1,cycle,9,3400,-1,37,4,3001,201,0,199,-1,700,old,ambiguous
+1,cycle,9,3400,120,37,4,3003,200,0,122,198,198,second,second
+1,cycle,9,3400,250,37,1,3003,200,0,198,251,251,second,second
+1,cycle,9,3400,319,37,2,3000,201,0,199,320,320,second,second
+1,cycle,9,3400,600,37,2,3001,200,0,202,602,602,second,second
+1,cycle,9,3650,-1,37,1,3000,200,0,458,-1,960,old,ambiguous
+1,cycle,9,3650,120,37,1,3001,200,0,121,450,450,second,second
+1,cycle,9,3650,250,37,2,3004,200,0,251,447,447,second,second
+1,cycle,9,3650,319,37,1,3000,201,0,324,450,450,second,second
+1,cycle,9,3650,600,37,1,3010,200,0,441,601,601,second,second
+1,cycle,9,3950,-1,37,1,3001,200,0,751,-1,1252,old,ambiguous
+1,cycle,9,3950,120,37,3,3001,200,0,121,-1,623,new,ambiguous
+1,cycle,9,3950,250,37,1,3006,201,0,251,744,744,second,second
+1,cycle,9,3950,319,37,1,3003,200,0,320,748,748,second,second
+1,cycle,9,3950,600,37,4,3001,200,0,601,749,749,second,second
+1,cycle,9,4250,-1,37,0,3001,200,0,1054,-1,1556,old,ambiguous
+1,cycle,9,4250,120,37,0,3000,200,0,122,-1,632,new,ambiguous
+1,cycle,9,4250,250,37,2,3009,200,0,252,-1,754,new,ambiguous
+1,cycle,9,4250,319,37,11,3004,201,0,320,-1,822,new,ambiguous
+1,cycle,9,4250,600,37,4,3000,201,0,601,1051,1051,second,second
+1,different,9,-1,-1,37,1,3000,201,0,-1,-1,5006,timeout,timeout
+1,different,9,-1,120,37,5,3002,200,0,121,-1,624,new,new
+1,different,9,-1,250,37,2,3001,200,0,252,-1,756,new,new
+1,different,9,-1,319,37,5,3000,201,0,319,-1,821,new,new
+1,different,9,-1,600,37,3,3000,201,0,601,-1,1105,new,new
+1,different,9,2900,-1,37,3,3001,201,0,-1,-1,5006,timeout,timeout
+1,different,9,2900,120,37,2,3001,201,0,122,-1,624,new,new
+1,different,9,2900,250,37,3,3017,201,0,251,-1,755,new,new
+1,different,9,2900,319,37,1,3000,200,0,320,-1,822,new,new
+1,different,9,2900,600,37,3,3000,201,0,601,-1,1103,new,new
+1,different,9,3050,-1,37,1,3001,200,37,-1,-1,5007,timeout,timeout
+1,different,9,3050,120,37,5,3001,200,37,124,-1,632,new,new
+1,different,9,3050,250,37,1,3003,200,37,251,-1,753,new,new
+1,different,9,3050,319,37,1,3000,200,37,320,-1,821,new,new
+1,different,9,3050,600,37,1,3001,201,37,600,-1,1102,new,new
+1,different,9,3150,-1,37,1,3002,200,37,-1,-1,5006,timeout,timeout
+1,different,9,3150,120,37,1,3001,200,37,122,-1,623,new,new
+1,different,9,3150,250,37,1,3001,201,37,254,-1,756,new,new
+1,different,9,3150,319,37,3,3001,201,37,323,-1,824,new,new
+1,different,9,3150,600,37,3,3001,200,37,604,-1,1106,new,new
+1,different,9,3250,-1,37,3,3004,201,0,46,-1,47,excess bytes,excess bytes
+1,different,9,3250,120,37,5,3001,200,0,49,-1,49,excess bytes,excess bytes
+1,different,9,3250,250,37,1,3001,201,0,51,-1,51,excess bytes,excess bytes
+1,different,9,3250,319,37,2,3001,200,0,49,-1,49,excess bytes,excess bytes
+1,different,9,3250,600,37,1,3001,200,0,50,-1,51,excess bytes,excess bytes
+1,different,9,3400,-1,37,1,3000,204,0,196,-1,196,excess bytes,excess bytes
+1,different,9,3400,120,37,2,3000,202,0,121,199,199,second,second
+1,different,9,3400,250,37,2,3002,201,0,200,-1,202,excess bytes,excess bytes
+1,different,9,3400,319,37,6,3001,200,0,202,-1,202,excess bytes,excess bytes
+1,different,9,3400,600,37,3,3002,200,0,201,-1,201,excess bytes,excess bytes
+1,different,9,3650,-1,37,1,3001,201,0,448,-1,449,excess bytes,excess bytes
+1,different,9,3650,120,37,1,3000,201,0,121,450,450,second,second
+1,different,9,3650,250,37,1,3001,200,0,251,450,450,second,second
+1,different,9,3650,319,37,1,3001,200,0,322,450,450,second,second
+1,different,9,3650,600,37,1,3001,201,0,449,-1,449,excess bytes,excess bytes
+1,different,9,3950,-1,37,1,3001,200,0,751,-1,751,excess bytes,excess bytes
+1,different,9,3950,120,37,4,3000,201,0,121,-1,622,new,new
+1,different,9,3950,250,37,1,3001,200,0,251,752,752,new,new
+1,different,9,3950,319,37,1,3001,200,0,321,750,750,second,second
+1,different,9,3950,600,37,2,3001,200,0,601,754,754,second,second
+1,different,9,4250,-1,37,1,3001,200,0,1051,-1,1051,excess bytes,excess bytes
+1,different,9,4250,120,37,2,3001,200,0,122,-1,624,new,new
+1,different,9,4250,250,37,5,3001,200,0,251,-1,753,new,new
+1,different,9,4250,319,37,1,3000,201,0,320,-1,822,new,new
+1,different,9,4250,600,37,1,3001,200,0,604,-1,1106,new,new
+2,cycle,1,-1,250,13,2,3004,200,0,271,-1,773,new,ambiguous
+2,cycle,1,3150,319,13,2,3001,200,13,322,-1,826,new,ambiguous
+2,cycle,1,3250,-1,13,1,3001,201,0,49,-1,551,old,ambiguous
+2,cycle,1,3250,319,13,7,3001,201,0,52,321,321,second,second
+2,cycle,1,3250,600,13,1,3002,200,0,49,-1,551,old,ambiguous
+2,cycle,2,-1,250,57,1,3001,200,0,274,-1,777,new,ambiguous
+2,cycle,2,3150,319,57,3,3004,200,13,320,-1,827,new,ambiguous
+2,cycle,2,3250,-1,57,1,3001,200,0,50,-1,552,old,ambiguous
+2,cycle,2,3250,319,57,5,3001,200,0,53,322,322,second,second
+2,cycle,2,3250,600,57,2,3001,200,0,50,-1,551,old,ambiguous
+2,cycle,8,-1,250,7,4,3001,200,0,251,-1,753,new,ambiguous
+2,cycle,8,3150,319,7,1,3008,205,13,320,-1,822,new,ambiguous
+2,cycle,8,3250,-1,7,1,3001,200,0,50,-1,553,old,ambiguous
+2,cycle,8,3250,319,7,7,3006,202,0,42,327,327,second,second
+2,cycle,8,3250,600,7,5,3001,201,0,51,-1,553,old,ambiguous
+2,cycle,9,-1,-1,37,1,3002,200,0,-1,-1,5009,timeout,timeout
+2,cycle,9,-1,120,37,2,3003,202,0,127,-1,628,new,ambiguous
+2,cycle,9,-1,250,37,1,3001,201,0,251,-1,752,new,ambiguous
+2,cycle,9,-1,319,37,1,3001,201,0,323,-1,825,new,ambiguous
+2,cycle,9,-1,600,37,2,3000,205,0,617,-1,1119,new,ambiguous
+2,cycle,9,2900,-1,37,3,3002,200,0,-1,-1,5009,timeout,timeout
+2,cycle,9,2900,120,37,4,3001,200,0,121,-1,623,new,ambiguous
+2,cycle,9,2900,250,37,3,3001,200,0,251,-1,753,new,ambiguous
+2,cycle,9,2900,319,37,3,3006,200,0,320,-1,822,new,ambiguous
+2,cycle,9,2900,600,37,2,3000,201,0,600,-1,1103,new,ambiguous
+2,cycle,9,3050,-1,37,4,3001,200,13,-1,-1,5004,timeout,timeout
+2,cycle,9,3050,120,37,8,3000,200,13,121,-1,623,new,ambiguous
+2,cycle,9,3050,250,37,1,3002,201,13,251,-1,753,new,ambiguous
+2,cycle,9,3050,319,37,3,3001,200,13,320,-1,822,new,ambiguous
+2,cycle,9,3050,600,37,1,3001,201,13,601,-1,1103,new,ambiguous
+2,cycle,9,3150,-1,37,3,3001,200,13,-1,-1,5005,timeout,timeout
+2,cycle,9,3150,120,37,1,3001,200,13,121,-1,623,new,ambiguous
+2,cycle,9,3150,250,37,1,3001,201,13,251,-1,753,new,ambiguous
+2,cycle,9,3150,319,37,2,3001,200,13,321,-1,822,new,ambiguous
+2,cycle,9,3150,600,37,2,3001,201,13,603,-1,1105,new,ambiguous
+2,cycle,9,3250,-1,37,1,3001,200,0,49,-1,551,old,ambiguous
+2,cycle,9,3250,120,37,1,3006,201,0,44,121,121,second,second
+2,cycle,9,3250,250,37,3,3000,200,0,50,253,253,second,second
+2,cycle,9,3250,319,37,1,3001,200,0,50,320,320,second,second
+2,cycle,9,3250,600,37,2,3000,201,0,49,-1,551,old,ambiguous
+2,cycle,9,3400,-1,37,4,3001,200,0,200,-1,707,old,ambiguous
+2,cycle,9,3400,120,37,1,3010,201,0,121,190,190,second,second
+2,cycle,9,3400,250,37,1,3013,201,0,188,251,251,second,second
+2,cycle,9,3400,319,37,1,3001,200,0,200,320,320,second,second
+2,cycle,9,3400,600,37,2,3001,205,0,195,601,601,second,second
+2,cycle,9,3650,-1,37,10,3005,200,0,446,-1,950,old,ambiguous
+2,cycle,9,3650,120,37,1,3003,200,0,121,452,452,second,second
+2,cycle,9,3650,250,37,4,3012,200,0,254,439,439,second,second
+2,cycle,9,3650,319,37,3,3006,201,0,320,444,444,second,second
+2,cycle,9,3650,600,37,5,3004,200,0,452,620,620,second,second
+2,cycle,9,3950,-1,37,1,3002,201,0,755,-1,1256,old,ambiguous
+2,cycle,9,3950,120,37,3,3009,200,0,126,-1,628,new,ambiguous
+2,cycle,9,3950,250,37,1,3002,200,0,251,749,749,second,second
+2,cycle,9,3950,319,37,1,3001,200,0,324,750,750,second,second
+2,cycle,9,3950,600,37,2,3003,201,0,601,758,759,second,second
+2,cycle,9,4250,-1,37,1,3000,201,0,1050,-1,1552,old,ambiguous
+2,cycle,9,4250,120,37,6,3001,200,0,128,-1,630,new,ambiguous
+2,cycle,9,4250,250,37,1,3003,200,0,251,-1,753,new,ambiguous
+2,cycle,9,4250,319,37,2,3001,201,0,319,-1,820,new,ambiguous
+2,cycle,9,4250,600,37,2,3000,201,0,601,1050,1050,second,second
+2,different,9,-1,-1,37,1,3001,200,0,-1,-1,5006,timeout,timeout
+2,different,9,-1,120,37,3,3000,212,0,129,-1,632,new,new
+2,different,9,-1,250,37,1,3001,200,0,251,-1,753,new,new
+2,different,9,-1,319,37,1,3001,200,0,320,-1,822,new,new
+2,different,9,-1,600,37,1,3001,201,0,606,-1,1108,new,new
+2,different,9,2900,-1,37,7,3002,201,0,-1,-1,5006,timeout,timeout
+2,different,9,2900,120,37,1,3001,201,0,121,-1,624,new,new
+2,different,9,2900,250,37,1,3001,201,0,250,-1,752,new,new
+2,different,9,2900,319,37,3,3001,200,0,320,-1,828,new,new
+2,different,9,2900,600,37,2,3000,204,0,615,-1,1117,new,new
+2,different,9,3050,-1,37,4,3001,200,37,-1,-1,5006,timeout,timeout
+2,different,9,3050,120,37,4,3002,200,37,121,-1,623,new,new
+2,different,9,3050,250,37,1,3001,200,37,251,-1,753,new,new
+2,different,9,3050,319,37,1,3001,200,37,331,-1,833,new,new
+2,different,9,3050,600,37,2,3001,201,37,600,-1,1101,new,new
+2,different,9,3150,-1,37,3,3009,200,37,-1,-1,5007,timeout,timeout
+2,different,9,3150,120,37,1,3000,200,37,121,-1,627,new,new
+2,different,9,3150,250,37,1,3001,200,37,251,-1,753,new,new
+2,different,9,3150,319,37,1,3001,200,37,326,-1,827,new,new
+2,different,9,3150,600,37,1,3000,200,37,601,-1,1103,new,new
+2,different,9,3250,-1,37,5,3004,201,0,46,-1,46,excess bytes,excess bytes
+2,different,9,3250,120,37,2,3000,201,0,50,-1,50,excess bytes,excess bytes
+2,different,9,3250,250,37,2,3002,201,0,48,-1,48,excess bytes,excess bytes
+2,different,9,3250,319,37,3,3004,201,0,47,-1,47,excess bytes,excess bytes
+2,different,9,3250,600,37,2,3000,201,0,50,-1,51,excess bytes,excess bytes
+2,different,9,3400,-1,37,1,3001,201,0,199,-1,199,excess bytes,excess bytes
+2,different,9,3400,120,37,1,3002,201,0,121,198,198,second,second
+2,different,9,3400,250,37,1,3003,201,0,197,-1,197,excess bytes,excess bytes
+2,different,9,3400,319,37,3,3000,201,0,201,-1,201,excess bytes,excess bytes
+2,different,9,3400,600,37,3,3000,201,0,200,-1,200,excess bytes,excess bytes
+2,different,9,3650,-1,37,5,3002,201,0,450,-1,450,excess bytes,excess bytes
+2,different,9,3650,120,37,1,3001,201,0,122,450,450,second,second
+2,different,9,3650,250,37,3,3000,200,0,255,451,451,second,second
+2,different,9,3650,319,37,5,3002,201,0,320,448,448,second,second
+2,different,9,3650,600,37,2,3004,201,0,446,-1,446,excess bytes,excess bytes
+2,different,9,3950,-1,37,3,3001,201,0,767,-1,767,excess bytes,excess bytes
+2,different,9,3950,120,37,1,3001,200,0,122,-1,623,new,new
+2,different,9,3950,250,37,5,3001,200,0,252,749,749,second,second
+2,different,9,3950,319,37,1,3002,201,0,319,747,747,second,second
+2,different,9,3950,600,37,1,3001,201,0,601,749,749,second,second
+2,different,9,4250,-1,37,1,3002,200,0,1049,-1,1049,excess bytes,excess bytes
+2,different,9,4250,120,37,5,3001,200,0,121,-1,622,new,new
+2,different,9,4250,250,37,1,3005,200,0,252,-1,754,new,new
+2,different,9,4250,319,37,3,3000,201,0,320,-1,822,new,new
+2,different,9,4250,600,37,2,3001,202,0,603,1047,1047,second,second
