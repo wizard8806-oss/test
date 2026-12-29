@@ -141,3 +141,15 @@ class RecoverySample(unittest.TestCase):
             counts[(r["policy"],result)] += 1
         self.assertEqual(counts, {("keep","busy"):7, ("keep","fresh"):26,
                                   ("duplicate","old"):4, ("replace","fresh"):4})
+
+    def test_versions_on_same_schedules(self):
+        fields = ("reader", "expected_bytes", "received_bytes", "prefix_bytes",
+                  "remaining_bytes", "action", "retry_ms", "policy", "attempts",
+                  "old_endpoints", "result", "after_extra", "refusals")
+        original = recorded("short-gateway")
+        current = recorded("short-gateway301")
+        self.assertEqual(len({tuple(r[k] for k in fields[:9]) for r in original}), 41)
+        self.assertCountEqual([tuple(r[k] for k in fields) for r in original],
+                              [tuple(r[k] for k in fields) for r in current])
+        for row in current:
+            self.assertGreaterEqual(int(row["first_try_ms"]), int(row["retry_ms"]))

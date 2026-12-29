@@ -71,5 +71,19 @@ begin
   Sample(20.23,3061,True,False);
   Poll;
   Sample(20.23,2999,True,False);
+  { Relative times from the 29 Dec 10:55:57 gap. Polling once a second
+    between the observed values is a fixture, not a GUI recording. }
+  PairSteps[0]:=0;
+  Sample(0,34119,True,False);
+  Sample(7.177,34126,True,True);
+  for I:=1 to 1441 do Sample(7.177+I,34126,True,I<15);
+  Sample(1448.962,35569,True,False);
+  Sample(1456.029,35576,True,True);
+  PairSteps[0]:=0;
+  Sample(0,34119,True,False);
+  Sample(7.177,34126,True,True);
+  Sample(8.177,-1,False,False);
+  Sample(1448.962,35569,True,False);
+  Sample(1456.029,35576,True,True);
   writeln('PASS ',Checks,' checks');
 end.""")
