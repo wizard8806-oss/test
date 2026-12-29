@@ -1,0 +1,11 @@
+fault,position,gap_ms,baseline,guard,close,wire_checks
+crc,2,0,19,CRC,eof,2
+joined,2,0,19,ambiguous,eof,2
+short,2,0,19,incomplete,eof,2
+joined,5,0,22,ambiguous,eof,2
+clean,6,0,23,ambiguous,eof,2
+old,6,0,23,ambiguous,eof,2
+split,6,265,23,ambiguous,eof,2
+short,8,0,25,incomplete,eof,2
+short,14,0,31,incomplete,eof,2
+short,16,0,33,incomplete,eof,2
