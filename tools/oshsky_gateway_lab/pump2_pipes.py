@@ -94,7 +94,7 @@ def gateway(rx, tx, size, first, gap, fault):
             require(not query, "write forwarded")
             return
         require(query == request(size) and valid_crc(query), "request changed")
-        frame = response(size, 321)
+        frame = response(size, 111 if fault == "old" else 321)
         if fault == "crc":
             frame = frame[:-1] + bytes([frame[-1] ^ 1])
         time.sleep(first / 1000)
@@ -117,7 +117,7 @@ def gateway(rx, tx, size, first, gap, fault):
         require(wait([rx], 6) and not read(rx), "extra request or missing shutdown")
 
 
-def trial(size, first, gap, fault, expected):
+def trial(size, first, gap, fault, expected, *, route=exchange):
     with ExitStack() as stack:
         def channel():
             return tuple(stack.enter_context(side) for side in Pipe(duplex=False))
@@ -131,12 +131,14 @@ def trial(size, first, gap, fault, expected):
         if fault == "write":
             query = framed(query[:1] + b"\x06" + query[2:6])
         # Only the completely new simulator has a known empty history.
-        history = None if fault == "unknown" else ()
+        history = (size,) if fault in ("old", "fresh") else ()
+        if fault == "unknown":
+            history = None
         with ThreadPoolExecutor(max_workers=1) as worker:
             task = worker.submit(gateway, gw_in, gw_out, size, first, gap, fault)
             start = now()
             send_query.send_bytes(query)
-            result = exchange(pair, size, history=history)
+            result = route(pair, size, history=history)
             output.close()
             task.result(timeout=7)
         frame = read(receive_result)

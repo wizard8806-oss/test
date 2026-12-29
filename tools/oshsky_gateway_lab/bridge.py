@@ -13,6 +13,7 @@ from .zero_stream import ReadStream, Rejected
 
 
 PART_MS = 500
+AFTER_ZERO_MS = 1500
 # All response sizes in the 18-read V4 cycle plus the unused 27-byte control.
 LAB_SIZES = (7, 9, 13, 15, 17, 23, 25, 27, 37, 39, 41, 45, 57)
 
@@ -46,7 +47,16 @@ def exchange_adaptive(pair, size, *, history, previous=None):
     return _exchange(pair, size, history, previous, adaptive=True)
 
 
-def _exchange(pair, size, history, previous, *, adaptive):
+def exchange_after_zero(pair, size, *, history, previous=None):
+    """Allow up to 1500 ms to complete a zero-prefixed response in the lab.
+
+    The very first byte starts a single fixed window. The post-frame hold,
+    the overall deadline and the provenance checks are unchanged.
+    """
+    return _exchange(pair, size, history, previous, adaptive=True, zero_ms=AFTER_ZERO_MS)
+
+
+def _exchange(pair, size, history, previous, *, adaptive, zero_ms=PART_MS):
     if type(size) is not int or size not in LAB_SIZES:
         raise ValueError("lab size")
     expected = request(size)
@@ -101,7 +111,7 @@ def _exchange(pair, size, history, previous, *, adaptive):
                 if holding:
                     raise Rejected("second")
                 if partial_end is None:
-                    partial_end = at + PART_MS
+                    partial_end = at + (zero_ms if chunk[:1] == b"\0" else PART_MS)
                     if (adaptive and previous is None and history is not None
                             and size not in history and at - sent < PART_MS
                             and len(chunk) == size and chunk[:2] == raw[:2]):

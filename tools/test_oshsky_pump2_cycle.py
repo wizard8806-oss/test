@@ -43,3 +43,16 @@ class PumpCycle(TestCase):
         with ThreadPoolExecutor(max_workers=1) as worker:
             self.assertEqual(lab.run_read(worker, 14, "zero"), response(17, 1014))
             self.assertIsNone(lab.run_read(worker, 3, "late"))
+
+    def test_extended_window_only_in_new_modes(self):
+        for mode in ("extended", "gap945", "gap1214"):
+            self.assertIs(lab.route_for(mode), lab.exchange_after_zero)
+        for mode in ("zero", "adaptive", "risk", "late"):
+            self.assertIs(lab.route_for(mode), lab.exchange_adaptive)
+        self.assertIs(lab.route_for("bridge"), lab.exchange)
+        for mode in ("gap945", "gap1214"):
+            step, first, gap = lab.PREFIX[mode]
+            self.assertEqual((step, lab.SIZES[step]), (4, 9))
+            self.assertIn((first, gap), ((252, 945), (5, 1214)))
+            with ThreadPoolExecutor(max_workers=1) as worker:
+                self.assertEqual(lab.run_read(worker, step, mode), response(9, 1004))

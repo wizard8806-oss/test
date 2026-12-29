@@ -1,0 +1,134 @@
+"""Zero-prefixed FC03 assembly. Synthetic bodies, independent virtual clocks."""
+from unittest import TestCase
+
+from oshsky_gateway_lab.bridge import LAB_SIZES, exchange_adaptive, exchange_after_zero
+from oshsky_gateway_lab.bridge_trials import Pair
+from oshsky_gateway_lab.drain_trials import framed, request, response
+
+
+FRESH = response(9, 3100)
+OLD = response(9, 1100)
+ZERO = (252, "peer", b"\0")
+
+
+class AfterZero(TestCase):
+    def attempt(self, events, *, size=9, history=(), previous=None, start=0, end=None,
+                route=exchange_after_zero):
+        pair = Pair([(start, "client", request(size)), *events], end or (), start)
+        if end is None:
+            pair.peer.read_until = lambda count, deadline: b""  # Immediate clean EOF
+        result = route(pair, size, history=history, previous=previous)
+        self.assertTrue(pair.peer.ended and pair.peer.closed)
+        self.assertEqual(pair.requests, [request(size)])
+        self.assertEqual(len(pair.delivered), int(result.status == "accepted"))
+        return pair, result
+
+    def test_recorded_delays_use_the_new_window_only(self):
+        for first, gap in ((252, 945), (5, 1214)):
+            events = [(first, "peer", b"\0"), (first + gap, "peer", FRESH)]
+            _, old = self.attempt(events, route=exchange_adaptive)
+            self.assertEqual(old.status, "incomplete")
+            pair, result = self.attempt(events)
+            self.assertEqual((result.received, pair.delivered), (10, [FRESH]))
+            self.assertEqual(pair.now(), first + gap + 501)
+
+    def test_every_split_including_partial_header_and_split_crc(self):
+        for size in LAB_SIZES:
+            frame = response(size, 1000)
+            raw = b"\0" + frame
+            for split in range(1, len(raw)):
+                for gap in (1499, 1500, 1501):
+                    events = [(40, "peer", raw[:split]), (40 + gap, "peer", raw[split:])]
+                    pair, result = self.attempt(events, size=size)
+                    self.assertEqual(pair.delivered, [frame] if gap <= 1500 else [],
+                                     (size, split, gap, result.status))
+
+    def test_many_chunks_do_not_slide_or_restart_the_limit(self):
+        frame = response(57, 3010)
+        parts = [ZERO] + [(252 + 26 * i, "peer", bytes([b]))
+                          for i, b in enumerate(frame[:-1], 1)]
+        for gap in (1500, 1501):
+            pair, _ = self.attempt([*parts, (252 + gap, "peer", frame[-1:])], size=57)
+            self.assertEqual(pair.delivered, [frame] if gap == 1500 else [])
+
+    def test_fast_whole_and_nonprefixed_fragments_retain_old_limits(self):
+        for size in LAB_SIZES:
+            frame = response(size, 0)  # Embedded zeros are data.
+            for at, delay in ((20, 0), (499, 0), (500, 501)):
+                pair, _ = self.attempt([(at, "peer", frame)], size=size, history=(99,))
+                self.assertEqual((pair.now(), pair.delivered), (at + delay, [frame]))
+            for gap in (500, 501, 945):
+                pair, _ = self.attempt([(30, "peer", frame[:3]), (31, "peer", frame[3:4]),
+                                        (30 + gap, "peer", frame[4:])], size=size)
+                self.assertEqual(pair.delivered, [frame] if gap == 500 else [])
+
+    def test_same_length_predecessor_or_unknown_history_blocks_either_marker(self):
+        for history in (None, (13, 9, 57)):
+            for frame in (OLD, FRESH):
+                pair, result = self.attempt([ZERO, (1466, "peer", frame)], history=history)
+                self.assertEqual((result.status, pair.delivered), ("ambiguous", []))
+
+    def test_retry_after_three_seconds_preserves_history(self):
+        for size, frame, status in ((9, OLD, "ambiguous"), (9, FRESH, "ambiguous"),
+                                    (27, response(27, 3100), "accepted")):
+            _, first = self.attempt([ZERO])
+            self.assertEqual(first.status, "incomplete")
+            start = first.recovery.closed.closed_ms + 3000
+            pair, result = self.attempt([(start + 230, "peer", b"\0"),
+                                         (start + 1730, "peer", frame)],
+                                        size=size, previous=first, start=start)
+            self.assertEqual(result.status, status)
+            self.assertEqual(pair.delivered, [frame] if size == 27 else [])
+            self.assertEqual(result.possible_old, {9, size})
+
+    def test_hold_starts_only_after_assembly_and_vetoes_duplicates(self):
+        for frame in (OLD, FRESH):
+            for at in (0, 1, 499, 500):
+                pair, _ = self.attempt([ZERO, (1752, "peer", frame), (1752 + at, "peer", OLD)])
+                self.assertFalse(pair.delivered)
+        pair, result = self.attempt([ZERO, (1752, "peer", FRESH)],
+                                    end=[(2254, OLD), (2255, b"")])
+        self.assertEqual((result.status, result.recovery.closed.discarded, pair.delivered),
+                         ("unconfirmed end", 9, []))
+
+    def test_cancel_or_overlap_during_extended_read_and_held_reply(self):
+        for client in (b"", request(9)):
+            for at in (1100, 1752, 1900, 2252):
+                events = [ZERO, (at, "client", client)]
+                if at > 1752:
+                    events.insert(1, (1752, "peer", FRESH))
+                pair, result = self.attempt(events, end=[(at + 1, OLD), (at + 2, b"")])
+                self.assertEqual(result.status, "overlap" if client else "cancelled")
+                self.assertEqual((pair.delivered, result.recovery.closed.discarded), ([], 9))
+
+    def test_late_suffix_is_discarded_at_shutdown_and_never_reused(self):
+        pair, failed = self.attempt([ZERO], end=[(1754, OLD), (1755, b"")])
+        self.assertEqual((failed.status, failed.recovery.closed.discarded, pair.delivered),
+                         ("incomplete", 9, []))
+        start = failed.recovery.closed.closed_ms + 3000
+        _, retry = self.attempt([(start + 250, "peer", OLD)], start=start, previous=failed)
+        self.assertEqual(retry.status, "ambiguous")
+
+    def test_global_limit_includes_hold_and_final_eof(self):
+        for first, eof, status in ((2998, 4999, "accepted"), (2998, 5000, "timeout"),
+                                   (2999, 5000, "timeout"), (3001, 5001, "timeout")):
+            _, outcome = self.attempt([(first, "peer", b"\0"), (first + 1500, "peer", FRESH)],
+                                      end=[(eof, b"")])
+            self.assertEqual(outcome.status, status)
+        pair, _ = self.attempt([ZERO, (1752, "peer", FRESH)], end=[])
+        self.assertFalse(pair.delivered)
+
+    def test_invalid_payloads_never_release_a_partial_or_repaired_frame(self):
+        corrupt = FRESH[:-1] + bytes([FRESH[-1] ^ 1])
+        for data in (b"\0" + FRESH, corrupt, FRESH[:-1], response(13, 3100),
+                     framed(b"\x01\x83\x02"), FRESH + OLD, FRESH + b"\0", b""):
+            pair, _ = self.attempt([ZERO, (1466, "peer", data)])
+            self.assertFalse(pair.delivered)
+
+    def test_writes_never_reach_the_source(self):
+        for body in (bytes.fromhex("010600840001"), bytes.fromhex("011000840001020001")):
+            raw = framed(body)
+            for split in range(1, len(raw)):
+                pair = Pair([(0, "client", raw[:split]), (10, "client", raw[split:])], (), 0)
+                exchange_after_zero(pair, 9, history=())
+                self.assertFalse(pair.requests or pair.delivered)

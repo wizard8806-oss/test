@@ -15,9 +15,9 @@ if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     __package__ = "oshsky_gateway_lab"
 
-from .bridge import exchange, exchange_adaptive
+from .bridge import exchange, exchange_adaptive, exchange_after_zero
 from .drain_trials import request, response
-from .pump2_pipes import Pair, Peer, read, require
+from .pump2_pipes import Pair, Peer, read, require, trial
 from .zero_stream import valid_crc
 
 
@@ -31,6 +31,18 @@ GAPS_MS = (32, 16, 15, 17, 15, 18, 30, 15, 15, 15, 19, 10, 16, 15, 17, 19, 12, 1
 BASELINE = ("direct", "bridge", "bridge", "direct", "history")
 ADAPTIVE = ("direct", "adaptive", "zero", "bridge", "adaptive", "direct", "risk", "late")
 WITH_HISTORY = ("history", "risk", "late")
+AFTER_ZERO = ("direct", "extended", "gap945", "adaptive", "gap1214", "extended", "direct")
+# Synthetic source. (Zero-based step, request to first byte, first byte to frame).
+# Only response sizes and delays come from the logs. No field data or addresses.
+PREFIX = {"zero": (14, 160, 177), "gap945": (4, 252, 945), "gap1214": (4, 5, 1214)}
+
+
+def route_for(mode):
+    if mode in ("bridge", "history"):
+        return exchange
+    if mode in ("extended", "gap945", "gap1214"):
+        return exchange_after_zero
+    return exchange_adaptive
 
 
 def _source(rx, tx, step, mode):
@@ -39,13 +51,13 @@ def _source(rx, tx, step, mode):
         require(wait([rx], 6), "missing request")
         raw = read(rx)
         require(raw == request(SIZES[i]) and valid_crc(raw), "unexpected request")
-        # Keep the original total response delay for the one prefixed group.
-        # The stale control instead replays group 2 during group 4 after 2 s.
+        # Only one position in the entire series may receive a prefix.
         stale = mode == "late" and step == 3
-        if mode == "zero" and step == 14:
-            time.sleep((REPLY_MS[i] - 177) / 1000)
+        if mode in PREFIX and step == PREFIX[mode][0]:
+            _, first, gap = PREFIX[mode]
+            time.sleep(first / 1000)
             tx.send_bytes(b"\0")
-            time.sleep(0.177)
+            time.sleep(gap / 1000)
         else:
             time.sleep(2 if stale else REPLY_MS[i] / 1000)
         tx.send_bytes(response(SIZES[i], 1001 if stale else 1000 + step))
@@ -54,7 +66,7 @@ def _source(rx, tx, step, mode):
 
 def run_read(worker, step, mode):
     """One checked response. The history control stops at the first collision."""
-    require(mode in BASELINE + ADAPTIVE and 0 <= step <= 90, "fixture")
+    require(mode in BASELINE + ADAPTIVE + AFTER_ZERO and 0 <= step <= 90, "fixture")
     size = SIZES[step % len(SIZES)]
     with ExitStack() as stack:
         def channel():
@@ -75,11 +87,10 @@ def run_read(worker, step, mode):
             pair = Pair(client, output, Peer(send, receive))
             submit.send_bytes(request(size))
             old = SIZES[:step] if mode in WITH_HISTORY else ()
-            route = exchange if mode in ("bridge", "history") else exchange_adaptive
-            outcome = route(pair, size, history=old)
+            outcome = route_for(mode)(pair, size, history=old)
             output.close()
             frame = read(result)
-            prefix = int(mode == "zero" and step == 14)
+            prefix = int(mode in PREFIX and step == PREFIX[mode][0])
             require(outcome.received == size + prefix and outcome.recovery.closed.reason == "eof",
                     "incomplete exchange")
             if prefix:
@@ -113,9 +124,35 @@ def cycle(worker, mode):
     return len(SIZES), (boundary - start) / 1e6, (last - start) / 1e6
 
 
+def check_after_zero():
+    """Compare the original limit, the longer limit and the ambiguous controls."""
+    print("mode fault gap_ms status observed_ms delivered_bytes client_ms", flush=True)
+    for mode, fault, gap, verdict in (
+            ("adaptive", "single", 945, "incomplete"),
+            ("adaptive", "single", 1214, "incomplete"),
+            ("extended", "single", 945, "accepted"),
+            ("extended", "single", 1214, "accepted"),
+            ("extended", "split", 1214, "accepted"),
+            ("extended", "single", 1650, "incomplete"),
+            ("extended", "old", 945, "ambiguous"),
+            ("extended", "fresh", 945, "ambiguous"),
+            ("extended", "unknown", 1214, "ambiguous"),
+            ("extended", "crc", 945, "CRC"),
+            ("extended", "duplicate", 1214, "second"),
+            ("extended", "double", 945, "unit"),
+            ("extended", "write", 0, "invalid read")):
+        first = 252 if gap == 945 else 5
+        result = trial(9, first, gap, fault, verdict, route=route_for(mode))
+        print(mode, fault, gap, *result, flush=True)
+
+
 if __name__ == "__main__":
-    require(sys.argv[1:] in ([], ["--adaptive"]), "fixed simulator only")
+    require(sys.argv[1:] in ([], ["--adaptive"], ["--after-zero"]), "fixed simulator only")
+    modes = {"--adaptive": ADAPTIVE, "--after-zero": AFTER_ZERO}
+    series = modes[sys.argv[1]] if sys.argv[1:] else BASELINE
     print("mode completed cycle_ms last_ms", flush=True)
     with ThreadPoolExecutor(max_workers=1) as worker:
-        for mode in ADAPTIVE if sys.argv[1:] else BASELINE:
+        for mode in series:
             print(mode, *cycle(worker, mode), flush=True)
+    if series is AFTER_ZERO:
+        check_after_zero()

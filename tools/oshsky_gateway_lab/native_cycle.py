@@ -26,7 +26,7 @@ GROUPS = ((720, 4), (2100, 26), (2132, 20), (2180, 26), (2206, 2), (2300, 9),
           (2840, 17), (2884, 2), (3120, 6), (3610, 18), (3640, 10), (3780, 20))
 QUERIES = tuple(framed(struct.pack(">BBHH", 1, 3, *group)) for group in GROUPS)
 SECOND = 1_000_000_000
-MODES = ("direct", "bridge", "adaptive", "zero")
+MODES = ("direct", "bridge", "adaptive", "zero", "extended", "gap945", "gap1214")
 
 
 def isolation():
