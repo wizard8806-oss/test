@@ -118,6 +118,22 @@ class AfterZero(TestCase):
             self.assertEqual(pair.delivered, [frame] if size == 27 else [])
             self.assertEqual(result.possible_old, {9, size})
 
+    def test_late_input_without_zero_during_a_new_read(self):
+        # Only the sizes and intervals are from the two concurrent pauses.
+        # The frames and their arrival on a new connection are hypothetical.
+        for route in (exchange_adaptive, exchange_after_zero):
+            for size, arrival in ((57, 12916), (13, 13151)):
+                for pause, reason in ((3000, "timeout"), (4000, "ambiguous")):
+                    _, first = self.attempt([], size=size, route=route)
+                    self.assertEqual((first.status, first.recovery.closed.closed_ms),
+                                     ("timeout", 5000))
+                    start = first.recovery.closed.closed_ms + pause
+                    events = [(arrival, "peer", response(size, 1100))]
+                    pair, retry = self.attempt(events, size=size, start=start,
+                                               previous=first, route=route)
+                    self.assertEqual((retry.received, retry.status, pair.delivered),
+                                     (size, reason, []))
+
     def test_hold_starts_only_after_assembly_and_vetoes_duplicates(self):
         for frame in (OLD, FRESH):
             for at in (0, 1, 499, 500):

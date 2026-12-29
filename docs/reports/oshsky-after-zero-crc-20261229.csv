@@ -1,0 +1,14 @@
+limit_ms,case,fault,old,size,gap_ms,emitted_ms,received_bytes,observed_ms,status,delivered_bytes,client_ms,held_ms
+500,5,zero,0,9,945,945,1,None,incomplete,0,771.773,None
+1500,5,zero,0,9,945,945,10,945.271726,accepted,9,1729.18,505.9
+500,4,zero,0,9,1214,1215,1,None,incomplete,0,541.843,None
+1500,4,zero,0,9,1214,1214,10,1219.217422,accepted,9,1765.766,517.603
+500,6,zero,0,9,1650,1650,1,None,incomplete,0,773.38,None
+1500,6,zero,0,9,1650,1650,1,None,incomplete,0,1776.237,None
+500,3,zero,0,17,177,177,18,188.065416,accepted,17,805.651,504.731
+1500,3,zero,0,17,177,177,18,177.945103,accepted,17,773.896,506.332
+1500,5,badcrc,0,9,945,945,10,945.429092,CRC,0,1216.604,None
+1500,5,zero,1,9,945,945,10,946.783652,ambiguous,0,1725.448,None
+1500,4,badcrc,0,9,1214,1214,10,1214.409942,CRC,0,1314.069,None
+1500,4,zero,1,9,1214,1214,10,1214.504907,ambiguous,0,1758.869,None
+1500,5,twoZeros,0,9,945,945,2,None,unit,0,272.825,None
