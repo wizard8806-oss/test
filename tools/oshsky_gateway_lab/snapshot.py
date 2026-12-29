@@ -2,7 +2,7 @@
 from collections import Counter
 from dataclasses import dataclass, replace
 from functools import lru_cache
-from itertools import combinations
+from itertools import combinations, combinations_with_replacement
 from struct import Struct
 
 from .drain_trials import framed, request
@@ -138,6 +138,69 @@ def compact_trials():
                                 ((old[2], old[5]), (new[2], new[5]))),
                       switching=int(switching not in (old, new)),
                       pinned=int(pinned not in (old, new)))
+    return counts
+
+
+class Banks:
+    """One writer, one reader. Hypothetical capture hooks, not FBs I/O.
+
+    Each step is serialized. A write finishes in a free bank before the index
+    changes. No hook may release a bank while the reader can still access it.
+    """
+    def __init__(self, size, initial):
+        if size < 2:
+            raise ValueError("need a spare bank")
+        self.data = [initial] + [None] * (size - 1)
+        self.current = 0
+        self.held = None
+
+    def begin(self):
+        if self.held is not None:
+            raise ValueError("busy")
+        self.held = (object(), self.current)
+        return self.held
+
+    def finish(self, handle):
+        # Also applies to a confirmed abort. A client timeout is insufficient.
+        if self.held is not handle or handle is None:
+            raise ValueError("stale release")
+        self.held = None
+
+    def publish(self, row):
+        for offset in range(1, len(self.data)):
+            bank = (self.current + offset) % len(self.data)
+            if self.held is None or bank != self.held[1]:
+                self.data[bank] = row
+                self.current = bank
+                return True
+        return False  # skip this publication, never wait inside a scan
+
+
+def reuse_trials(rows, size, *, release_after=None):
+    """Pin before word one. Interleave whole publications with word reads.
+
+    Early release deliberately models a bug. Even indivisible writes can
+    produce a mixed response when the original bank is reused.
+    """
+    width = len(rows[0])
+    counts = Counter()
+    for schedule in combinations_with_replacement(range(len(rows)), width):
+        banks = Banks(size, rows[0])
+        handle = banks.begin()
+        observed = []
+        done = 0
+        for i, count in enumerate(schedule):
+            if i == release_after:
+                banks.finish(handle)
+            while done < count:
+                done += 1
+                if not banks.publish(rows[done]):
+                    counts["skipped"] += 1
+            observed.append(banks.data[handle[1]][i])
+        if release_after is None:
+            banks.finish(handle)
+        counts.update(total=1, changed=int(tuple(observed) != rows[0]),
+                      mixed=int(tuple(observed) not in rows))
     return counts
 
 
