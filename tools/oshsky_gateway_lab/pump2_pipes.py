@@ -31,9 +31,11 @@ def require(condition, message):
 
 def read(pipe):
     try:
-        return pipe.recv_bytes(257)
+        data = pipe.recv_bytes(257)
     except EOFError:
         return b""
+    require(data, "empty message is not EOF")
+    return data
 
 
 class Peer:
@@ -47,7 +49,7 @@ class Peer:
         self.tx.close()
 
     def read_until(self, count, deadline):
-        if not self.rx.poll(max(0, deadline - now()) / 1000):
+        if not wait([self.rx], max(0, deadline - now()) / 1000):
             raise TimeoutError
         block = read(self.rx)
         require(len(block) <= count, "drain limit")
@@ -86,7 +88,7 @@ class Pair:
 def gateway(rx, tx, size, first, gap, fault):
     """Return only after the bridge ends its one request. No second transaction."""
     with closing(tx):
-        require(rx.poll(6), "no request or shutdown")
+        require(wait([rx], 6), "no request or shutdown")
         query = read(rx)
         if fault == "write":
             require(not query, "write forwarded")
@@ -99,17 +101,20 @@ def gateway(rx, tx, size, first, gap, fault):
         tx.send_bytes(b"\0")
         if fault == "double":
             tx.send_bytes(b"\0")
-        # End the late trial on shutdown; never replay into another channel.
-        if not rx.poll(gap / 1000):
-            if fault == "split":
-                tx.send_bytes(frame[:-1])
-                time.sleep(0.015)
-                tx.send_bytes(frame[-1:])
-            else:
-                tx.send_bytes(frame)
-            if fault == "duplicate":
-                tx.send_bytes(frame)
-        require(rx.poll(6) and not read(rx), "extra request or missing shutdown")
+        # On Windows poll() peeks into an already closed pipe (error 109).
+        # wait() reports closure as readable. Confirm actual EOF once.
+        if wait([rx], gap / 1000):
+            require(not read(rx), "extra request before reply")
+            return
+        if fault == "split":
+            tx.send_bytes(frame[:-1])
+            time.sleep(0.015)
+            tx.send_bytes(frame[-1:])
+        else:
+            tx.send_bytes(frame)
+        if fault == "duplicate":
+            tx.send_bytes(frame)
+        require(wait([rx], 6) and not read(rx), "extra request or missing shutdown")
 
 
 def trial(size, first, gap, fault, expected):
