@@ -41,6 +41,7 @@ class Pair:
         self.peer = upstream
         self.cancel = cancel
         self.finish = finish
+        self.observed = bytearray()
 
     def event(self, until):
         deadline = until
@@ -59,6 +60,7 @@ class Pair:
         if self.peer.sock in ready:
             count = self.cancel[0] if self.cancel else 257
             data = self.peer.sock.recv(count)
+            self.observed.extend(data)
             if self.cancel:
                 # Force the simulated client to vanish after the prefix,
                 # without first delivering a partial reply to it.
@@ -82,7 +84,7 @@ def receive(sock):
         require(len(data) <= 257, "excess output")
 
 
-def turn(size, history, previous=None, abort=False, finish_ms=None):
+def turn(size, history, previous=None, abort=False, finish_ms=None, expected_input=None):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen(1)
@@ -101,6 +103,8 @@ def turn(size, history, previous=None, abort=False, finish_ms=None):
                 finally:
                     upstream.close()
             frame = b"" if abort else receive(caller)
+            if expected_input is not None:
+                require(pair.observed == expected_input, "different input bytes")
             require(result.recovery.closed.reason == "eof", "incomplete cleanup")
             require((result.status == "accepted") == bool(frame), "delivery discrepancy")
             require(not frame or frame == answer(size, 3000 if previous is None else 3200),
@@ -163,9 +167,15 @@ def trial(control, fault, size, follow, delay, gap=0):
     else:
         pause(end.closed_ms + delay)
         attempt = now() - end.closed_ms
-        second = turn(size if follow in ("same", "late39", "both39", "clean39") else 27, SIZES, first)
+        expected = None
+        if fault in ("twinOld", "twinNew"):
+            expected = (b"\x00" if gap else b"") + answer(size, 3200)
+        second_size = size if follow in ("same", "late39", "both39", "clean39") else 27
+        second = turn(second_size, SIZES, first, expected_input=expected)
         status, second_bytes = second.status, second.received
-        if fault in ("silent", "elapsed"):
+        if expected is not None:
+            require(status == "ambiguous" and second_bytes == len(expected), "twin guard")
+        if fault in ("silent", "elapsed", "twinOld", "twinNew"):
             require(first.status == ("cancelled" if finish else "timeout") and
                     not first.received, "first exchange")
     return (first.status, first.received, end.discarded, end.closed_ms-started, attempt, status), second_bytes
@@ -176,6 +186,8 @@ def run(fault, size, gap, follow, delay):
     require(hashlib.sha256(Path("Gateway291.jar").read_bytes()).hexdigest() == GATEWAY,
             "wrong Gateway component")
     require(delay in (3000, 10000), "delay")
+    if fault in ("twinOld", "twinNew"):
+        require(follow == "same" and (size, gap) in ((39, 0), (57, 73), (7, 67)), "twins")
     if fault in ("burst", "burstTail"):
         require((size == 57 and gap == 73 and fault == "burst" or size == 7 and gap == 67)
                 and follow in ("none", "history") and delay == 3000, "burst fixture")

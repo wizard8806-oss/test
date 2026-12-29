@@ -1,0 +1,13 @@
+fault,expected,gap_ms,follow,wait_ms,first,received,discarded,first_end_ms,retry_ms,second,forwarded,second_received
+twinNew,39,0,same,10000,timeout,0,0,5025,10001,ambiguous,1,39
+twinNew,39,0,same,3000,timeout,0,0,5019,3000,ambiguous,1,39
+twinNew,57,73,same,10000,timeout,0,0,5022,10000,ambiguous,1,58
+twinNew,57,73,same,3000,timeout,0,0,5013,3001,ambiguous,1,58
+twinNew,7,67,same,10000,timeout,0,0,5011,10000,ambiguous,1,8
+twinNew,7,67,same,3000,timeout,0,0,5013,3000,ambiguous,1,8
+twinOld,39,0,same,10000,timeout,0,0,5015,10000,ambiguous,1,39
+twinOld,39,0,same,3000,timeout,0,0,5013,3001,ambiguous,1,39
+twinOld,57,73,same,10000,timeout,0,0,5023,10000,ambiguous,1,58
+twinOld,57,73,same,3000,timeout,0,0,5012,3001,ambiguous,1,58
+twinOld,7,67,same,10000,timeout,0,0,5014,10005,ambiguous,1,8
+twinOld,7,67,same,3000,timeout,0,0,5010,3017,ambiguous,1,8

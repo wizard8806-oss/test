@@ -64,14 +64,28 @@ public final class BridgeReplay {
         }
     }
 
+    // The only variable in each pair is when the source took its sample.
+    // No provenance bit, packet ID or clock is encoded in the reply.
+    static void twin(LateReplies.Block block, byte[] saved, int gap) throws Exception {
+        long sent = CombinedReplay.sent(13000);
+        byte[] reply = saved != null ? saved : block.reply(3200);
+        System.out.println("FORWARDED");
+        if (gap > 0) CombinedReplay.emit(sent, 319 - gap, new byte[]{0});
+        CombinedReplay.emit(sent, 319, reply);
+    }
+
     static void run(String fault, int size, int gap, String follow) throws Exception {
         GatewayLab.require(Arrays.asList(7,9,13,15,17,23,25,37,39,41,45,57).contains(size), "size");
         boolean elapsed = fault.equals("elapsed");
         boolean burst = fault.matches("burst|burstTail");
+        boolean twins = fault.matches("twinOld|twinNew");
         GatewayLab.require(elapsed ? gap == 3300 || gap == 3522 || gap == 5000
                                    : gap >= 0 && gap <= 900, "gap");
         boolean delayed = fault.equals("silent");
-        if (burst) {
+        if (twins) {
+            GatewayLab.require(follow.equals("same") && (size == 39 && gap == 0 ||
+                    size == 57 && gap == 73 || size == 7 && gap == 67), "twins");
+        } else if (burst) {
             GatewayLab.require((size == 57 && gap == 73 && fault.equals("burst") ||
                                 size == 7 && gap == 67) && follow.matches("none|history"), "burst");
         } else if (elapsed) {
@@ -95,11 +109,14 @@ public final class BridgeReplay {
             BufferedReader control = new BufferedReader(new InputStreamReader(System.in, "US-ASCII"));
             System.out.println("READY");
             long first = CombinedReplay.sent(3000);
+            byte[] saved = fault.equals("twinOld") ? initial.reply(3200) : null;
             peer.expected = next.query;
             if (burst) burst(first, initial, size, fault.equals("burstTail"));
-            else if (!delayed && !elapsed) sendInitial(initial, fault, size, gap);
+            else if (!delayed && !elapsed && !twins) sendInitial(initial, fault, size, gap);
             GatewayLab.require("closed".equals(control.readLine()), "end of first exchange");
-            if (elapsed) {
+            if (twins) {
+                twin(next, saved, gap);
+            } else if (elapsed) {
                 fromForward(first, initial, next, follow);
             } else if (delayed) {
                 // Preserve only the measured 6630 ms from disappearance to reception.
