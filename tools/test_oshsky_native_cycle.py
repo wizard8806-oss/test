@@ -28,7 +28,9 @@ class Client:
         self.sent.append(frame)
 
     def simulate(self, worker, step, mode):
-        self.ms += 300 if mode == "direct" else 801
+        self.ms += 300
+        if mode == "bridge" or (mode == "zero" and step == 14):
+            self.ms += 501
         return response(lab.SIZES[step % 18], 1000 + step)
 
 
@@ -43,12 +45,14 @@ class NativeCycleTests(TestCase):
     def test_boundaries_fragmentation_and_markers(self):
         expected = tuple(driver_probe.query(i) for i in range(18))
         self.assertEqual(lab.QUERIES, expected)
-        for mode, delay in (("direct", 300), ("bridge", 801)):
+        for mode, delay in (("direct", 300), ("bridge", 801), ("adaptive", 300), ("zero", 300)):
             # Two fragments per request. Period includes the last inter-request gap.
             frames = expected * 5 + expected[:1]
             client = Client(block for frame in frames for block in (frame[:3], frame[3:]))
             period = 18 * (delay + 20)
-            self.assertEqual(self.run_client(client, mode), [(period, period - 10)] * 5)
+            first = period + (501 if mode == "zero" else 0)
+            self.assertEqual(self.run_client(client, mode),
+                             [(first, first - 10)] + [(period, period - 10)] * 4)
             self.assertEqual(client.sent, [response(driver_probe.size(i % 18), 1000 + i)
                                            for i in range(91)])
 

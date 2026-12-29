@@ -26,6 +26,7 @@ GROUPS = ((720, 4), (2100, 26), (2132, 20), (2180, 26), (2206, 2), (2300, 9),
           (2840, 17), (2884, 2), (3120, 6), (3610, 18), (3640, 10), (3780, 20))
 QUERIES = tuple(framed(struct.pack(">BBHH", 1, 3, *group)) for group in GROUPS)
 SECOND = 1_000_000_000
+MODES = ("direct", "bridge", "adaptive", "zero")
 
 
 def isolation():
@@ -61,7 +62,7 @@ def receive(client, index, end):
 
 
 def session(client, mode):
-    require(mode in ("direct", "bridge"), "unsupported mode")
+    require(mode in MODES, "unsupported mode")
     require(tuple(5 + 2 * words for _, words in GROUPS) == SIZES, "fixture sizes")
     end = monotonic_ns() + 180 * SECOND
     rows = []
@@ -89,7 +90,7 @@ def session(client, mode):
 
 
 def serve(mode):
-    require(mode in ("direct", "bridge"), "expected direct or bridge")
+    require(mode in MODES, "expected one of " + ", ".join(MODES))
     isolation()
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         if sys.platform == "win32":
@@ -108,5 +109,5 @@ def serve(mode):
 
 
 if __name__ == "__main__":
-    require(len(sys.argv) == 2, "expected direct or bridge")
+    require(len(sys.argv) == 2, "expected one of " + ", ".join(MODES))
     serve(sys.argv[1])

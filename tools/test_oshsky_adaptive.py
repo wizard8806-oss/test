@@ -1,6 +1,8 @@
 """Synthetic FC03 reads and a virtual clock only. No ports or station data."""
 from unittest import TestCase
+from unittest.mock import patch
 
+from oshsky_gateway_lab import bridge_trials
 from oshsky_gateway_lab.association import SIZES
 from oshsky_gateway_lab.bridge import exchange_adaptive
 from oshsky_gateway_lab.bridge_trials import Pair
@@ -22,6 +24,10 @@ NORMAL = [TX, (40, "peer", FRAME)]
 
 
 class Adaptive(TestCase):
+    def test_same_outcomes_on_original_fragment_and_cancel_matrix(self):
+        with patch.object(bridge_trials, "exchange", exchange_adaptive):
+            self.assertEqual(bridge_trials.matrix(), (2788, 7667, 697, 182))
+
     def test_fast_path_needs_a_whole_frame_and_confirmed_close(self):
         for size in SIZES:
             frame = response(size, 3100)
