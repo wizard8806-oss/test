@@ -31,9 +31,15 @@ class PumpCycle(TestCase):
     def test_fourth_read_needs_independent_source(self):
         with ThreadPoolExecutor(max_workers=1) as worker, \
                 patch.object(lab, "REPLY_MS", (1,) * 18):
-            for mode in ("direct", "bridge"):
+            for mode in ("direct", "bridge", "adaptive"):
                 self.assertEqual(lab.run_read(worker, 3, mode), response(57, 1003))
             self.assertIsNone(lab.run_read(worker, 3, "history"))
+            self.assertIsNone(lab.run_read(worker, 3, "risk"))
             for step, mode in ((-1, "direct"), (91, "bridge"), (0, "send")):
                 with self.assertRaises(RuntimeError):
                     lab.run_read(worker, step, mode)
+
+    def test_prefixed_group_and_delayed_group_two(self):
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            self.assertEqual(lab.run_read(worker, 14, "zero"), response(17, 1014))
+            self.assertIsNone(lab.run_read(worker, 3, "late"))

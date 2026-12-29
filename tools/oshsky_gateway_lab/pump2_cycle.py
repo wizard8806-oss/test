@@ -15,7 +15,7 @@ if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     __package__ = "oshsky_gateway_lab"
 
-from .bridge import exchange
+from .bridge import exchange, exchange_adaptive
 from .drain_trials import request, response
 from .pump2_pipes import Pair, Peer, read, require
 from .zero_stream import valid_crc
@@ -28,20 +28,33 @@ REPLY_MS = (253, 368, 301, 384, 301, 317, 249, 305, 334, 285, 331, 335,
 GAPS_MS = (32, 16, 15, 17, 15, 18, 30, 15, 15, 15, 19, 10, 16, 15, 17, 19, 12, 1036)
 
 
-def _source(rx, tx, step):
+BASELINE = ("direct", "bridge", "bridge", "direct", "history")
+ADAPTIVE = ("direct", "adaptive", "zero", "bridge", "adaptive", "direct", "risk", "late")
+WITH_HISTORY = ("history", "risk", "late")
+
+
+def _source(rx, tx, step, mode):
     i = step % len(SIZES)
     with closing(tx):
         require(wait([rx], 6), "missing request")
         raw = read(rx)
         require(raw == request(SIZES[i]) and valid_crc(raw), "unexpected request")
-        time.sleep(REPLY_MS[i] / 1000)
-        tx.send_bytes(response(SIZES[i], 1000 + step))
+        # Keep the original total response delay for the one prefixed group.
+        # The stale control instead replays group 2 during group 4 after 2 s.
+        stale = mode == "late" and step == 3
+        if mode == "zero" and step == 14:
+            time.sleep((REPLY_MS[i] - 177) / 1000)
+            tx.send_bytes(b"\0")
+            time.sleep(0.177)
+        else:
+            time.sleep(2 if stale else REPLY_MS[i] / 1000)
+        tx.send_bytes(response(SIZES[i], 1001 if stale else 1000 + step))
         require(wait([rx], 6) and not read(rx), "extra request or missing EOF")
 
 
 def run_read(worker, step, mode):
     """One checked response. The history control stops at the first collision."""
-    require(mode in ("direct", "bridge", "history") and 0 <= step <= 90, "fixture")
+    require(mode in BASELINE + ADAPTIVE and 0 <= step <= 90, "fixture")
     size = SIZES[step % len(SIZES)]
     with ExitStack() as stack:
         def channel():
@@ -49,7 +62,7 @@ def run_read(worker, step, mode):
 
         rx, send = channel()
         receive, tx = channel()
-        task = worker.submit(_source, rx, tx, step)
+        task = worker.submit(_source, rx, tx, step, mode)
         if mode == "direct":
             send.send_bytes(request(size))
             require(wait([receive], 6), "source timeout")
@@ -61,12 +74,17 @@ def run_read(worker, step, mode):
             result, output = channel()
             pair = Pair(client, output, Peer(send, receive))
             submit.send_bytes(request(size))
-            old = SIZES[:step] if mode == "history" else ()
-            outcome = exchange(pair, size, history=old)
+            old = SIZES[:step] if mode in WITH_HISTORY else ()
+            route = exchange if mode in ("bridge", "history") else exchange_adaptive
+            outcome = route(pair, size, history=old)
             output.close()
             frame = read(result)
-            require(outcome.received == size and outcome.recovery.closed.reason == "eof",
+            prefix = int(mode == "zero" and step == 14)
+            require(outcome.received == size + prefix and outcome.recovery.closed.reason == "eof",
                     "incomplete exchange")
+            if prefix:
+                require(len(pair.arrivals) == 2 and pair.delivery is not None
+                        and pair.delivery >= pair.arrivals[-1] + 500, "missing hold")
             if size in old:
                 require(outcome.status == "ambiguous" and not frame, "history check failed")
                 task.result(timeout=1)
@@ -85,18 +103,19 @@ def cycle(worker, mode):
         if step == len(SIZES):
             boundary = time.monotonic_ns()
         if run_read(worker, step, mode) is None:
-            require(mode == "history" and step == 3, "unexpected rejection")
+            require(mode in WITH_HISTORY and step == 3, "unexpected rejection")
             return step, None, None
         if step == len(SIZES) - 1:
             last = time.monotonic_ns()
         if step < len(SIZES):
             time.sleep(GAPS_MS[step] / 1000)
-    require(mode != "history", "collision missed")
+    require(mode not in WITH_HISTORY, "collision missed")
     return len(SIZES), (boundary - start) / 1e6, (last - start) / 1e6
 
 
 if __name__ == "__main__":
+    require(sys.argv[1:] in ([], ["--adaptive"]), "fixed simulator only")
     print("mode completed cycle_ms last_ms", flush=True)
     with ThreadPoolExecutor(max_workers=1) as worker:
-        for mode in ("direct", "bridge", "bridge", "direct", "history"):
+        for mode in ADAPTIVE if sys.argv[1:] else BASELINE:
             print(mode, *cycle(worker, mode), flush=True)

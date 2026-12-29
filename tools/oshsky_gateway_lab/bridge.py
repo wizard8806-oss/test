@@ -33,6 +33,20 @@ def exchange(pair, size, *, history, previous=None):
     string is EOF. Only an independently supplied complete history can allow
     a result. Never drop earlier sizes when changing the downstream client.
     """
+    return _exchange(pair, size, history, previous, adaptive=False)
+
+
+def exchange_adaptive(pair, size, *, history, previous=None):
+    """Experimental one-shot variant. Same history and EOF contract as exchange.
+
+    Only skip the second-frame hold for a prompt, whole, unprefixed response
+    with no known source of a stale frame of that length. A reconnect always
+    keeps the hold. Neither elapsed time nor CRC proves the origin of a frame.
+    """
+    return _exchange(pair, size, history, previous, adaptive=True)
+
+
+def _exchange(pair, size, history, previous, *, adaptive):
     if type(size) is not int or size not in LAB_SIZES:
         raise ValueError("lab size")
     expected = request(size)
@@ -88,6 +102,12 @@ def exchange(pair, size, *, history, previous=None):
                     raise Rejected("second")
                 if partial_end is None:
                     partial_end = at + PART_MS
+                    if (adaptive and previous is None and history is not None
+                            and size not in history and at - sent < PART_MS
+                            and len(chunk) == size and chunk[:2] == raw[:2]):
+                        # FirstReply still checks the byte count, CRC, absolute
+                        # deadline and history. No later fragment can opt in.
+                        gate.hold = 0
             if not holding and partial_end is not None and at > partial_end:
                 raise Rejected("incomplete")
             gate.advance(at, chunk)
@@ -101,6 +121,8 @@ def exchange(pair, size, *, history, previous=None):
     closed = recovery.closed
     if result is not None and (closed.reason != "eof" or closed.discarded):
         status = "unconfirmed end"
+    elif result is not None and adaptive and closed.closed_ms >= sent + 5000:
+        status = "timeout"
     elif result is not None:
         try:
             pair.deliver(result)
