@@ -32,6 +32,43 @@ class AfterZero(TestCase):
             self.assertEqual((result.received, pair.delivered), (10, [FRESH]))
             self.assertEqual(pair.now(), first + gap + 501)
 
+    def test_known_intervals_and_short_39_byte_case(self):
+        # The traces describe lengths and timings only, never the bodies.
+        traces = ((9, 301, 207), (57, 101, 253), (15, 216, 99),
+                  (9, 5, 1214), (17, 74, 177), (9, 252, 945))
+        for route, limit in ((exchange_adaptive, 500), (exchange_after_zero, 1500)):
+            for size, first, gap in traces:
+                body = response(size, 3100)
+                for history in ((), (size,), None):
+                    events = [(first, "peer", b"\0"), (first + gap, "peer", body)]
+                    pair, _ = self.attempt(events, size=size, history=history, route=route)
+                    self.assertEqual(pair.delivered, [body] if gap <= limit and history == () else [])
+            # The remaining case lacks a byte. The schedules here are synthetic.
+            frame = response(39, 3100)
+            for partial in (frame[:-1], frame[1:]):
+                pair, _ = self.attempt([ZERO, (310, "peer", partial)], size=39, route=route)
+                self.assertFalse(pair.delivered)
+
+    def test_group_five_history_reaches_group_fourteen(self):
+        from oshsky_gateway_lab.pump2_cycle import SIZES
+
+        self.assertEqual((SIZES[4], SIZES[13]), (9, 9))
+        _, failed = self.attempt([ZERO])
+        history = failed.possible_old
+        # Even successful intervening reads of other lengths cannot rule
+        # out a queued reply to the fifth read.
+        for size in SIZES[5:13]:
+            _, result = self.attempt([(40, "peer", response(size, 2000))],
+                                     size=size, history=history)
+            history = result.possible_old
+            self.assertIn(9, history)
+        for frame in (FRESH, OLD):
+            pair, _ = self.attempt([ZERO, (1466, "peer", frame)], history=history)
+            self.assertFalse(pair.delivered)
+        # Deliberately false provenance admits even the old marker.
+        pair, _ = self.attempt([ZERO, (1466, "peer", OLD)], history=())
+        self.assertEqual(pair.delivered, [OLD])
+
     def test_every_split_including_partial_header_and_split_crc(self):
         for size in LAB_SIZES:
             frame = response(size, 1000)

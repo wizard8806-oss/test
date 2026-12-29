@@ -70,8 +70,9 @@ public final class BridgeReplay {
         long sent = CombinedReplay.sent(13000);
         byte[] reply = saved != null ? saved : block.reply(3200);
         System.out.println("FORWARDED");
-        if (gap > 0) CombinedReplay.emit(sent, 319 - gap, new byte[]{0});
-        CombinedReplay.emit(sent, 319, reply);
+        int prefix = gap == 945 ? 252 : gap == 1214 ? 5 : 319 - gap;
+        if (gap > 0) CombinedReplay.emit(sent, prefix, new byte[]{0});
+        CombinedReplay.emit(sent, prefix + gap, reply);
     }
 
     static void run(String fault, int size, int gap, String follow) throws Exception {
@@ -79,12 +80,13 @@ public final class BridgeReplay {
         boolean elapsed = fault.equals("elapsed");
         boolean burst = fault.matches("burst|burstTail");
         boolean twins = fault.matches("twinOld|twinNew");
+        boolean longTwin = twins && size == 9 && (gap == 945 || gap == 1214);
         GatewayLab.require(elapsed ? gap == 3300 || gap == 3522 || gap == 5000
-                                   : gap >= 0 && gap <= 900, "gap");
+                                   : (gap >= 0 && gap <= 900) || longTwin, "gap");
         boolean delayed = fault.equals("silent");
         if (twins) {
             GatewayLab.require(follow.equals("same") && (size == 39 && gap == 0 ||
-                    size == 57 && gap == 73 || size == 7 && gap == 67), "twins");
+                    size == 57 && gap == 73 || size == 7 && gap == 67 || longTwin), "twins");
         } else if (burst) {
             GatewayLab.require((size == 57 && gap == 73 && fault.equals("burst") ||
                                 size == 7 && gap == 67) && follow.matches("none|history"), "burst");

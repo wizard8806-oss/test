@@ -8,7 +8,8 @@ public final class CrcReplay {
         String fault = args[0];
         int index = Integer.parseInt(args[1]);
         // Expected size, first portion from request, then gap from prefix.
-        int[][] cases = {{9,301,207}, {57,101,253}, {15,216,99}, {17,74,177}, {9,5,1214}};
+        int[][] cases = {{9,301,207}, {57,101,253}, {15,216,99}, {17,74,177}, {9,5,1214},
+                         {9,252,945}, {9,252,1650}};
         GatewayLab.require(index >= 0 && index < cases.length, "case");
         GatewayLab.require(fault.matches("zero|badcrc|twoZeros"), "fault");
         GatewayLab.stock();

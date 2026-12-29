@@ -11,12 +11,15 @@ if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(path.parent))
     __package__ = path.name
 
-from .bridge_client import Pair, Upstream, answer, exchange, receive, request
+from .bridge import exchange, exchange_adaptive, exchange_after_zero
+from .bridge_client import Pair, Upstream, answer, receive, request
 from .combined_client import GATEWAY, require
 from .zero_stream import valid_crc
 
 
 CASES = ((9,207), (57,253), (15,99), (17,177), (9,1214))
+ALL_CASES = CASES + ((9,945), (9,1650))
+MODES = {None: exchange, 500: exchange_adaptive, 1500: exchange_after_zero}
 
 
 class TimedPair(Pair):
@@ -24,6 +27,7 @@ class TimedPair(Pair):
         super().__init__(client, peer, None)
         self.first = None
         self.last = None
+        self.delivery = None
 
     def event(self, until):
         side, chunk = super().event(until)
@@ -33,8 +37,15 @@ class TimedPair(Pair):
                 self.first = self.last
         return side, chunk
 
+    def deliver(self, frame):
+        require(self.delivery is None and self.last is not None, "unexpected delivery")
+        self.delivery = time.monotonic_ns()
+        require(self.delivery - self.last >= 500_000_000, "hold shortened")
+        require(self.peer.sock.fileno() == -1, "upstream not closed")
+        super().deliver(frame)
 
-def trial(size, fault, gap, history):
+
+def trial(size, fault, gap, history, limit=None):
     query = request(size)
     expected = answer(size, 3000)
     require(valid_crc(query) and valid_crc(expected), "fixture CRC")
@@ -51,7 +62,7 @@ def trial(size, fault, gap, history):
                 upstream = Upstream()
                 try:
                     pair = TimedPair(client, upstream)
-                    outcome = exchange(pair, size, history=history)
+                    outcome = MODES[limit](pair, size, history=history)
                 finally:
                     upstream.close()
             out = receive(caller)
@@ -61,7 +72,7 @@ def trial(size, fault, gap, history):
     if fault == "twoZeros":
         require(pair.observed == bytes(2), "wrong prefix")
         target = "unit"
-    elif gap > 500:
+    elif gap > (limit or 500):
         require(pair.observed == bytes(1), "late response consumed")
         target = "incomplete"
     else:
@@ -74,14 +85,21 @@ def trial(size, fault, gap, history):
     require(out == (expected if target == "accepted" else b""), "output mismatch")
     require(not out or valid_crc(out), "output CRC")
     observed_ms = (pair.last - pair.first) / 1e6 if len(pair.observed) > 2 else None
-    return (len(pair.observed), observed_ms, outcome.status, len(out), round(elapsed, 3))
+    require(bool(out) == (pair.delivery is not None), "delivery discrepancy")
+    counts = (len(pair.observed), observed_ms, outcome.status, len(out), round(elapsed, 3))
+    if limit is None:
+        return counts
+    held = round((pair.delivery - pair.last) / 1e6, 3) if pair.delivery else None
+    return (*counts, held)
 
 
-def run(index, fault, old):
+def run(index, fault, old, limit=None):
+    require(limit in MODES, "limit")
     require(socket.if_nameindex() == [(1, "lo")], "loopback only")
     require(hashlib.sha256(Path("Gateway291.jar").read_bytes()).hexdigest() == GATEWAY, "JAR")
-    require(0 <= index < len(CASES) and fault in ("zero", "badcrc", "twoZeros"), "fixture")
-    size, gap = CASES[index]
+    cases = CASES if limit is None else ALL_CASES
+    require(0 <= index < len(cases) and fault in ("zero", "badcrc", "twoZeros"), "fixture")
+    size, gap = cases[index]
     args = ["java", "-Xmx128m", "-XX:ActiveProcessorCount=2", "-Djava.awt.headless=true",
             "-Duser.home=/lab", "-Djava.net.preferIPv4Stack=true", "-cp", ".:Gateway291.jar",
             "CrcReplay", fault, str(index)]
@@ -89,7 +107,7 @@ def run(index, fault, old):
                           stderr=subprocess.STDOUT, text=True) as p:
         try:
             require(any(line.strip() == "READY" for line in p.stdout), "startup")
-            counts = trial(size, fault, gap, (size,) if old else ())
+            counts = trial(size, fault, gap, (size,) if old else (), limit)
             stdout = p.communicate("done\n", timeout=5)[0]
             require(p.returncode == 0 and "DONE" in stdout.splitlines(), "peer")
             injected, = [int(s.split()[1]) for s in stdout.splitlines() if s.startswith("EMITTED ")]
@@ -97,11 +115,25 @@ def run(index, fault, old):
         finally:
             if p.poll() is None:
                 p.terminate()
-    print(index, fault, int(old), size, gap, injected, *counts, sep=",", flush=True)
+    prefix = () if limit is None else (limit,)
+    print(*prefix, index, fault, int(old), size, gap, injected, *counts, sep=",", flush=True)
 
 
 if __name__ == "__main__":
-    print("case,fault,old,size,gap_ms,emitted_ms,received_bytes,observed_ms,status,delivered_bytes,client_ms")
+    header = "case,fault,old,size,gap_ms,emitted_ms,received_bytes,observed_ms,status,delivered_bytes,client_ms"
+    if sys.argv[1:] == ["--after-zero"]:
+        print("limit_ms," + header + ",held_ms")
+        for n in (5, 4, 6, 3):
+            run(n, "zero", False, 500)
+            run(n, "zero", False, 1500)
+        for n in (5, 4):
+            run(n, "badcrc", False, 1500)
+            run(n, "zero", True, 1500)
+        run(5, "twoZeros", False, 1500)
+        sys.exit(0)
+    if sys.argv[1:]:
+        sys.exit("crc_client.py [--after-zero]")
+    print(header)
     for n in range(len(CASES)):
         run(n, "zero", False)
     for n in range(4):

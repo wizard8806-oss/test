@@ -12,7 +12,7 @@ if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(path.parent))
     __package__ = path.name
 
-from .bridge import exchange
+from .bridge import exchange, exchange_adaptive, exchange_after_zero
 from .association import SIZES
 from .combined_client import GATEWAY, now, require
 from .drain_client import Link, pause
@@ -84,7 +84,8 @@ def receive(sock):
         require(len(data) <= 257, "excess output")
 
 
-def turn(size, history, previous=None, abort=False, finish_ms=None, expected_input=None):
+def turn(size, history, previous=None, abort=False, finish_ms=None, expected_input=None,
+         route=exchange):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen(1)
@@ -99,7 +100,7 @@ def turn(size, history, previous=None, abort=False, finish_ms=None, expected_inp
                     cancel = (2 if size == 7 else 1, caller) if abort else None
                     finish = (finish_ms, caller) if finish_ms else None
                     pair = Pair(downstream, upstream, cancel, finish)
-                    result = exchange(pair, size, history=history, previous=previous)
+                    result = route(pair, size, history=history, previous=previous)
                 finally:
                     upstream.close()
             frame = b"" if abort else receive(caller)
@@ -150,7 +151,7 @@ def receive_exact(sock, size):
     return bytes(data)
 
 
-def trial(control, fault, size, follow, delay, gap=0):
+def trial(control, fault, size, follow, delay, gap=0, route=exchange):
     if follow == "direct":
         require(fault in ("abort", "drop"), "no direct control")
         return bare(size, size + (1 if fault == "drop" else -1), control, delay)
@@ -159,7 +160,7 @@ def trial(control, fault, size, follow, delay, gap=0):
     finish = gap if fault == "elapsed" and gap != 5000 else None
     history = SIZES if fault in ("old", "repeat") or follow == "history" else ()
     first = turn(size, history,
-                 abort=fault in ("abort", "drop"), finish_ms=finish)
+                 abort=fault in ("abort", "drop"), finish_ms=finish, route=route)
     end = first.recovery.closed
     print("closed", file=control, flush=True)
     if follow in ("none", "history"):
@@ -169,25 +170,28 @@ def trial(control, fault, size, follow, delay, gap=0):
         attempt = now() - end.closed_ms
         expected = None
         if fault in ("twinOld", "twinNew"):
-            expected = (b"\x00" if gap else b"") + answer(size, 3200)
+            late = gap > 500 and route is not exchange_after_zero
+            expected = (b"\x00" if gap else b"") + (b"" if late else answer(size, 3200))
         second_size = size if follow in ("same", "late39", "both39", "clean39") else 27
-        second = turn(second_size, SIZES, first, expected_input=expected)
+        second = turn(second_size, SIZES, first, expected_input=expected, route=route)
         status, second_bytes = second.status, second.received
         if expected is not None:
-            require(status == "ambiguous" and second_bytes == len(expected), "twin guard")
+            require(status == ("incomplete" if late else "ambiguous") and
+                    second_bytes == len(expected), "twin guard")
         if fault in ("silent", "elapsed", "twinOld", "twinNew"):
             require(first.status == ("cancelled" if finish else "timeout") and
                     not first.received, "first exchange")
     return (first.status, first.received, end.discarded, end.closed_ms-started, attempt, status), second_bytes
 
 
-def run(fault, size, gap, follow, delay):
+def run(fault, size, gap, follow, delay, route=exchange):
     require(socket.if_nameindex() == [(1, "lo")], "isolated loopback required")
     require(hashlib.sha256(Path("Gateway291.jar").read_bytes()).hexdigest() == GATEWAY,
             "wrong Gateway component")
     require(delay in (3000, 10000), "delay")
     if fault in ("twinOld", "twinNew"):
-        require(follow == "same" and (size, gap) in ((39, 0), (57, 73), (7, 67)), "twins")
+        require(follow == "same" and (size, gap) in
+                ((39, 0), (57, 73), (7, 67), (9, 945), (9, 1214)), "twins")
     if fault in ("burst", "burstTail"):
         require((size == 57 and gap == 73 and fault == "burst" or size == 7 and gap == 67)
                 and follow in ("none", "history") and delay == 3000, "burst fixture")
@@ -207,7 +211,7 @@ def run(fault, size, gap, follow, delay):
                           stderr=subprocess.STDOUT, text=True) as proc:
         try:
             require(any(line.strip() == "READY" for line in proc.stdout), "startup")
-            result, second_bytes = trial(proc.stdin, fault, size, follow, delay, gap)
+            result, second_bytes = trial(proc.stdin, fault, size, follow, delay, gap, route)
             log = proc.communicate("done\n", timeout=15)[0]
             require(proc.returncode == 0 and "DONE" in log.splitlines(), "peer verification")
             forwarded = "FORWARDED" in log.splitlines()
@@ -236,4 +240,8 @@ def run(fault, size, gap, follow, delay):
 
 
 if __name__ == "__main__":
-    run(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], int(sys.argv[5]))
+    modes = {"--adaptive": exchange_adaptive, "--after-zero": exchange_after_zero}
+    if len(sys.argv) != 6 and not (len(sys.argv) == 7 and sys.argv[6] in modes):
+        sys.exit("bridge_client.py fault size gap follow delay [--adaptive|--after-zero]")
+    run(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], int(sys.argv[5]),
+        modes[sys.argv[6]] if len(sys.argv) == 7 else exchange)
