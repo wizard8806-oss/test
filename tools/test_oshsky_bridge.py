@@ -36,6 +36,21 @@ class Guard(unittest.TestCase):
                     self.assertEqual(result.status, expected)
                     self.assertEqual(pair.delivered, [body] if expected == "accepted" else [])
 
+    def test_ambiguous_single_byte_entries_at_2055(self):
+        # The two identical log entries could be one zero logged twice.
+        # If a second byte really preceded a valid reply, do not skip it.
+        tx = [(0, "client", request(15))]
+        zero = (216, "peer", b"\x00")
+        frame = response(15, 3000)
+        reply = (315, "peer", frame)
+        pair, _ = run(tx + [zero, reply], 15)
+        self.assertEqual(pair.delivered, [frame])
+        for value in range(256):
+            extra = bytes([value])
+            for prefix in ([zero, (216, "peer", extra)], [(216, "peer", b"\x00" + extra)]):
+                pair, _ = run(tx + prefix + [reply], 15)
+                self.assertEqual(pair.delivered, [])
+
     def test_extra_byte_at_1842(self):
         # No suffix value or CRC was recorded. Try every possible suffix on
         # an invented valid frame, including when there is no stale history.
