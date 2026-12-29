@@ -1,0 +1,8 @@
+condition,policy,first_byte,closed_on_read,first,second,third,output_failures
+delivered,0,0,false,busy,busy,fresh,1
+eof,0,0,true,fresh,-,-,0
+error,0,0,false,busy,fresh,-,1
+error,0,89,false,busy,fresh,-,1
+error,1,0,false,fresh,-,-,0
+live,0,0,false,busy,busy,fresh,1
+live,1,0,false,fresh,-,-,0
