@@ -299,15 +299,17 @@ def bench_only(data):
     return b"".join(result)
 
 
-def run(log, folder, *, morning=False, radio=None, compare=False, day29=False):
+def run(log, folder, *, morning=False, radio=None, compare=False, day29=False, night=None):
     second = radio is not None
-    if (second and morning) or (compare and not second) or (day29 and not compare):
+    if (second and morning) or (compare and not second) or (day29 and not compare) or (night and (day29 or not compare)):
         raise ValueError("Выберите один интервал")
     start, end = (END, NOON) if morning else (START, END)
     if second:
         start, end = SECOND_START, SECOND_END
     if compare:
         start, end = (COMPARE_END, DAY29_END) if day29 else (COMPARE_START, COMPARE_END)
+    if night:
+        start, end = night.start, night.end
     now = datetime.now()
     if not start <= now < end:
         raise SystemExit("Вне интервала записи")

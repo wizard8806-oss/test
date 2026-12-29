@@ -23,7 +23,8 @@ OUTPUT = "Oshsky-FC03-29"
 
 
 class Observer:
-    def __init__(self):
+    def __init__(self, start=START):
+        self.start = start
         self.seen = {}
 
     def window(self, raw, at):
@@ -34,7 +35,7 @@ class Observer:
         changes = []
         for name, rows in events.items():
             for row in rows:
-                if not START <= datetime.fromisoformat(row["sent"]) <= at:
+                if not self.start <= datetime.fromisoformat(row["sent"]) <= at:
                     continue
                 key = (name, row["sent"], row["first"])
                 if self.seen.get(key) == row:
@@ -49,24 +50,25 @@ class Observer:
 
 
 def watch(journal, home, *, read=shared_tail, now=datetime.now,
-          clock=time.monotonic, sleep=time.sleep):
+          clock=time.monotonic, sleep=time.sleep, night=None):
+    begin, end = (night.start, night.end) if night else (START, END)
     start = now()
-    if not START <= start < END:
-        raise SystemExit("Время наблюдения 29 декабря до 22:00 по часам ПК.")
-    deadline = clock() + (END - start).total_seconds()
-    observer = Observer()
+    if not begin <= start < end:
+        raise SystemExit(f"Вне интервала наблюдения до {end:%d.%m %H:%M} по часам ПК.")
+    deadline = clock() + (end - start).total_seconds()
+    observer = Observer(begin)
     first = observer.window(read(journal), now())
     if not any(s.get("reads") for s in first["window"].values()):
         raise SystemExit("В первом срезе не видно запросов FC03.")
     reserve = 256 * 1024 * 1024
     if shutil.disk_usage(home).free < reserve:
         raise SystemExit("Недостаточно места.")
-    folder = home / OUTPUT
+    folder = home / (night.shadow if night else OUTPUT)
     folder.mkdir()  # no overwrite, no concurrent second observer
-    print("FC03 · только анализ журнала до 22:00 · выход Ctrl+C", flush=True)
+    print(f"FC03 · только анализ журнала до {end:%H:%M} · выход Ctrl+C", flush=True)
     with (folder / "windows.jsonl").open("x", encoding="utf-8") as out:
         row = first
-        while clock() < deadline and start <= now() < END:
+        while clock() < deadline and start <= now() < end:
             if ((folder / "STOP").exists() or out.tell() >= 4 * 1024 * 1024
                     or len(observer.seen) >= 4096 or shutil.disk_usage(home).free < reserve):
                 break
@@ -74,7 +76,7 @@ def watch(journal, home, *, read=shared_tail, now=datetime.now,
             out.flush()
             print(row["at"][11:19], "· событий с нулём", row["distinct"], flush=True)
             sleep(min(10, max(0, deadline - clock())))
-            if clock() >= deadline or not start <= now() < END or (folder / "STOP").exists():
+            if clock() >= deadline or not start <= now() < end or (folder / "STOP").exists():
                 break
             row = observer.window(read(journal), now())
 

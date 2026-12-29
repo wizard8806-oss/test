@@ -124,12 +124,14 @@ class Watch:
         return [v for p in PORTS for v in self.describe(p, table[p])]
 
 
-def run(base, record):
-    day, target = base / DAY, base / FOLDER
+def run(base, record, *, night=None):
+    begin, end = (night.start, night.end) if night else (START, END)
+    day = base / (night.day if night else DAY)
+    target = base / (night.tcp if night else FOLDER)
     now = datetime.now()
-    if not START <= now < END or not day.is_dir() or (day / "STOP").exists():
-        raise SystemExit("Дневная запись не найдена или её срок вышел")
-    deadline = time.monotonic() + (END - now).total_seconds()
+    if not begin <= now < end or not day.is_dir() or (day / "STOP").exists():
+        raise SystemExit("Запись не найдена или её срок вышел")
+    deadline = time.monotonic() + (end - now).total_seconds()
     table = snapshot()
     watch = Watch(table)
     if not record:
@@ -141,7 +143,7 @@ def run(base, record):
     with (target / "Pairs.csv").open("x", encoding="utf-8-sig", newline="") as output:
         writer = csv.writer(output, delimiter=";")
         writer.writerow(HEADER)
-        while time.monotonic() < deadline and datetime.now() < END:
+        while time.monotonic() < deadline and datetime.now() < end:
             if (day / "STOP").exists() or (target / "STOP").exists():
                 break
             start = time.monotonic()

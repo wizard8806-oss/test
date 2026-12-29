@@ -14,8 +14,8 @@ START = datetime(2026, 12, 29, 16, 52)
 END = datetime(2026, 12, 29, 22)
 DIRECTORY = "Oshsky-AfterRAM-29"
 MODULES = {
-    "oshsky_night_log.py": "34e31ffe43315a2d496bde11da7e68170cbf4651604029b4117289a66a1dee5a",
-    "oshsky_pair_tcp_watch.py": "f6b5560e54a0eb2968f146730a2c47daf75f91cd660315a12d8bf6c2f104ff7b",
+    "oshsky_night_log.py": "414cc6cafaa9ea2b68f0e603951412110984eb16bd43901c32781e150650d2dc",
+    "oshsky_pair_tcp_watch.py": "82e28a816357e7584b176531b962d50ced096f3c3bdcbff214a81ca6c0810a29",
 }
 
 
@@ -72,26 +72,27 @@ def main():
     observe(log, tcp, Path(os.environ["PROGRAMDATA"]), Path(os.environ["LOCALAPPDATA"]))
 
 
-def observe(log, tcp, source, home):
+def observe(log, tcp, source, home, *, night=None):
+    begin, end = (night.start, night.end) if night else (START, END)
     started = datetime.now()
-    if not START <= started < END:
-        raise SystemExit("Срок записи 29 декабря до 22:00 по времени ПК.")
+    if not begin <= started < end:
+        raise SystemExit(f"Вне интервала записи до {end:%d.%m %H:%M} по времени ПК.")
     journal = source / "InSAT/MasterOPC Universal Modbus Server/SERVERLOGS/Server.log"
     radio = source / "Automatika/Station50008/radio.txt"
     log.shared_tail(journal)  # Fail before reserving the new directory.
-    base = home / DIRECTORY
+    base = home / (night.directory if night else DIRECTORY)
     if shutil.disk_usage(base.parent).free < 512 * 1024 * 1024:
         raise SystemExit("Недостаточно места для записи.")
     base.mkdir()  # Refuse to overwrite a previous recording or run twice.
-    day = base / tcp.DAY
-    deadline = time.monotonic() + (END - started).total_seconds()
+    day = base / (night.day if night else tcp.DAY)
+    deadline = time.monotonic() + (end - started).total_seconds()
     reader = threading.Thread(target=record, args=("Журнал", log.run, journal, day),
-                              kwargs=dict(compare=True, day29=True, radio=radio))
+                              kwargs=dict(compare=True, day29=night is None, radio=radio, night=night))
     pairs = None
-    print("Только наблюдение до 22:00. Оставьте окно открытым. Остановить Ctrl+C.", flush=True)
+    print(f"Только наблюдение до {end:%H:%M}. Оставьте окно открытым. Остановить Ctrl+C.", flush=True)
     reader.start()
     try:
-        while reader.is_alive() and time.monotonic() < deadline and datetime.now() < END:
+        while reader.is_alive() and time.monotonic() < deadline and datetime.now() < end:
             reader.join(8)
             now = datetime.now()
             kut = counters(day / "Station.csv", 15, started, now)
@@ -103,7 +104,8 @@ def observe(log, tcp, source, home):
                 except (OSError, ValueError):
                     pass  # Both established local pairs are required for a baseline.
                 else:
-                    pairs = threading.Thread(target=record, args=("TCP", tcp.run, base, True))
+                    pairs = threading.Thread(target=record, args=("TCP", tcp.run, base, True),
+                                             kwargs=dict(night=night))
                     pairs.start()
             status = "ожидание" if pairs is None else ("запись" if pairs.is_alive() else "завершено")
             print(f"{now:%H:%M:%S}   Ошский · {describe(kut, now)}   "
