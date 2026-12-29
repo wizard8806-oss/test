@@ -11,7 +11,8 @@
 ```sh
 python3 -B -m oshsky_gateway_lab.bridge_trials
 python3 -B -m oshsky_gateway_lab.same_size
-python3 -B -m unittest test_oshsky_bridge test_oshsky_bridge_cycle test_oshsky_same_size
+python3 -B -m oshsky_gateway_lab.snapshot
+python3 -B -m unittest test_oshsky_bridge test_oshsky_bridge_cycle test_oshsky_same_size test_oshsky_snapshot
 ```
 
 [Модель](bridge.py) работает с двумя очередями и монотонным временем. В [матрице](bridge_trials.py) 12 длин V4 и отдельная контрольная длина 27 байт, ноль или один начальный ноль, все разрезы сообщения на две непустые части и пять интервалов между ними. Полная история сразу после рождения изолированного имитатора пуста. Для проверки неопределённости отдельно заданы уже встречавшаяся длина и неизвестная история. Ни один старый размер не становится свободным из-за смены клиента. Отдельно разрывается клиентское соединение на каждом разрезе. Проверяются отказы от функций 06 и 16. Полноценный пример 16 с данными также есть в [тестах](../test_oshsky_bridge.py).
@@ -25,7 +26,7 @@ python3 -B -m unittest test_oshsky_bridge test_oshsky_bridge_cycle test_oshsky_s
 Для повторения положить исходники Java и Python из этой папки, а также проверенный JAR в новую лабораторную папку. Изнутри изоляции в ней выполнить
 
 ```sh
-javac -encoding UTF-8 -proc:none -cp Gateway291.jar GatewayLab.java LateReplies.java EveningReplay.java CombinedReplay.java BridgeReplay.java CycleReplay.java NativeWindow.java
+javac -encoding UTF-8 -proc:none -cp Gateway291.jar GatewayLab.java LateReplies.java EveningReplay.java CombinedReplay.java BridgeReplay.java CycleReplay.java NativeWindow.java SnapshotReplay.java
 python3 -IB bridge_client.py abort 7 0 direct 3000
 python3 -IB bridge_client.py abort 7 0 fresh 3000
 python3 -IB bridge_client.py drop 57 0 same 3000
@@ -46,6 +47,19 @@ python3 -IB cycle_client.py stale 23 0 500
 ```
 
 В CSV первых двух серий начальные пять и четыре столбца соответственно задают аргументы в порядке командной строки. Запускать строки последовательно в пределах одной изоляции. В журналах одного процесса нельзя смешивать одновременные опыты.
+
+### Счётчик в одном блоке с показаниями
+
+[Модель](snapshot.py) сравнивает запись в читаемый массив с публикацией готовой копии. В компактном варианте перебираются все порядки операций. Для расширенного варианта подсчёт объединяет одинаковые промежуточные состояния с сохранением числа путей. Допущения, формат и ограничения приведены в [отчёте](../../docs/reports/oshsky-snapshot-20261229.md).
+
+Для [восьми опытов](../../docs/reports/oshsky-snapshot-gateway-20261229.csv) использовать ту же изоляцию и три первых поля каждой строки как аргументы отдельного запуска. В этих опытах проверяемый потребитель сам играет роль клиента Gateway. Вторая локальная пара с драйвером не нужна.
+
+```sh
+python3 -IB snapshot_client.py old 3000 67
+python3 -IB snapshot_client.py new 10000 0
+```
+
+После базового сообщения второй запрос остаётся без ответа на пять секунд. После закрытия с подтверждённым EOF, выдержки и 200 мс ожидания клиент повторяет то же чтение. В old ответ сохранён перед разрывом, в new подготовлен при повторе. Ноль при gap_ms = 67 подаётся за 67 мс до тела. input_bytes включает этот байт. Данные оцениваются только как продвижение версии относительно исходной точки. Отдельная сверка полученных байтов с эталоном выполняется после оценки. Никаких показаний в OPC не выдаётся.
 
 ### Два одинаковых ответа с разным происхождением
 

@@ -1,0 +1,9 @@
+source,delay_ms,gap_ms,actual_wait_ms,input_bytes,previous_version,received_version,result
+new,10000,0,10000,27,40,42,advanced
+new,10000,67,10000,28,40,42,advanced
+new,3000,0,3004,27,40,42,advanced
+new,3000,67,3000,28,40,42,advanced
+old,10000,0,10000,27,40,42,advanced
+old,10000,67,10000,28,40,42,advanced
+old,3000,0,3002,27,40,42,advanced
+old,3000,67,3000,28,40,42,advanced
