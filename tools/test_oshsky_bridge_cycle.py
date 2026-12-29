@@ -30,7 +30,14 @@ class Cycle(unittest.TestCase):
 
     def test_native_preparation_is_only_a_rehearsal(self):
         rows = results("native")
-        self.assertEqual(len(rows), 16)
+        self.assertEqual(len(rows), 22)
+        combinations = {(r["fault"], int(r["position"])) for r in rows}
+        self.assertEqual(len(combinations), len(rows))
+        self.assertEqual(sum(int(r["baseline"]) for r in rows), 524)
+        for fault, pos in (("short", 14), ("short", 16), ("short", 8),
+                           ("joined", 5), ("joined", 2), ("short", 2)):
+            self.assertIn((fault, pos), combinations)
+            self.assertIn(("clean", pos), combinations)
         seen = set()
         for row in rows:
             kind, pos = row["fault"], int(row["position"])
