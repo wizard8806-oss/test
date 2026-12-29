@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>Ошский · почему Gateway отклоняет повторный запрос</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#0b1520;color:#edf5fa;font:16px/1.46 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0}
+main{max-width:1040px;padding:24px;margin:auto}
+header,aside,.actions{display:flex;gap:20px;justify-content:space-between;align-items:center}
+header{font-size:14px;color:#71e3c7;border-bottom:1px solid #324356;padding-bottom:12px}
+h1{font-size:clamp(25px,3.4vw,34px);line-height:1.17;margin:22px 0 10px}
+h2{margin:6px 0 12px;font-size:20px}
+p{margin:6px 0;color:#bed0df}
+strong{color:#f0f6fc}
+.history{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 12px}
+.history div{border-top:3px solid #6a879c;background:#152435;padding:12px}
+.history time{display:block;font-size:14px;margin:0 0 6px;color:#bbcddb}
+.history b{font-size:17px;font-weight:600}
+.history div:nth-child(2){border-color:#ffb457}
+.history div:last-child{border-color:#71e3c7}
+section{margin:24px 0 12px;background:#152435;padding:19px 20px;border-radius:9px}
+.actions{justify-content:flex-start;flex-wrap:wrap;gap:8px}
+button{border:1px solid #476076;background:#1a2f43;color:#dfebf5;font:inherit;min-height:44px;padding:8px 13px;cursor:pointer;border-radius:6px}
+button[aria-pressed=true]{color:#0a2130;background:#73e0c9;border-color:#73e0c9;font-weight:600}
+button:focus-visible{outline:3px solid #ffcb77;outline-offset:3px}
+button:hover{border-color:#73e0c9}
+#desc{margin:16px 0;color:#d2e1ec}
+.flow{padding:0;margin:0;list-style:none}
+li{display:grid;grid-template-columns:26px 176px 1fr;gap:10px;padding:11px 0;align-items:baseline;border-top:1px solid #32485b}
+li span{display:block;width:24px;line-height:24px;text-align:center;color:#bdd1e4;background:#294055;border-radius:50%;font-size:13px}
+li b{font-weight:550}
+li em{font-style:normal;font-size:15px}
+.ok{color:#74e4c2}.busy{color:#ffc674}.muted{color:#a8bfd2}
+#outcome{padding:12px 14px;background:#0b1825;border-left:3px solid currentColor;font-weight:600}
+aside{align-items:stretch;gap:14px}
+aside>div{flex:1;min-width:0;border-top:1px solid #365166;padding-top:12px}
+small{margin-top:14px;display:block;color:#a8bfd2;font-size:14px}
+@media(max-width:760px){main{padding:16px 12px}.history{grid-template-columns:1fr 1fr;gap:7px}.history b{font-size:15px}.history div{padding:9px}section{padding:15px 12px}li{grid-template-columns:24px 1fr;gap:4px 10px}li em{grid-column:2}aside{display:block}aside>div{margin-top:15px}button{font-size:15px;flex:1 1 180px}header{align-items:flex-start;gap:8px}header span:last-child{text-align:right}}
+</style>
+<main>
+<header><span>Кут «Ошский» · 29 декабря 2026</span><span>Разбор по журналам и имитатору</span></header>
+<h1>Почему Gateway отклоняет повторное подключение</h1>
+<p>Утром между двумя пересылками прошло <strong>78 мин 26,8 с</strong>. Всё это время Стенд продолжал отвечать. Время указано по часам офисного компьютера.</p>
+<div class="history">
+  <div><time>06:41:35,986</time><b>Вход 38 байт</b><p>Через 16 мс MasterOPC записал один 00</p></div>
+  <div><time>06:41:46 – 07:59:52</time><b>449 отказов</b><p>Gateway считал, что клиент уже подключён</p></div>
+  <div><time>07:59:52,643</time><b>Пришёл один байт</b><p>Его значение и доставка неизвестны</p></div>
+  <div><time>08:00:02,508</time><b>Запрос прошёл</b><p>Через 266 мс шлюз получил 13 байт</p></div>
+</div>
+<h2>30 эпизодов с одиночным нулём в MasterOPC</h2>
+<aside>
+<div><strong>0 из 26 с отказами</strong><p>Шлюз получил один байт, затем пришла отдельная порция из нескольких байтов.</p></div>
+<div><strong>3 из 4 с отказами</strong><p>Шлюз сразу получил несколько байтов. К моменту закрытия у клиента мог остаться непрочитанный ответ.</p></div>
+</aside>
+<p>Это данные ночной и дневной записи по 10:23. Что именно успел прочитать клиент в каждом случае, неизвестно. Внизу можно сравнить четыре сценария на копии.</p>
+<section>
+<h2>Что случилось с прежним клиентом в опыте</h2>
+<div class="actions" role="group" aria-label="Сценарий имитатора">
+  <button data-case="eof" aria-pressed="false">Закрылся штатно</button>
+  <button data-case="error" aria-pressed="true">Ошибка чтения</button>
+  <button data-case="delivered" aria-pressed="false">Байт доставлен после ошибки</button>
+  <button data-case="live" aria-pressed="false">Остался подключён</button>
+</div>
+<div aria-live="polite">
+<p id="desc"></p>
+<ol class="flow" id="steps"></ol>
+<p id="outcome"></p>
+</div>
+</section>
+<aside>
+<div><strong>Что помогло в лаборатории</strong><p>В 10 сопоставимых опытах, когда имитатор вычитал остаток, отбросил его и закрыл соединение, все первые повторы прошли. При закрытии с остатком через тот же SocketChannel — ни одного из 10.</p></div>
+<div><strong>Почему настройки оставили прежними</strong><p>Более ранний повтор не освобождает занятый канал. Замена прежнего клиента новым может передать ему ответ на предыдущий запрос. Условия на рабочей Windows ещё требуют подтверждения.</p></div>
+</aside>
+<small>Автономная иллюстрация опытов с Gateway 2.9.1. Программы станции и оборудование к этой странице не подключены.</small>
+</main>
+<script>
+const variants={
+ eof:['Прежний клиент штатно завершил передачу. Gateway получил признак конца потока.','Первый повтор прошёл без дополнительного входящего байта.'],
+ error:['Чтение завершилось ошибкой. Связь с клиентом уже потеряна, но шлюз продолжил считать соединение открытым.','После неудачной доставки шлюз освободил соединение. Такой сценарий согласуется с утренними событиями.'],
+ delivered:['Чтение завершилось ошибкой. В этом опыте следующая передача прежнему клиенту прошла успешно.','Первый байт не освободил канал. В опыте понадобилась последующая ошибка доставки.'],
+ live:['Прежний клиент сохранил соединение и продолжил принимать данные.','Пока клиент принимал данные, новые подключения отклонялись. В конце опыта смоделировали потерю связи с ним.']
+};
+const rows={"delivered":[false,"busy","busy","fresh"],"eof":[true,"fresh","-","-"],"error":[false,"busy","fresh","-"],"live":[false,"busy","busy","fresh"]};
+function show(key){
+  const r=rows[key];
+  document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.case===key)));
+  document.getElementById('desc').textContent=variants[key][0];
+  const steps=document.getElementById('steps');
+  steps.replaceChildren();
+  function add(title,label,style){
+    const li=document.createElement('li');
+    for(const [tag,content] of [['span',steps.children.length+1],['b',title],['em',label]]){
+      const elem=document.createElement(tag);elem.textContent=content;
+      if(tag==='em')elem.className=style;
+      li.append(elem);
+    }
+    steps.append(li);
+  }
+  add('После 00',r[0]?'Шлюз закрыл прежнее соединение':'Шлюз по-прежнему считает соединение открытым',r[0]?'ok':'busy');
+  for(let i=1;i<4;i++){
+    if(r[i]==='-')break;
+    if(i>1){
+      const failed=r[i]==='fresh';
+      add(i===2?'Поздний байт':'Следующая порция',failed?'Ошибка доставки прежнему клиенту. Шлюз закрыл соединение':'Прежний клиент получил данные. Соединение осталось занятым',failed?'muted':'busy');
+    }
+    const good=r[i]==='fresh';
+    add(['','Первый повтор','Второй повтор','Третий повтор'][i],good?'Запрос переслан, получен свежий ответ':'Шлюз отклонил новое соединение',good?'ok':'busy');
+  }
+  const end=document.getElementById('outcome');
+  end.className=key==='eof'?'ok':'busy';
+  end.textContent=variants[key][1];
+}
+document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.case)));
+show('error');
+</script>
+</html>
