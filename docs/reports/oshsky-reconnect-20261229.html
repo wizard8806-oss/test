@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>Кут «Ошский» · как проверить первый ответ после разрыва</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1520;color:#ebf3fa;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:940px;padding:24px}
+h1{font-size:clamp(23px,4vw,33px);margin:6px 0;line-height:1.16}
+h2{font-size:18px;margin:0 0 4px}
+p{margin:8px 0 14px;color:#bfcede}
+small{color:#6eead0;font-size:14px}
+nav,section{display:flex;gap:10px;flex-wrap:wrap}
+label,article{padding:13px;background:#152637;border-radius:7px}
+label{display:flex;align-items:center;gap:8px;cursor:pointer;flex:1 1 300px}
+input{width:20px;height:20px;accent-color:#63e1c9}
+section{margin:20px 0 12px}
+article{flex:1 1 310px;min-width:0}
+table{table-layout:fixed;width:100%;border-spacing:3px;text-align:center;font-size:14px}
+th,td{padding:0;height:35px}
+thead th{height:24px;font-weight:500;color:#b5ccdf}
+thead th:first-child{width:21%}
+button{display:block;height:100%;width:100%;font:inherit;border:0;border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{outline:2px solid white;outline-offset:0}
+:focus-visible{outline:3px solid #ffe485!important;outline-offset:0}
+.good{color:#7ff2cf;background:#143e3a}
+.bad{color:#ffb1a8;background:#532c31}
+.empty{color:#d3e0ed;background:#304355}
+#totals{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px}
+#totals span{padding:5px 9px;border-radius:4px}
+#events{padding:0;list-style:none;margin-top:16px}
+li{display:grid;grid-template-columns:68px 1fr;gap:8px;border-bottom:1px solid #34495e;padding:9px 0}
+li b{color:#93c7ee}
+#verdict{padding:12px;border-radius:5px;font-weight:600}
+.foot{font-size:14px}
+@media(max-width:550px){main{padding:14px 10px}article{padding:10px}table{font-size:13px}label{padding:9px}th,td{height:38px}#totals{font-size:14px}}
+</style>
+<main>
+<small>Кут «Ошский» · имитатор · 29 декабря 2026</small>
+<h1>Первый ответ после переподключения через 3 с</h1>
+<p>Старый и новый ответы содержат по 13 байт и проходят проверку CRC. Измени правила, чтобы увидеть, когда фильтр ошибается.</p>
+<nav aria-label="Правила приёма">
+<label><input type="checkbox" id="wait" checked>Подождать 200 мс до запроса</label>
+<label><input type="checkbox" id="hold" checked>Проверять ещё 500 мс после ответа</label>
+</nav>
+<div id="totals" aria-live="polite"></div>
+<section>
+<article>
+<h2>45 сочетаний задержек</h2>
+<p class="foot">Слева указан момент отправки старого ответа после разрыва, сверху — задержка нового после запроса. Всё в мс. Выбери ячейку.</p>
+<table aria-label="Результаты приёма по заданным задержкам">
+<thead><tr><th>↓ / →</th><th>120</th><th>250</th><th>319</th><th>600</th><th>нет</th></tr></thead>
+<tbody id="grid"></tbody>
+</table>
+<p class="foot">«Нов.» — принят свежий ответ. «Стар.» — за свежий принят старый. Прочерк означает, что показание не выдано.</p>
+</article>
+<article id="story" aria-live="polite">
+<h2>Ход выбранного опыта</h2>
+<p class="foot">Время от закрытия прежнего соединения, мс</p>
+<ol id="events"></ol>
+<div id="verdict"></div>
+<p id="why"></p>
+</article>
+</section>
+<p class="foot">Здесь использованы 90 опытов с искусственными данными в изолированном Gateway 2.9.1. Время приёма измерено, решения о выдаче рассчитаны по этим отметкам. Опыт с одним только старым ответом показывает, почему абсолютной гарантии по таймеру нет. Числа в этой таблице не показывают вероятность ошибки на объекте. Связи с оборудованием нет.</p>
+</main>
+<script>
+const rows = {"0":[[2900,120,3000,3001,-1,3121,0,0],[2900,250,3000,3001,-1,3252,0,0],[2900,319,3000,3001,-1,3321,0,0],[2900,600,3000,3001,-1,3603,0,0],[2900,-1,3000,3002,-1,-1,2,2],[3050,120,3000,3001,3050,3122,1,2],[3050,250,3000,3001,3050,3255,1,2],[3050,319,3001,3006,3050,3325,1,2],[3050,600,3000,3001,3050,3603,1,1],[3050,-1,3000,3001,3050,-1,1,1],[3150,120,3000,3004,3150,3125,0,2],[3150,250,3000,3003,3155,3253,1,2],[3150,319,3001,3002,3150,3321,1,2],[3150,600,3001,3001,3150,3603,1,2],[3150,-1,3000,3001,3150,-1,1,1],[3250,120,3000,3002,3250,3123,0,2],[3250,250,3002,3003,3251,3253,1,2],[3250,319,3001,3003,3250,3322,1,2],[3250,600,3001,3003,3250,3604,1,2],[3250,-1,3003,3004,3251,-1,1,1],[3400,120,3011,3015,3400,3136,0,2],[3400,250,3004,3007,3400,3258,0,2],[3400,319,3001,3002,3401,3322,0,2],[3400,600,3002,3002,3402,3619,1,2],[3400,-1,3002,3003,3400,-1,1,1],[3650,120,3001,3002,3651,3122,0,0],[3650,250,3001,3001,3650,3252,0,2],[3650,319,3001,3002,3650,3325,0,2],[3650,600,3001,3002,3650,3603,0,2],[3650,-1,3000,3001,3650,-1,1,1],[3950,120,3003,3004,3951,3124,0,0],[3950,250,3001,3001,3953,3252,0,0],[3950,319,3000,3001,3950,3330,0,0],[3950,600,3001,3002,3950,3602,0,2],[3950,-1,3002,3003,3950,-1,1,1],[4250,120,3001,3002,4250,3122,0,0],[4250,250,3005,3006,4250,3257,0,0],[4250,319,3000,3004,4250,3324,0,0],[4250,600,3001,3001,4250,3602,0,0],[4250,-1,3001,3001,4250,-1,1,1],[-1,120,3001,3003,-1,3123,0,0],[-1,250,3002,3003,-1,3254,0,0],[-1,319,3005,3009,-1,3328,0,0],[-1,600,3000,3002,-1,3602,0,0],[-1,-1,3000,3001,-1,-1,2,2]],"200":[[2900,120,3000,3203,-1,3323,0,0],[2900,250,3001,3202,-1,3452,0,0],[2900,319,3000,3201,-1,3520,0,0],[2900,600,3000,3201,-1,3802,0,0],[2900,-1,3000,3202,-1,-1,2,2],[3050,120,3000,3201,3050,3321,0,0],[3050,250,3001,3201,3050,3452,0,0],[3050,319,3000,3201,3050,3520,0,0],[3050,600,3000,3202,3050,3803,0,0],[3050,-1,3001,3201,3051,-1,2,2],[3150,120,3000,3201,3150,3321,0,0],[3150,250,3000,3201,3150,3452,0,0],[3150,319,3001,3204,3150,3524,0,0],[3150,600,3000,3201,3150,3801,0,0],[3150,-1,3001,3201,3150,-1,2,2],[3250,120,3000,3203,3250,3323,1,2],[3250,250,3000,3201,3250,3451,1,2],[3250,319,3000,3201,3250,3520,1,2],[3250,600,3001,3201,3250,3801,1,1],[3250,-1,3000,3201,3250,-1,1,1],[3400,120,3001,3201,3400,3322,0,2],[3400,250,3001,3204,3400,3454,1,2],[3400,319,3000,3201,3400,3521,1,2],[3400,600,3000,3203,3400,3811,1,2],[3400,-1,3001,3202,3400,-1,1,1],[3650,120,3000,3201,3650,3321,0,2],[3650,250,3001,3202,3650,3452,0,2],[3650,319,3001,3201,3650,3521,0,2],[3650,600,3001,3201,3650,3808,1,2],[3650,-1,3001,3201,3650,-1,1,1],[3950,120,3001,3201,3950,3322,0,0],[3950,250,3007,3208,3959,3459,0,2],[3950,319,3000,3201,3950,3521,0,2],[3950,600,3000,3202,3950,3802,0,2],[3950,-1,3001,3201,3950,-1,1,1],[4250,120,3003,3204,4250,3324,0,0],[4250,250,3007,3208,4250,3458,0,0],[4250,319,3000,3201,4250,3520,0,0],[4250,600,3001,3201,4250,3803,0,2],[4250,-1,3000,3201,4250,-1,1,1],[-1,120,3001,3201,-1,3322,0,0],[-1,250,3001,3201,-1,3452,0,0],[-1,319,3000,3201,-1,3520,0,0],[-1,600,3004,3204,-1,3805,0,0],[-1,-1,3000,3201,-1,-1,2,2]]};
+const el = id => document.getElementById(id);
+const label = ['Нов.', 'Стар.', '—'];
+const style = ['good','bad','empty'];
+const full = ['Принят свежий ответ', 'Старый ответ принят за свежий', 'Показание не выдано'];
+let choice = '3250/600';
+function detail(r,h,result) {
+  const [old,delay,up,tx,stale,fresh] = r;
+  const arrivals = [stale,fresh].filter(x=>x>=tx).sort((a,b)=>a-b);
+  const times = [[0,'Старое соединение закрыто'],[up,'Клиент подключился'],[tx,'Отправлен запрос']];
+  if(stale>=0) times.push([stale,stale<tx?'Старый ответ отброшен до запроса':'Пришёл старый ответ']);
+  else if(old>=0) times.push([old,'Соединение ещё закрыто. Старый ответ потерян']);
+  if(fresh>=0) times.push([fresh,'Пришёл новый ответ']);
+  const decision = result===2 ? arrivals[1]??tx+5000 : arrivals[0]+h;
+  times.push([decision,full[result]]);
+  el('events').innerHTML = times.sort((a,b)=>a[0]-b[0]).map(([n,s])=>'<li><b>'+n+'</b><span>'+s+'</span></li>').join('');
+  el('verdict').className = style[result];
+  el('verdict').textContent = full[result];
+  el('why').textContent = result===1 ? (fresh<0?'Новый ответ потерян. По длине и CRC единственный ответ выглядит исправным.':'Свежий ответ пришёл на '+(fresh-decision)+' мс позже решения. Отозвать показание уже нельзя.') :
+    result===2 ? (arrivals.length?'До окончания проверки пришла вторая порция. Оба ответа отброшены.':'В течение 5 с после запроса ответа нет.') :
+    (stale>=tx?'Старый ответ опоздал к решению. Теперь он может помешать следующему чтению.':'После запроса пришёл только свежий ответ.');
+}
+function render() {
+  const wait = el('wait').checked ? 200:0, h = el('hold').checked ? 500:0;
+  const counts = [0,0,0];
+  const grid = el('grid');
+  grid.replaceChildren();
+  let tr;
+  for(const r of rows[wait]) {
+    const [old,delay] = r;
+    const key = old+'/'+delay, chosen = choice===key, result = r[h?7:6];
+    counts[result]++;
+    if(delay===120) {
+      tr=grid.insertRow();
+      const th=document.createElement('th');th.scope='row';th.textContent=old<0?'нет':old;tr.append(th);
+    }
+    const b=document.createElement('button');
+    b.textContent=label[result];b.className=style[result];
+    b.setAttribute('aria-pressed',String(chosen));
+    b.setAttribute('aria-label','Старый '+(old<0?'отсутствует':old+' мс')+', новый '+(delay<0?'отсутствует':delay+' мс')+'. '+full[result]);
+    b.onclick=()=>{
+      grid.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed','false');
+      b.setAttribute('aria-pressed','true');choice=key;detail(r,h,result);
+      if(innerWidth<700) el('story').scrollIntoView({block:'nearest'});
+    };
+    tr.insertCell().append(b);
+    if(chosen) detail(r,h,result);
+  }
+  el('totals').innerHTML=counts.map((n,i)=>'<span class="'+style[i]+'">'+['Свежих ','Старых ','Без данных '][i]+n+'</span>').join('')+'<span>Пропущено свежих '+(36-counts[0])+' из 36</span>';
+}
+el('wait').onchange=el('hold').onchange=render;render();
+</script>
+</html>
