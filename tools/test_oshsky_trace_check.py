@@ -1,8 +1,13 @@
 """Read-only checks on independently delimited office log fragments."""
+from datetime import datetime, timedelta
+import json
+from pathlib import Path
+import tempfile
 import unittest
 
 from oshsky_gateway_lab.trace_check import both
 from oshsky_gateway_lab.drain_trials import framed, request, response
+from oshsky_shadow_watch import END, OUTPUT, Observer, watch
 
 
 def line(ms, data, kind="Rx", branch=b"codex"):
@@ -15,6 +20,59 @@ TX = line(0, request(17), "Tx")
 ZERO = line(69, b"\0")
 DATA = response(17, 321)
 RX = line(261, DATA)
+
+
+class OfficeObserver(unittest.TestCase):
+    def test_overlap_edge_and_rotation(self):
+        raw = (TX + ZERO + RX).replace(b"19:00:", b"19:50:")
+        observer = Observer()
+        now = datetime(2026, 12, 29, 19, 51)
+        pending, = observer.window(raw[:-2], now)["updates"]
+        self.assertEqual(pending["result"], "end_of_window")
+        self.assertFalse(observer.window(raw[:-2], now)["updates"])
+        update, = observer.window(raw, now)["updates"]
+        self.assertEqual(update, dict(branch="station", sent="2026-12-29T19:50:00.000",
+                                    first="2026-12-29T19:50:00.069", expected=17,
+                                    first_size=1, received=18, span_ms=192, result="valid_crc"))
+        self.assertFalse(observer.window(raw[:-2], now)["updates"])
+        self.assertFalse(observer.window(raw[len(TX):], now)["updates"])
+        self.assertFalse(observer.window(TX + ZERO + RX, now)["updates"])
+
+    def test_verdict_is_not_payload(self):
+        for msg, status in ((line(133, DATA[:-1] + bytes([DATA[-1] ^ 1])), "CRC"),
+                            (b" ERR : codex:fault\n", "break"), (TX, "next_request"),
+                            (line(600, DATA), "fragment gap")):
+            events = {}
+            both(TX + ZERO + msg, events)
+            self.assertEqual(events["station"][0]["result"], status)
+            self.assertNotIn("codex", json.dumps(events))
+            self.assertNotIn(DATA.hex(), json.dumps(events))
+
+    def test_expiry_and_no_overwrite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            ticks = 0
+
+            def advance(seconds):
+                nonlocal ticks
+                ticks += seconds
+
+            def run():
+                watch(None, home, read=lambda _: TX + RX,
+                      now=lambda: END - timedelta(seconds=15-ticks),
+                      sleep=advance, clock=lambda: ticks)
+
+            run()
+            target = home / OUTPUT / "windows.jsonl"
+            entries = target.read_bytes().splitlines()
+            self.assertEqual(len(entries), 2)
+            self.assertTrue(all(json.loads(s)["window"]["station"]["unchanged"] == 1 for s in entries))
+            with self.assertRaises(SystemExit):
+                run()
+            ticks = 0
+            with self.assertRaises(FileExistsError):
+                run()
+            self.assertEqual(target.read_bytes().splitlines(), entries)
 
 
 class TraceCheck(unittest.TestCase):
