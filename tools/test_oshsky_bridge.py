@@ -16,6 +16,23 @@ NORMAL = [(0, "client", REQUEST), (40, "peer", FRAME)]
 
 
 class Guard(unittest.TestCase):
+    def test_short_39_byte_reply_needs_the_actual_tail(self):
+        # Synthetic fragments. Model both 38 bytes in total and 38 after the zero.
+        frame = response(39, 1000)
+        for length in (37, 38):
+            base = [(0, "client", request(39)), (200, "peer", b"\0"),
+                    (260, "peer", frame[:length])]
+            tail = frame[length:]
+            for ms, data, state in (
+                    (None, None, "incomplete"), (499, tail, "accepted"),
+                    (500, tail, "accepted"), (501, tail, "incomplete"),
+                    (500, tail[:-1] + bytes([tail[-1] ^ 1]), "CRC")):
+                with self.subTest(length=length, at=ms, verdict=state):
+                    extra = [] if ms is None else [(200 + ms, "peer", data)]
+                    pair, outcome = run(base + extra, size=39)
+                    self.assertEqual(outcome.status, state)
+                    self.assertEqual(pair.delivered, [frame] if state == "accepted" else [])
+
     def test_splits_and_cancel(self):
         self.assertEqual(set(LAB_SIZES), set(SIZES) | {27})
         self.assertEqual(matrix(), (2788, 7667, 697, 182))
