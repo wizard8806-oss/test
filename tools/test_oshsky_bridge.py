@@ -19,6 +19,22 @@ class Guard(unittest.TestCase):
         self.assertEqual(set(LAB_SIZES), set(SIZES) | {27})
         self.assertEqual(matrix(), (2788, 7667, 697, 182))
 
+    def test_two_leading_zeros_at_1802(self):
+        # Only lengths and inter-arrival times from 29 December. The bytes,
+        # initial latency, history and clean connection close are synthetic.
+        for size, gap in ((57, 359), (13, 172)):
+            body = response(size, 3000)
+            corrupt = body[:-1] + bytes([body[-1] ^ 1])
+            for data, history, expected in (
+                    (body, (), "accepted"), (body, (size,), "ambiguous"),
+                    (body, None, "ambiguous"), (corrupt, (), "CRC")):
+                with self.subTest(size=size, gap=gap, history=history, expected=expected):
+                    events = [(0, "client", request(size)), (30, "peer", b"\x00"),
+                              (30 + gap, "peer", data)]
+                    pair, result = run(events, size, history=history)
+                    self.assertEqual(result.status, expected)
+                    self.assertEqual(pair.delivered, [body] if expected == "accepted" else [])
+
     def test_reject_before_forwarding(self):
         for data in (b"", REQUEST[:6], REQUEST + REQUEST, request(9),
                      REQUEST[:-1] + bytes([REQUEST[-1] ^ 1]),
