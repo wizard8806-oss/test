@@ -91,6 +91,48 @@ class TraceCheck(unittest.TestCase):
         self.assertEqual(both(TX + line(5, b"\0" + DATA))["station"]["after_zero"], 1)
         self.assertEqual(both(TX + ZERO)["station"]["incomplete"], 1)
 
+    def test_pump2_window_includes_last_crc_byte(self):
+        # Only the sizes and Gateway timings are from 20:23 and 20:24.
+        # Both the query and the response contents are artificial.
+        for size, first, gap in ((9, 301, 207), (57, 101, 253)):
+            prefix = line(0, request(size), "Tx") + line(first, b"\0")
+            good = response(size, 321)
+            bad = good[:-1] + bytes([good[-1] ^ 1])
+            for end, frame, verdict in ((gap, good, "valid_crc"),
+                                        (500, good, "valid_crc"),
+                                        (500, bad, "CRC"),
+                                        (501, good, "fragment gap")):
+                with self.subTest(size=size, end=end, verdict=verdict):
+                    # An intermediate chunk must not restart the 500 ms timer.
+                    log = prefix + line(first + gap, frame[:-1]) + line(first + end, frame[-1:])
+                    events = {}
+                    counts = both(log, events)["station"]
+                    event, = events["station"]
+                    self.assertEqual(event["span_ms"], end)
+                    self.assertEqual(event["received"], size + 1)
+                    self.assertEqual(event["result"], verdict)
+                    self.assertEqual(counts.get("after_zero", 0), int(verdict == "valid_crc"))
+
+    def test_pump2_extra_prefix_and_delayed_frame(self):
+        # Recreate portion sizes and intervals with artificial bytes. Gateway
+        # did not record the value of the second single-byte portion.
+        for size, gap, extra, verdict in ((15, 99, False, "valid_crc"),
+                                          (15, 99, True, "unit"),
+                                          (9, 1214, False, "fragment gap"),
+                                          (17, 177, False, "valid_crc")):
+            with self.subTest(size=size, gap=gap, extra=extra):
+                log = line(0, request(size), "Tx") + line(100, b"\0")
+                if extra:
+                    log += line(100, b"\0")
+                log += line(100 + gap, response(size, 321))
+                events = {}
+                counts = both(log, events)["station"]
+                event, = events["station"]
+                self.assertEqual(event["result"], verdict)
+                self.assertEqual(counts.get("after_zero", 0), int(verdict == "valid_crc"))
+                if extra:
+                    self.assertEqual(counts["unpaired_rx"], 1)
+
     def test_bounds_and_errors(self):
         for data in (b"\0" + DATA, DATA + b"\0", DATA[:-1] + bytes([DATA[-1] ^ 1]),
                      response(7, 321), framed(b"\x02" + DATA[1:-2])):
