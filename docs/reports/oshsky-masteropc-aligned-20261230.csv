@@ -1,0 +1,10 @@
+tags,edge,scenario,synthetic_client,omitted_A_ms,closed_A_ms,new_A_conn_ms,crossing_B_start_ms,crossing_B_end_ms,next_B_ms,verified_A,verified_B,new_cycles_after_A,new_cycles_after_B
+32,day,normal,resume,,,,-681,7071,8105,57,230,46,7
+32,day,timeout,resume,-7195,-2189,7812,-681,7071,8105,45,229,40,7
+32,simulated_midnight,normal,resume,,,,-681,7075,8105,57,230,46,7
+32,simulated_midnight,timeout,resume,-7193,-2192,7809,-681,7074,8106,45,230,40,7
+62,day,normal,resume,,,,-677,7073,8108,270,230,8,7
+62,day,timeout,resume,-7191,-2185,7833,-681,7074,8105,230,230,7,7
+62,simulated_midnight,normal,resume,,,,-681,7075,8105,270,230,8,7
+62,simulated_midnight,timeout,resume,-7193,-2190,7811,-644,7080,8106,231,230,7,7
+62,simulated_midnight,timeout,stop,-7196,-2190,,-681,7076,,90,90,0,0
