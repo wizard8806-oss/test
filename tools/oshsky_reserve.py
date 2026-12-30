@@ -29,17 +29,17 @@ class Transient(Exception):
 class Source(Protocol):
     def now(self) -> int: ...
     def check(self, session: int | None) -> bool:
-        """Validate route, ownership, publisher and stream. Return SERVICE timeliness."""
+        """Require route, ownership, publisher and origin support. Return SERVICE timeliness."""
         ...
     def acquire(self) -> int:
         """Atomically recheck admission and return a unique session generation."""
         ...
     def release(self, session: int) -> bool: ...
-    def stream(self, session: int, address: int, count: int):
+    def stream(self, session: int, address: int, count: int, attempt: object):
         """One guarded in-memory exchange. Check throughout receive and on send."""
         ...
-    def confirmed(self, session: int) -> bool:
-        """Require independent association and no trailing input."""
+    def reply_origin(self, session: int) -> object | None:
+        """Return the simulator's original attempt, or None for unknown or extra input."""
         ...
 
 
@@ -237,13 +237,16 @@ class Reserve:
                 self.state, self.reason = "priming", ""
                 self.stats["sessions"] += 1
             address, count = PLAN[self._index]
-            stream = self.source.stream(self.session, address, count)
+            # Out-of-band lab identity. Never append bytes to an RTU frame or
+            # infer an identity at receipt from the most recent request.
+            attempt = object()
+            stream = self.source.stream(self.session, address, count, attempt)
             sent = self._check()
             values = fc03(stream, "rtu-over-tcp", 1, address, count, timeout=DEADLINE_MS / 1000)
             received = self._clock()
             if self.state in ("held", "stopped"):
                 return None
-            if self.source.confirmed(self.session) is not True:
+            if self.source.reply_origin(self.session) is not attempt:
                 raise Transient("ambiguous")
             if self._check() - sent >= DEADLINE_MS:
                 raise TimeoutError

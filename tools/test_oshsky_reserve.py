@@ -9,7 +9,7 @@ from oshsky_reserve_lab import Exchange, Lab
 
 class ReserveTests(unittest.TestCase):
     def setUp(self):
-        self.lab = Lab()
+        self.lab = Lab(tagged=True)
         self.reader = Reserve(self.lab)
 
     def drive(self, steps=1):
@@ -36,7 +36,7 @@ class ReserveTests(unittest.TestCase):
         self.assertEqual(self.lab.requests, 126)
         self.assertEqual(self.lab.opens, 1)
         self.assertEqual(self.reader.current().hz2_tenths, 251)
-        stream = self.lab.stream(self.reader.session, *PLAN[0])
+        stream = self.lab.stream(self.reader.session, *PLAN[0], object())
         for bad in (b'\x01\x06\x00\x01\x00\x02', b'\x01\x10\x00\x01\x00\x02',
                     b'\x02\x03\x00\x01\x00\x02', b'\x01\x03\x00\x01\x00\x02'):
             with self.assertRaises(Unsafe):
@@ -128,7 +128,7 @@ class ReserveTests(unittest.TestCase):
             self.assertEqual(stream.block, (2300, 9))
             stream.words[2302] = 272
             original(stream, request)
-            stream.proven = False
+            stream.origin = None
 
         with patch.object(Exchange, "sendall", old_pressure):
             self.assertEqual(self.reader.step(), 10000)
@@ -142,6 +142,112 @@ class ReserveTests(unittest.TestCase):
         self.lab.time += 20000
         self.drive(36)
         self.assertEqual(self.reader.current().pressure_cbar, 290)
+
+    def test_no_origin_support_means_no_connection(self):
+        bus = Lab()
+        reader = Reserve(bus)
+        self.assertIsNone(reader.step())
+        self.assertEqual(reader.reason, "origin_unavailable")
+        self.assertEqual((bus.opens, bus.requests), (0, 0))
+        bus.tagged = True
+        bus.time += 60000
+        self.assertIsNone(reader.step())
+        self.assertEqual((bus.opens, bus.requests), (0, 0))
+
+    def test_missing_boolean_or_reused_reply_marker_is_invalid(self):
+        for marker in (None, True, False, "ok", "previous"):
+            with self.subTest(marker=marker):
+                self.setUp()
+                self.prime()
+                prior = self.lab.exchange.origin
+                returned = prior if marker == "previous" else marker
+                with patch.object(self.lab, "reply_origin", return_value=returned):
+                    self.assertEqual(self.reader.step(), 10000)
+                self.assertIsNone(self.reader.current())
+                self.assertEqual(self.reader.reason, "ambiguous")
+                self.assertEqual(self.lab.closes, 1)
+                self.lab.tagged = False
+                self.lab.time += 60000
+                self.assertIsNone(self.reader.step())
+                self.assertEqual(self.lab.opens, 1)
+
+    def test_loss_of_source_support_invalidates_display(self):
+        self.prime()
+        self.lab.tagged = None
+        self.assertIsNone(self.reader.current())
+        self.assertEqual(self.reader.reason, "origin_unavailable")
+        self.assertIsNone(self.reader.step())
+        self.assertEqual((self.lab.requests, self.lab.closes), (36, 1))
+
+    def test_same_visible_history_after_a_minute_backoff(self):
+        """Two different origins can yield the same complete RTU transcript."""
+        pressure_index = PLAN.index((2300, 9))
+        send = Exchange.sendall
+
+        def replay(late, evidence):
+            self.setUp()
+            trace = []
+            saved = None
+
+            def record(stream, request):
+                nonlocal saved
+                send(stream, request)
+                dropped = self.lab.fault == "drop"
+                if stream.block == PLAN[pressure_index]:
+                    if dropped:
+                        saved = stream.pending, stream.origin
+                    elif self.lab.session == 2 and self.reader.stats["cycles"] == 3:
+                        if late:
+                            self.assertNotEqual(saved[0], stream.pending)
+                            stream.pending = saved[0]
+                            if evidence == "independent":
+                                stream.origin = saved[1]
+                        if evidence == "unknown":
+                            stream.origin = None
+                        # Blind negative control deliberately gives old data a new label.
+                trace.append((self.lab.time, request, None if dropped else stream.pending))
+
+            with patch.object(Exchange, "sendall", record):
+                self.prime()
+                self.drive(pressure_index)
+                self.lab.fault = "drop"
+                self.drive()
+                self.assertIsNone(self.reader.current())
+                self.lab.fault = None
+                self.lab.online = False
+                for pause in (20000, 40000, 60000):
+                    self.assertEqual(self.reader.step(), pause)
+                    self.lab.time += pause
+                self.lab.online = True
+                self.drive(len(PLAN) + pressure_index)
+                self.assertIsNone(self.reader.current())
+                if late:
+                    self.lab.overrides[2302] = 315
+                self.drive()
+                if self.reader.state == "priming":
+                    self.drive(len(PLAN) - pressure_index - 1)
+                value = self.reader.current()
+                if value is None:
+                    self.assertEqual(self.reader.reason, "ambiguous")
+                self.reader.stop()
+                self.assertEqual((self.lab.opens, self.lab.closes), (2, 2))
+                return trace, value
+
+        for mode in ("unknown", "independent", "blind"):
+            with self.subTest(mode=mode):
+                fresh, a = replay(False, mode)
+                delayed, b = replay(True, mode)
+                self.assertEqual(fresh[:len(delayed)], delayed)
+                if mode == "independent":
+                    self.assertEqual(a.pressure_cbar, 272)
+                    self.assertIsNone(b)
+                else:
+                    self.assertEqual(fresh, delayed)
+                    self.assertEqual(a, b)
+                    if mode == "unknown":
+                        self.assertIsNone(a)
+                    else:
+                        self.assertEqual(b.pressure_cbar, 272)  # Actual simulated value 315.
 
     def test_latched_stop_requires_new_authorization(self):
         for fault in ("change", "compete", "map", "bound", "authorized", "publisher", "release"):

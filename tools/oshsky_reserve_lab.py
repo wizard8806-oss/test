@@ -8,12 +8,13 @@ from oshsky_reserve import PLAN, Reserve, Transient, Unsafe
 
 
 class Exchange(MemoryRTU):
-    def __init__(self, lab, session, address, count):
+    def __init__(self, lab, session, address, count, attempt):
         super().__init__(lab.words())
         self.lab, self.session = lab, session
         self.block = address, count
         self.sent = self.started_rx = False
-        self.proven = True
+        self.attempt = attempt
+        self.origin = None
 
     def sendall(self, request):
         self.lab.check(self.session)
@@ -22,6 +23,10 @@ class Exchange(MemoryRTU):
             raise Unsafe("forbidden")
         self.sent = True
         super().sendall(request)
+        # Only the synthetic producer can associate a reply when generating it.
+        # The receiver never assigns this marker to an incoming frame.
+        if self.lab.tagged is True:
+            self.origin = self.attempt
         self.lab.requests += 1
         if self.lab.fault == "duplicate":
             self.pending += self.pending
@@ -31,7 +36,7 @@ class Exchange(MemoryRTU):
             # Valid CRC and the requested length, but the simulator knows the
             # response is from another transaction. No such bit exists in FC03.
             self.pending = frame(bytes([1, 3, self.block[1] * 2]) + bytes(self.block[1] * 2))
-            self.proven = False
+            self.origin = object()
         elif self.lab.fault == "zero":
             self.pending = b"\x00"
 
@@ -56,7 +61,8 @@ class Exchange(MemoryRTU):
 
 class Lab:
     """Artificial truth for the tests, never inferred from an RTU response."""
-    def __init__(self):
+    def __init__(self, *, tagged=False):
+        self.tagged = tagged
         self.time = self.requests = self.opens = self.closes = 0
         self.latency = 310
         self.session = self.exchange = None
@@ -76,6 +82,8 @@ class Lab:
                 2501: 251, 2511: 2, **self.overrides}
 
     def check(self, session):
+        if self.tagged is not True:
+            raise Unsafe("origin_unavailable")
         if not (self.bound and self.authorized and self.publisher and self.exclusive):
             raise Unsafe("ownership")
         if self.session != session or (session is not None and self.started != self.epoch):
@@ -104,22 +112,23 @@ class Lab:
         self.session = self.exchange = None
         return True
 
-    def stream(self, session, address, count):
+    def stream(self, session, address, count, attempt):
         self.check(session)
-        self.exchange = Exchange(self, session, address, count)
+        self.exchange = Exchange(self, session, address, count, attempt)
         return self.exchange
 
-    def confirmed(self, session):
+    def reply_origin(self, session):
         self.check(session)
-        return (self.exchange.session == session and self.exchange.proven
-                and not self.exchange.pending)
+        if self.exchange.session != session or self.exchange.pending:
+            return None
+        return self.exchange.origin
 
 
 def run(hours=48, *, interruptions=True):
     """UTC fixture starts at 21:50, goes through 22:00 and two midnights."""
     start = datetime(2026, 12, 30, 21, 50)
     limit = hours * 3600_000
-    bus = Lab()
+    bus = Lab(tagged=True)
     reader = Reserve(bus)
     incidents = [(3600, "drop"), (10800, "timeout"), (14400, "bad_crc"),
                  (18000, "late"), (25200, "duplicate")] if interruptions else []
