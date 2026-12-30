@@ -215,6 +215,41 @@ class Reserve:
                     "frame" if isinstance(exc, ProtocolError) else "transport")
             self._end("waiting", code)
 
+    def _begin_read(self):
+        """Only the offline drivers split a read across simulated events."""
+        self._check()
+        if self.session is None:
+            acquired = self.source.acquire()
+            if self.state in ("held", "stopped"):
+                self._release(acquired)
+                return None
+            self.session = acquired
+            if type(self.session) is not int or (self.last_session is not None and
+                                                 self.session <= self.last_session):
+                raise Unsafe("session_reused")
+            self.last_session = self.session
+            self.state, self.reason = "priming", ""
+            self.stats["sessions"] += 1
+        address, count = PLAN[self._index]
+        # Out-of-band lab identity. Never append bytes to an RTU frame or
+        # infer an identity at receipt from the most recent request.
+        attempt = object()
+        stream = self.source.stream(self.session, address, count, attempt)
+        sent = self._check()
+        return stream, attempt, sent, address, count
+
+    def _complete_read(self, attempt, sent, address, values):
+        received = self._clock()
+        if self.state in ("held", "stopped"):
+            return None
+        if self.source.reply_origin(self.session) is not attempt:
+            raise Transient("ambiguous")
+        if self._check() - sent >= DEADLINE_MS:
+            raise TimeoutError
+        self._accept(address, values, received)
+        self.stats["responses"] += 1
+        self.due = sent + 400  # Lab minimum spacing, independent of the calendar.
+
     def step(self):
         """Run at most one fixed FC03 read. None means the driver must exit."""
         if self.state in ("held", "stopped"):
@@ -223,36 +258,12 @@ class Reserve:
             now = self._clock()
             if now < self.due:
                 return self.due - now
-            self._check()
-            if self.session is None:
-                acquired = self.source.acquire()
-                if self.state in ("held", "stopped"):
-                    self._release(acquired)
-                    return None
-                self.session = acquired
-                if type(self.session) is not int or (self.last_session is not None and
-                                                     self.session <= self.last_session):
-                    raise Unsafe("session_reused")
-                self.last_session = self.session
-                self.state, self.reason = "priming", ""
-                self.stats["sessions"] += 1
-            address, count = PLAN[self._index]
-            # Out-of-band lab identity. Never append bytes to an RTU frame or
-            # infer an identity at receipt from the most recent request.
-            attempt = object()
-            stream = self.source.stream(self.session, address, count, attempt)
-            sent = self._check()
-            values = fc03(stream, "rtu-over-tcp", 1, address, count, timeout=DEADLINE_MS / 1000)
-            received = self._clock()
-            if self.state in ("held", "stopped"):
+            opened = self._begin_read()
+            if opened is None:
                 return None
-            if self.source.reply_origin(self.session) is not attempt:
-                raise Transient("ambiguous")
-            if self._check() - sent >= DEADLINE_MS:
-                raise TimeoutError
-            self._accept(address, values, received)
-            self.stats["responses"] += 1
-            self.due = sent + 400  # Lab minimum spacing, independent of the calendar.
+            stream, attempt, sent, address, count = opened
+            values = fc03(stream, "rtu-over-tcp", 1, address, count, timeout=DEADLINE_MS / 1000)
+            self._complete_read(attempt, sent, address, values)
         except (Transient, Unsafe, OSError, ProtocolError) as exc:
             self._fault(exc)
         except Exception:
