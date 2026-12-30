@@ -10,6 +10,10 @@ from struct import unpack
 
 from audit_oshsky_r1m import indexed, short
 from build_cascade_r10 import r
+from oshsky_gateway_lab.stand_block import SIZE, admit, decode, wire
+from oshsky_gateway_lab.stand_rtc import Format
+from oshsky_gateway_lab.station_rtc import Trust, millis
+from oshsky_gateway_lab.zero_stream import Rejected
 from prepare_oshsky_stand_block import BANK, COUNT, STAGE, plan, prepare
 from test_oshsky_r1q import scans
 from validate_oshsky_stop4_capture import TableCPU
@@ -106,7 +110,77 @@ def replay(raw, program):
     return frames
 
 
-def main(pdw, skm, target):
+def verify_frames(frames, observed=None):
+    """Use the fixture clock as the independent reference, never the reply."""
+    data = b"".join(map(wire, frames))
+    if observed is not None:
+        captured = observed.read_bytes()
+        if captured != data:
+            raise ValueError("Isolated transport changed fixture")
+        data = captured
+    reference = Trust(1, 180, millis(START, 180), 0, 250, 0, 180000)
+    convention = Format("binary", 7)
+    previous = decode(data[:SIZE], convention=convention)
+    assert previous.stamp == START
+    late = 0
+    for t in range(1, len(frames)):
+        current = decode(data[t*SIZE:(t+1)*SIZE], convention=convention)
+        assert current.stamp == START + timedelta(seconds=t)
+        assert current.revision == t+1 and current.words == frames[t]
+        normal = admit(current, previous, trust=reference, now=t*1000+500)
+        assert normal.age_ms == (0, 750) and normal.run_mask == 4
+        for delay in (12916, 13151, 60000):
+            try:
+                admit(current, previous, trust=reference, now=t*1000+delay)
+            except Rejected as exc:
+                assert "possibly late" in str(exc)
+                late += 1
+            else:
+                raise AssertionError("Stale publication passed")
+        previous = current
+    print(f"After reference: {len(frames)-1} passed, {late} delayed copies rejected")
+    return data
+
+
+def long_run(codes, program):
+    """25 virtual hours. Two levels per second, no speed or accuracy claim."""
+    pulse = codes["95.A100 | PLC_ALIVE_COUNTER#1"]
+    assert pulse == bytes.fromhex("4f92f09620305feb")
+    cpu = StandCPU()
+    cpu.allowed.add(2840)  # only the existing heartbeat network may write here
+    cpu.bits["M", 1954] = True
+    cpu.regs["R", 2329], cpu.regs["R", 2554] = 27110, 32
+    cpu.regs["R", 2302], cpu.regs["R", 2303] = 278, 1
+    clock = Trust(1, 180, millis(START, 180), 0, 250, 0, 91000000)
+    convention = Format("binary", 7)
+    midnight = wraps = accepted = 0
+    previous = None
+    for t in range(90001):
+        stamp = START + timedelta(seconds=t)
+        for high in (True, False):
+            cpu.bits["M", 1924] = high and t == 0
+            cpu.bits["M", 1922] = high
+            cpu.execute(pulse[:-2])  # omit the trailing open circuit
+            cpu.allowed.remove(2840)
+            row = cpu.run(program, stamp)
+            cpu.allowed.add(2840)
+            if high:
+                current = decode(wire(row), convention=convention)
+                assert current.revision == t+1 and current.stamp == stamp
+                assert current.pressure_counts == (0, 0)  # no sensor event
+                if previous is not None:
+                    admit(current, previous, trust=clock, now=1000*t+500)
+                    accepted += 1
+                    midnight += previous.stamp.date() != current.stamp.date()
+                    wraps += previous.words[13] > current.words[13]
+                previous = current
+            else:
+                assert row == previous.words
+    assert (midnight, wraps, accepted) == (2, 1, 90000)
+    print(f"25h, {accepted} after reference, {midnight} date changes, {wraps} heartbeat wrap")
+
+
+def main(pdw, skm, target, *, soak=False):
     if not __debug__:
         raise RuntimeError("Assertions required")
     raw = target.read_bytes()
@@ -115,6 +189,8 @@ def main(pdw, skm, target):
     _, codes = indexed(raw)
     program = [codes[short(label)] for label, _ in plan()]
     frames = replay(raw, program)
+    if soak:
+        long_run(codes, program)
     if target.read_bytes() != raw:
         raise ValueError("Copy changed during replay")
     return frames
@@ -124,5 +200,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("pdw", "skm", "target"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--soak", action="store_true", help="Replay 25 virtual hours")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--fixtures", type=Path, help="Write synthetic frames to a new file")
+    mode.add_argument("--observed", type=Path, help="Check a StandBlockReplay output file")
     args = parser.parse_args()
-    main(args.pdw, args.skm, args.target)
+    data = verify_frames(main(args.pdw, args.skm, args.target, soak=args.soak), args.observed)
+    if args.fixtures is not None:
+        with args.fixtures.open("xb") as stream:
+            stream.write(data)
