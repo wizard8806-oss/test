@@ -1,10 +1,15 @@
 """Offline regressions for the Main event timing report."""
 from io import StringIO
 from pathlib import Path
+from statistics import median
 import csv
 import unittest
 
-from analyze_oshsky_gateway_gaps import PROFILE, analyze
+from analyze_oshsky_gateway_gaps import PROFILE, analyze, events
+
+
+INTERVALS = (Path(__file__).resolve().parents[1] / "docs/reports/assets"
+             / "oshsky-antenna-50684ff/intervals")
 
 
 def report(rows, **options):
@@ -150,9 +155,7 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(spans[2]["n"], 0)
 
     def test_december_15_control_positions_and_long_responses(self):
-        inputs = (Path(__file__).resolve().parents[1] / "docs/reports/assets"
-                  / "oshsky-antenna-50684ff/intervals")
-        with (inputs / "control.csv").open(encoding="utf-8-sig") as stream:
+        with (INTERVALS / "control.csv").open(encoding="utf-8-sig") as stream:
             result = analyze(stream, include_cadence=True)
         self.assertEqual(result["tx_to_rx"]["ge_1000_ms"], 8)
         worst = max(result["periods"], key=lambda p: p["elapsed_ms"])
@@ -162,6 +165,46 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual([r["ge_15000_ms"] for r in timing["same_position"]], [1] * 18)
         self.assertEqual(min(r["max_ms"] for r in timing["same_position"]), 15179)
         self.assertEqual([r["max_ms"] for r in timing["sliding_rx_spans"][8:10]], [14464, 15434])
+
+    def test_service_age_and_main_activity_are_distinct(self):
+        # The archived CSV clocks share an origin. Only count adjacent
+        # transmissions and receptions entirely inside each observed window.
+        with (INTERVALS / "service-status.csv").open(encoding="utf-8-sig") as stream:
+            service = list(csv.DictReader(stream))
+        with (INTERVALS / "control.csv").open(encoding="utf-8-sig") as stream:
+            wire = list(events(stream))
+        with (INTERVALS / "cache.csv").open(encoding="utf-8-sig") as stream:
+            cache = list(csv.DictReader(stream))
+        for start, end, status, observations, pairs in [
+            (250924, 283526, "MODEM_TIMEOUT_CMD131", 33, 83),
+            (677196, 687362, "OK", 11, 23),
+        ]:
+            with self.subTest(start=start):
+                rows = [r for r in service if start <= int(r["ms"]) <= end]
+                stamps = [int(r["ms"]) for r in rows]
+                self.assertEqual((stamps[0], stamps[-1], len(rows)), (start, end, observations))
+                self.assertTrue(all(0 < b-a <= 1071 for a, b in zip(stamps, stamps[1:])))
+                self.assertEqual({r["status"] for r in rows}, {status})
+                if status == "OK":
+                    self.assertEqual({int(r["ms"])-int(r["age_ms"]) for r in rows}, {661834})
+                    self.assertGreater(int(rows[0]["age_ms"]), 15000)
+                window = [r for r in cache if start <= int(r["ms"]) <= end]
+                self.assertTrue(window)
+                self.assertTrue(all(int(r["good"]) == 117 and int(r["max_age_ms"]) <= 15000
+                                    for r in window))
+                self.assertEqual(sum(start <= a.ms <= b.ms <= end and
+                                     a.kind == "tx" and b.kind == "rx"
+                                     for a, b in zip(wire, wire[1:])), pairs)
+
+    def test_archived_45_byte_timings_exceed_remaining_67_ms(self):
+        # Length alone does not establish the register range or CRC.
+        with (INTERVALS / "control.csv").open(encoding="utf-8-sig") as stream:
+            wire = list(events(stream))
+        times = [b.ms-a.ms for a, b in zip(wire, wire[1:])
+                 if (a.kind, a.size, b.kind, b.size) == ("tx", 8, "rx", 45)]
+        self.assertEqual((len(times), min(times), median(times), max(times)), (245, 261, 311, 724))
+        remaining_ms = 12_000 - 11_933  # Service sample 11:44:38, send 11:44:49.933
+        self.assertLess(remaining_ms, min(times))
 
 
 if __name__ == "__main__":
