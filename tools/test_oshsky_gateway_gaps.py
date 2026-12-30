@@ -166,6 +166,29 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(min(r["max_ms"] for r in timing["same_position"]), 15179)
         self.assertEqual([r["max_ms"] for r in timing["sliding_rx_spans"][8:10]], [14464, 15434])
 
+    def test_old_pressure_can_expire_before_the_cycle_is_complete(self):
+        # Assume the archived 18-block order. The capture contains lengths
+        # and times, no payloads or confirmation of publication by a client.
+        with (INTERVALS.parent / "replay/fc03.csv").open(encoding="utf-8-sig") as stream:
+            plan = [(int(r["pdu"]), int(r["words"])) for r in csv.DictReader(stream)
+                    if r["scheme"] == "base" and r["batch"] == "1"]
+        self.assertEqual(tuple(5 + 2 * words for _, words in plan), PROFILE)
+        position, = [i for i, (pdu, words) in enumerate(plan) if pdu <= 2302 < pdu + words]
+        with (INTERVALS / "control.csv").open(encoding="utf-8-sig") as stream:
+            wire = list(events(stream))
+        self.assertTrue(all(e.kind == "tx" and e.size == 8 for e in wire[::2]))
+        replies = wire[1::2]
+        self.assertTrue(all(r.kind == "rx" and r.size == PROFILE[i % len(plan)]
+                            for i, r in enumerate(replies)))
+        complete = len(replies) // len(plan)
+        blocks = [replies[i * len(plan):(i + 1) * len(plan)] for i in range(complete)]
+        pressure = [b[position].ms for b in blocks]
+        gaps = [b - a for a, b in zip(pressure, pressure[1:])]
+        at_end = [b[-1].ms - b[position].ms for b in blocks]
+        self.assertEqual((complete, len(gaps), median(gaps), max(gaps)), (122, 121, 7134, 19850))
+        self.assertEqual([age for age in at_end if age > 15000], [16124])
+        self.assertEqual(gaps[at_end.index(max(at_end))], 19850)
+
     def test_service_age_and_main_activity_are_distinct(self):
         # The archived CSV clocks share an origin. Only count adjacent
         # transmissions and receptions entirely inside each observed window.
