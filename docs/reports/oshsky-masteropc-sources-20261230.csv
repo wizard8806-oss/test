@@ -1,0 +1,9 @@
+projection,gap_ms,cases_per_type,accepted_split,accepted_00_fresh,accepted_00_bad_crc,accepted_00_lag1,accepted_00_lag2,accepted_00_lag18
+V4,82,18,18,18,0,1,1,18
+V4,90,18,18,18,0,1,1,18
+V4,207,18,18,18,0,1,1,18
+V4,253,18,18,18,0,1,1,18
+pulse_mask,82,18,18,18,0,0,1,18
+pulse_mask,90,18,18,18,0,0,1,18
+pulse_mask,207,18,18,18,0,0,1,18
+pulse_mask,253,18,18,18,0,0,1,18
