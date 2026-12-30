@@ -85,7 +85,8 @@ public final class BridgeReplay {
                                    : (gap >= 0 && gap <= 900) || longTwin, "gap");
         boolean delayed = fault.equals("silent");
         if (twins) {
-            GatewayLab.require(follow.equals("same") && (size == 39 && gap == 0 ||
+            GatewayLab.require(follow.equals("same") && (
+                    (size == 23 || size == 37 || size == 39) && gap == 0 ||
                     size == 57 && gap == 73 || size == 7 && gap == 67 || longTwin), "twins");
         } else if (burst) {
             GatewayLab.require((size == 57 && gap == 73 && fault.equals("burst") ||

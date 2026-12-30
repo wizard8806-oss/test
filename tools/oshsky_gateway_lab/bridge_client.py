@@ -191,7 +191,7 @@ def run(fault, size, gap, follow, delay, route=exchange):
     require(delay in (3000, 10000), "delay")
     if fault in ("twinOld", "twinNew"):
         require(follow == "same" and (size, gap) in
-                ((39, 0), (57, 73), (7, 67), (9, 945), (9, 1214)), "twins")
+                ((23, 0), (37, 0), (39, 0), (57, 73), (7, 67), (9, 945), (9, 1214)), "twins")
     if fault in ("burst", "burstTail"):
         require((size == 57 and gap == 73 and fault == "burst" or size == 7 and gap == 67)
                 and follow in ("none", "history") and delay == 3000, "burst fixture")

@@ -56,12 +56,18 @@ class Provenance(unittest.TestCase):
             self.assertIsNone(decisions["strict"])
 
     def test_stock_gateway_pairs(self):
-        path = Path(__file__).resolve().parents[1] / "docs/reports/oshsky-bridge-twins-20261229.csv"
+        self.check_pairs("oshsky-bridge-twins-20261229.csv", ((7, 67), (39, 0), (57, 73)))
+
+    def test_stand_lengths_through_isolated_gateway(self):
+        self.check_pairs("oshsky-stand-twins-20261231.csv", ((23, 0), (37, 0), (39, 0)))
+
+    def check_pairs(self, filename, shapes):
+        path = Path(__file__).resolve().parents[1] / "docs/reports" / filename
         with path.open(encoding="utf-8", newline="") as stream:
             rows = list(csv.DictReader(stream))
         by_key = {(r["fault"], int(r["expected"]), int(r["wait_ms"])): r for r in rows}
         self.assertEqual((len(rows), len(by_key)), (12, 12))
-        for size, gap in ((7, 67), (39, 0), (57, 73)):
+        for size, gap in shapes:
             for wait in (3000, 10000):
                 for label in ("twinOld", "twinNew"):
                     row = by_key[label, size, wait]
