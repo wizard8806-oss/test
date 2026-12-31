@@ -270,6 +270,39 @@ class ReserveTests(unittest.TestCase):
                 self.assertIsNone(self.reader.step())
                 self.assertEqual(self.lab.opens, 1)
 
+    def test_stand_binding_loss_around_reply_1191(self):
+        # Replay the Stand's counts with synthetic replies and guard observations.
+        # The two failures during a request have the same observable counts.
+        for phase in ("after_send", "last_byte", "before_next_send"):
+            with self.subTest(phase=phase):
+                self.setUp()
+                self.drive(1190)
+                receive = Exchange.recv
+
+                def receive_with_loss(stream, n):
+                    if phase == "after_send":
+                        self.lab.bound = False
+                    data = receive(stream, n)
+                    if phase == "last_byte" and not stream.pending:
+                        self.lab.bound = False
+                    return data
+
+                with patch.object(Exchange, "recv", receive_with_loss):
+                    self.drive()
+                if phase == "before_next_send":
+                    self.lab.bound = False
+                    self.drive()
+                expected = 1191 if phase == "before_next_send" else 1190
+                self.assertEqual((self.lab.requests, self.reader.stats["responses"]), (1191, expected))
+                self.assertEqual(self.reader.stats["cycles"], 66)
+                self.assertEqual(self.reader.state, "held")
+                self.assertEqual(self.reader.reason, "ownership")
+                self.assertIsNone(self.reader.current())
+                self.lab.bound = True
+                self.lab.time += 60000
+                self.assertIsNone(self.reader.step())
+                self.assertEqual((self.lab.opens, self.lab.closes, self.lab.requests), (1, 1, 1191))
+
     def test_age_uses_receipt_not_publication(self):
         self.prime()
         sample = self.reader.current()
