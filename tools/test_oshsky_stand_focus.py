@@ -1,4 +1,4 @@
-"""Independent offline model for Stand request 649, after verified startup.
+"""Independent offline model for Stand requests 649 and 1689 after startup.
 
 Only the frame size is known. The data, window samples and TCP observations
 are artificial. This test has no Windows API, socket or live polling path.
@@ -70,14 +70,16 @@ class Samples(MemoryRTU):
         self.observe()
         return data
 
+    def read_group(self, group):
+        # Finish parsing even if the observer saw a fault while receiving.
+        # The release decision has to remember it after the window recovers.
+        decoded = fc03(self, "rtu-over-tcp", 1, *group)
+        self.observe(final=True)
+        return decoded, self.stop, decoded if self.stop is None else None
+
 
 def replay(at, foreground, *, strict=False, reply=REPLY, **change):
-    bus = Samples(at, foreground, change, reply, strict)
-    # Deliberately let parsing finish even if the observer saw a fault. This
-    # models a read already in flight and tests the separate release decision.
-    decoded = fc03(bus, "rtu-over-tcp", 1, *FIRST)
-    bus.observe(final=True)  # All indicators back to normal before release.
-    return decoded, bus.stop, decoded if bus.stop is None else None
+    return Samples(at, foreground, change, reply, strict).read_group(FIRST)
 
 
 class InFlightTests(unittest.TestCase):
@@ -104,6 +106,31 @@ class InFlightTests(unittest.TestCase):
                     with self.subTest(offset=offset, foreground=foreground, fault=violation):
                         self.assertEqual(replay(offset, foreground, **change),
                                          (VALUES, violation, None))
+
+    def test_table_check_at_last_byte_of_reply_1689(self):
+        # Gateway still owns the foreground. A table point can nevertheless
+        # be unconfirmed, even if the subsequent observation is healthy.
+        plan = blocks({})
+        cycles, index = divmod(1689 - 1, len(plan))
+        address, count = plan[index]
+        self.assertEqual((cycles, index + 1, count), (93, 15, 6))
+        values = [1, 2, 3, 4, 5, 6]
+        packet = frame(struct.pack(">BBB6H", 1, 3, 12, *values))
+        self.assertEqual(len(packet), 17)
+        for binding, expected in (
+            (START.binding, (values, None, values)),
+            (None, (values, "lost binding", None)),
+            ("other", (values, "lost binding", None)),
+        ):
+            with self.subTest(binding=binding):
+                bus = Samples(len(packet), START.foreground, {"binding": binding},
+                              packet, strict=True)
+                self.assertEqual(bus.read_group(plan[index]), expected)
+                self.assertEqual(bus.requests, [(address, count)])
+
+        damaged = packet[:-1] + bytes([packet[-1] ^ 1])
+        with self.assertRaisesRegex(ProtocolError, "CRC"):
+            fc03(MemoryRTU({}, late=damaged), "rtu-over-tcp", 1, address, count)
 
     def test_same_shape_can_hide_a_different_source(self):
         # Identical address, function and size. The RTU reply does not encode
