@@ -155,6 +155,8 @@ class Pair:
     The two Link fixtures represent separate trusted inputs. Their freshness
     is independent. A fresh Oshsky SERVICE never admits the stand.
     """
+    link_type = Link
+
     def __init__(self, *, tagged=False):
         self.now = 0
         self.owner = object()
@@ -162,7 +164,7 @@ class Pair:
         self.foreign_clients = ()
         self.main = True
         self.reason = ""
-        self.links = {route: Link(route, self.owner, tagged) for route in ROUTES}
+        self.links = {route: self.link_type(route, self.owner, tagged) for route in ROUTES}
         self.epochs = {r: link.epoch for r, link in self.links.items()}
         self.readers = {r: Branch(link) for r, link in self.links.items()}
 
