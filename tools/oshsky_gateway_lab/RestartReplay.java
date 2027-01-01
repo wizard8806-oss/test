@@ -4,6 +4,7 @@ import com.teleofis.tcpclient.configuration.ConfigurationManager;
 import com.teleofis.tcpclient.model.*;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.net.NetworkInterface;
+import java.net.Socket;
 import java.nio.file.*;
 import java.util.*;
 
@@ -48,12 +49,15 @@ public final class RestartReplay {
     }
 
     // Supply the archived startup order. Gateway itself emits both log entries.
-    private void up() throws Exception {
+    private void up(boolean replayDelay) throws Exception {
         model.setStarted(true);
         mainChannel = new EmbeddedChannel(new GatewayLab.Sink(), new ClientNettyHandler());
         mainChannel.checkException();
         GatewayLab.require(mainChannel.isActive(), "local channel missing");
         device.setChannel(mainChannel);
+        // Give both causes the same artificial delay near the archived range.
+        // This is a controlled input, not a measurement of startup performance.
+        if (replayDelay) Thread.sleep(140);
         if (listener == null) {
             listener = new Server(device);
             GatewayLab.require(listener.connect(), "memory listener missing");
@@ -88,6 +92,7 @@ public final class RestartReplay {
                 order.append('A');
             }
             GatewayLab.require(!line.contains("Sent to the remote device"), "unexpected forward");
+            GatewayLab.require(!line.contains("Client already connected"), "unexpected refusal");
         }
         return order.toString();
     }
@@ -101,15 +106,28 @@ public final class RestartReplay {
     }
 
     private void run(String kind) throws Exception {
-        up();
+        up(false);
         expect("MA");
         String expected = "MA";
         if (!kind.equals("once")) {
-            boolean keep = kind.equals("retained");
+            boolean client = kind.equals("client");
+            boolean keep = kind.equals("retained") || client;
+            Thread original = worker;
             down(keep);
-            up();
+            up(!keep || client);
+            GatewayLab.require((worker == original) == keep, "wrong listener generation");
             expected += keep ? "M" : "MA";
             expect(expected);
+            if (client) {
+                // Same listener after MAIN recovery. Queue an empty client in MemoryPort.
+                // The generation is known to the fixture, never inferred from the log.
+                try (Socket first = GatewayLab.client()) {
+                    expected += "A";
+                    expect(expected);
+                    GatewayLab.require(!GatewayLab.closed(first), "empty client refused");
+                    GatewayLab.require(original == awaitListener(), "listener replaced");
+                }
+            }
         }
         down(false);
         GatewayLab.require(events().equals(expected), "changed on close");
@@ -121,7 +139,7 @@ public final class RestartReplay {
 
     public static void main(String[] args) {
         try {
-            GatewayLab.require(args.length == 1 && args[0].matches("once|recreated|retained"), "fixture");
+            GatewayLab.require(args.length == 1 && args[0].matches("once|recreated|retained|client"), "fixture");
             for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces()))
                 GatewayLab.require(n.isLoopback(), "isolated lab required");
             GatewayLab.require(!Files.exists(LOG.getParent()) && !Files.exists(Paths.get("configuration.xml")),
