@@ -23,7 +23,8 @@ def lost(t, slot):
             or 330 <= t < 480 or 510 <= t < 600 and slot in (0, 4))
 
 
-def simulate(raw, *, second=330, replay_second=False, silent=False):
+def simulate(raw, *, second=330, replay_second=False, silent=False,
+             inputs=None, fail=lost):
     """100 ms model steps, 10 rows of 300 ms. One publication per second."""
     poll = PollCPU(raw)
     cpu = PressureCPU()
@@ -36,11 +37,13 @@ def simulate(raw, *, second=330, replay_second=False, silent=False):
         slot = (t // 3) % 10 if t % 3 == 2 else None
         if silent and 330 <= t < 480:
             slot = None  # no DONE, not even an error completion
-        error = slot is not None and lost(t, slot)
+        error = slot is not None and fail(t, slot)
         payload = None
         if slot is not None and slot < 6 and not error:
             counts[slot] += 1
-            if slot == 4:
+            if inputs is not None and slot in (4, 5):
+                payload = (inputs(t, slot-3),)
+            elif slot == 4:
                 analog = second if counts[slot] == 2 else 330
                 if counts[slot] == 1:
                     first_reply = (analog,)
