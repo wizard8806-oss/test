@@ -39,6 +39,15 @@ try {
     # Invented fields demonstrate parser behaviour, not the actual server schema.
     Test-Selection 'extra-main-offline' ($target.Replace('</id>', '</id><channel>MAIN</channel><online>false</online>')) '7'
     Test-Selection 'extra-service-online' ($target.Replace('</id>', '</id><channel>SERVICE</channel><online>true</online>')) '7'
+    # Symbolic rows from separate lists. Selection by IMEI does not verify
+    # which group issued a list, the interface, or the expected external port.
+    $main1 = $target.Replace('</id>', '</id><type>MAIN1</type><externalPort>101</externalPort>')
+    $main2 = $target.Replace('>7<', '>8<').Replace('</id>', '</id><type>MAIN2</type><externalPort>102</externalPort>')
+    Test-Selection 'single-main-1' $main1 '7'
+    Test-Selection 'single-main-2' $main2 '8'
+    Test-Selection 'other-port-same-id' ($main1.Replace('>101<', '>102<')) '7'
+    Test-Selection 'both-interfaces' ($main1 + $main2) 'TARGET_IMEI_AMBIGUOUS'
+    Test-Selection 'both-interfaces-reversed' ($main2 + $main1) 'TARGET_IMEI_AMBIGUOUS'
     Test-Selection 'disabled' ($target.Replace('</id>', '</id><enabled>false</enabled>')) 'TARGET_DISABLED'
     Test-Selection 'empty' '' 'CLOUD_LIST_EMPTY_CHECK_GROUP_ACCESS'
     Test-Selection 'different-first-digit' $other 'TARGET_NOT_IN_GROUP'
