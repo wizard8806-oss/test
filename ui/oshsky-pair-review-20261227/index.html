@@ -252,7 +252,7 @@ const names=['Давление','Уставка','ПЧ 1','ПЧ 2','ПЧ 3','П�
 let view='kut', mode='normal', scope='all', filter='all', hours=1, compare='pressure';
 let instant=0, muted=new Set(), role='operator';
 let pending=null;
-// Two illustrative results of repeated comparisons. The PLC source stays the same.
+// The two-pair example has no single suspect. The PLC source stays the same.
 const demoSource=1;
 let demoOutlier=3;
 const initialSettings=(target,followers)=>({target,followers,1:35,2:35,3:35,4:35});
@@ -288,16 +288,19 @@ function station(id){
   const partial=test && mode==='partial',manual=!lost && (mode==='manual' || fault);
   const recovering=!test && mode==='recovery';
   const work=!lost&&!idle&&!fault&&!partial;
-  const outlier=!test && mode==='outlier'?demoOutlier:null;
+  const comparing=!test && mode==='outlier';
+  const outlier=comparing?demoOutlier:null;
+  const split=comparing && outlier===null;
   const sensorBar=lost||partial?[null,null,null,null]:
     recovering?[2.78,2.80,null,null]:
+    split?[2.88,2.88,3.22,3.22]:
     test?(fault?[2.18,2.20,2.16,2.22]:[4.12,4.10,4.14,4.08]):
     idle?[2.47,2.45,2.49,2.43]:[2.86,2.88,2.84,2.90];
   if(outlier)sensorBar[outlier-1]=3.22;
   return {
     id,test,lost,fault,idle,work,partial,recovering,manual,name:titles[id],
     members:lost||partial?[null,null,null,null]:test?[1,1,0,0]:[0,manual?0:1,0,0],age:test?4:2,counter:test?'21 840':recovering?'14 331':'14 270',
-    sensorBar,outlier,pressure:sensorBar[demoSource-1],target:lost?null:examples[id].target,
+    sensorBar,outlier,split,pressure:sensorBar[demoSource-1],target:lost?null:examples[id].target,
     followers:lost||partial?null:examples[id].followers,
     hz:lost||partial?null:work?test||manual?35:34.2:0, lead:test?1:2,
     run:lost?null:fault||partial?0:1, mode:lost?'Нет данных':partial?'Режим не выбран':manual?'Ручной':'Автоматический',
@@ -430,12 +433,16 @@ function ribbon(s){
   const note=(t,cls='warm')=>`<span role="status" class="${cls}">${icon('warn')}${t}</span>`;
   if(s.lost)return note('Нет данных ПЛК 51 с. Состояние насосов и аварий неизвестно.');
   if(s.recovering)return note('Связь с ПЛК восстановлена. Давление передают 2 из 4 датчиков. Ждём показания от № 3 и № 4.');
+  if(s.split){
+    return note(`Датчики расходятся. № 1 и № 2 показывают ${num(s.sensorBar[0],2)} бар, № 3 и № 4 — ${num(s.sensorBar[2],2)} бар. Общее давление не подтверждено.`)+
+      `<span class="push">${go('example:3','Пример с датчиком № 3')}</span>`;
+  }
   if(s.outlier){
     const peers=s.sensorBar.filter((_,i)=>i+1!==s.outlier);
     const range=num(Math.min(...peers),2)+'–'+num(Math.max(...peers),2);
     const next=s.outlier===demoSource?3:demoSource;
     return note(`Проверьте датчик № ${s.outlier}. Остальные три показывают ${range} бар.`)+
-      `<span class="push">${go('example:'+next,'Пример с датчиком № '+next)}</span>`;
+      `<span class="push row">${go('example:split','Две пары')}${go('example:'+next,'Пример с датчиком № '+next)}</span>`;
   }
   if(s.partial)return note('Счётчик и уставка доступны. Нет подтверждения давления и частот ПЧ.');
   if(s.fault)return note('Пример после подключения сигналов аварий. ПЧ 1 · код 9. Токи не подключены.','bad');
@@ -553,6 +560,7 @@ function pumpPanel(s,i){
 }
 // Only the station header uses the median. The PLC source and its trend stay independent.
 function headerPressure(s){
+  if(s.split)return null;
   if(!s.outlier)return s.pressure;
   const peers=s.sensorBar.filter((_,i)=>i+1!==s.outlier);
   if(peers.length!==3 || !peers.every(Number.isFinite))return null;
@@ -573,7 +581,8 @@ function stationPage(s){
     <div class="row">${button('view:diag',status(s),'action')}<span class="muted">${s.lost?'Последняя проба 14:59:09':s.age+' с назад'}</span>
     <span class="sep"></span>${button('alarms:'+s.id,alarm(s),'action')}</div></header>
     <section class="readout panel">
-      ${metric(s.outlier?'Давление · медиана трёх':'Давление',num(headerPressure(s),2),'бар','pv')}
+      ${metric(s.split?'Давление · расхождение':s.outlier?'Давление · медиана трёх':'Давление',
+        num(headerPressure(s),2),'бар',s.split?'warm':'pv')}
       ${autoSetting('target')}
       ${autoSetting('followers')}
       ${metric('Команды RUN',s.run,'из 4')}
@@ -767,7 +776,7 @@ frame.addEventListener('click',e=>{
     view=val;
   }
   if(key==='mode'){mode=val;demoOutlier=3;}
-  if(key==='example' && mode==='outlier')demoOutlier=Number(val);
+  if(key==='example' && mode==='outlier')demoOutlier=val==='split'?null:Number(val);
   if(key==='filter')filter=val;
   if(key==='hours'){hours=Number(val);instant=0;}
   if(key==='compare'){compare=val;muted.clear();}

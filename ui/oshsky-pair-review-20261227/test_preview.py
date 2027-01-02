@@ -161,6 +161,29 @@ class PairReview(unittest.TestCase):
         self.click("mode:normal")
         self.assertEqual(self.texts(".reading strong"), nominal)
 
+    def test_two_pairs_keep_all_readings_without_a_consensus(self):
+        self.click("view:kut")
+        expected = self.texts(".reading strong")
+        expected[2::3] = ["2,88", "2,88", "3,22", "3,22"]
+        self.click("mode:outlier", "example:split")
+        self.assertIn("ПЛК на связи", self.texts("header")[0])
+        self.assertEqual(self.texts(".readout small")[0], "Давление · расхождение")
+        self.assertEqual(self.texts(".readout strong.warm"), ["—"])
+        self.assertEqual(self.texts(".reading strong"), expected)
+        self.assertEqual(self.page.locator(".reading .icon, .reading .warm").count(), 0)
+        self.assertIn("Датчики расходятся", self.texts(".ribbon")[0])
+        self.assertNotIn("Проверьте датчик", self.texts(".ribbon")[0])
+        self.click("chart:kut")
+        self.assertEqual(self.texts("[data-read]")[0], "2,88")
+        self.click("view:bench")
+        self.assertEqual(self.texts(".reading .pv"), ["4,12", "4,10", "4,14", "4,08"])
+        self.click("view:kut", "example:3", "example:1")
+        self.assertEqual(self.texts(".readout strong")[0], "2,88")
+        self.click("example:split")
+        self.assertEqual(self.texts(".readout strong")[0], "—")
+        self.click("mode:normal")
+        self.assertEqual(self.texts(".readout strong")[0], "2,86")
+
     def test_two_pressures_after_gap(self):
         self.click("view:kut")
         readings = ".pump .reading strong"
