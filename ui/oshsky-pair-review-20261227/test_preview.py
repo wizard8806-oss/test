@@ -232,6 +232,40 @@ class PairReview(unittest.TestCase):
         self.assertEqual(self.texts(".readout strong")[0], "—")
         self.assertEqual(self.texts(".reading .pv"), ["—"] * 4)
 
+    def test_all_pressure_sensors_failed_but_plc_online(self):
+        self.click("view:kut")
+        expected = self.texts(".reading strong")
+        expected[2::3] = ["—"] * 4
+        self.click("mode:gap", "mode:recovery", "mode:single", "mode:sensorFault")
+        self.assertEqual(self.texts(".reading strong"), expected)
+        self.assertEqual(self.texts(".readout strong"), ["—", "1", "14 270"])
+        self.assertEqual(self.texts(".readout strong.bad"), ["—"])
+        self.assertEqual(self.page.locator("#target").input_value(), "3,0")
+        header = self.texts("header")[0]
+        self.assertIn("ПЛК на связи", header)
+        self.assertIn("Отказ датчиков", header)
+        self.assertNotIn("Аварий нет", header)
+        self.click("view:all")
+        self.assertEqual(self.texts(".head-pv strong"), ["—", "4,12"])
+        self.click("view:diag")
+        self.assertIn("GOOD", self.texts(".diagnostics article")[0])
+        self.click("view:kut", "mode:single")
+        self.assertEqual(self.texts(".readout strong.warm"), ["2,86"])
+
+    def test_pressure_failure_event_preserves_setpoint_and_frequencies(self):
+        self.click("view:kut", "mode:gap", "mode:recovery", "mode:single",
+                   "mode:sensorFault", "alarms:kut", "filter:open")
+        self.assertEqual(self.texts(".entry.active .tag"), ["Давление"])
+        self.page.locator(".entry.active").click()
+        self.assertEqual(self.texts("[data-read]")[:2], ["—", "3,00"])
+        self.assertNotIn("—", self.texts("[data-read]")[2:])
+        self.page.evaluate("showAt(0)")
+        self.assertEqual(self.texts("[data-read]"), ["—", "3,00", "0,0", "34,2", "0,0", "0,0"])
+        self.assertIn("Нет данных о давлении", self.texts(".gapnote")[0])
+        self.assertNotIn("Нет", self.texts(".gapnote")[1])
+        self.page.evaluate("showAt(61)")
+        self.assertNotEqual(self.texts("[data-read]")[0], "—")
+
     def test_single_sensor_can_be_any_drive_and_can_read_zero(self):
         for number in range(1, 5):
             for value in (0, 2.86):
