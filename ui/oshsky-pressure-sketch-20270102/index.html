@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Ошский · Эскиз четырёх датчиков</title>
+<style>
+:root{color-scheme:dark;--bg:#0b141f;--box:#142232;--rule:#314658;--ink:#eff6fc;--muted:#abc0d1;--aqua:#60e0c6;--blue:#75cdff;--amber:#ffd080;--red:#ff938e;--green:#7de2b1}
+*{box-sizing:border-box}
+body{margin:0;background:#1c2c3d;color:var(--ink);font:16px/1.35 "Segoe UI","Open Sans",Arial,sans-serif;font-variant-numeric:tabular-nums}
+small,.muted{color:var(--muted)}small{font-size:14px}
+h1,h2,p{margin:0}h1{font-size:27px;letter-spacing:-.7px}h2{font-size:19px;letter-spacing:-.25px}
+h1,h2,b,strong{font-weight:600}
+.blue{color:var(--blue)}.teal{color:var(--aqua)}.good{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}
+.row,.between,header,.tag,.notice,.line,.foot,.heading,.key{display:flex;align-items:center;gap:10px}
+.between,header,.foot,.heading{justify-content:space-between}
+.icon{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.icon.logo{width:30px;height:30px;color:var(--aqua)}
+.tag{font-size:16px;font-weight:600;gap:7px}
+.sep{height:21px;width:1px;background:var(--rule);margin:0 8px}
+#switch{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;padding:16px;background:#101e2c;border-bottom:1px solid #425567}
+#switch span{margin-right:12px;color:#c5d4e2}
+button{font:inherit;font-weight:600;background:transparent;color:#d6e6f2;border:1px solid #456176;border-radius:7px;padding:8px 17px;cursor:pointer}
+button:hover{background:#1e3549}button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+button[aria-pressed=true]{color:#092922;background:var(--aqua);border-color:var(--aqua)}
+#holder{margin:0 auto;position:relative;overflow:hidden}
+#board{width:1594px;padding:0 20px 20px;display:flex;gap:20px;transform-origin:top left}
+.heading{height:54px;font-size:17px;font-weight:600;color:#e1ecf6}
+.heading small{font-weight:400}
+.sheet{background:var(--bg);border:1px solid #40556b;overflow:hidden;border-radius:13px;height:766px}
+#desk{width:1144px;flex:none}#phone{width:390px;flex:none}
+header{height:62px;padding:0 22px;border-bottom:1px solid var(--rule)}
+header .right{gap:22px}
+.time{font-weight:600;font-size:19px;letter-spacing:.3px}
+.pad{padding:14px 21px 0}
+.notice{border:1px solid #795b32;color:var(--amber);background:#322b23;border-radius:8px;padding:0 16px;height:53px;gap:12px}
+.notice.ok{border-color:#275c55;color:var(--green);background:#112d2c}
+.notice.lost{border-color:#7d4648;color:var(--red);background:#361f28}
+.notice b{font-size:18px}
+.notice .cause{margin-left:auto;color:var(--ink);font-size:16px}
+.notice time{font-size:15px;padding-left:15px;border-left:1px solid #ffffff40}
+.overview{display:grid;grid-template-columns:360px 1fr;gap:15px;margin-top:12px}
+.box{background:var(--box);border:1px solid #283c50;border-radius:10px}
+.metrics{height:208px;padding:18px 22px;display:flex;flex-direction:column;justify-content:space-between}
+.metrics .picked{display:flex;justify-content:space-between;color:var(--muted);font-size:16px}
+.metrics .picked span:last-child{color:var(--blue)}
+.reading{font-size:57px;letter-spacing:-1.8px;font-weight:600;line-height:1.1}
+.reading span{font-size:23px;letter-spacing:0;font-weight:400}
+.metrics .base{padding-top:12px;border-top:1px solid var(--rule);display:flex;gap:42px}
+.base strong{display:block;font-size:21px;margin-top:2px}
+.graph{height:208px;padding:15px 20px 10px}
+.legend{font-size:14px;color:var(--muted);gap:16px}
+.key{gap:6px}.key i{width:19px;border-top:2px solid var(--blue)}.key:last-child i{border-top:2px dashed var(--aqua)}
+svg.trend{display:block;width:100%;height:151px;margin-top:5px;overflow:visible;font-family:inherit}
+.name{height:49px}.name small{font-size:15px}
+.manifold{display:grid;grid-template-columns:repeat(4,1fr);position:relative;background:var(--box);border:1px solid #2c4054;border-radius:11px;overflow:hidden}
+.drive{position:relative;min-width:0;padding:12px 22px 12px}
+.drive+.drive:before{content:"";position:absolute;left:0;top:84px;bottom:16px;width:1px;background:var(--rule)}
+.tube{position:absolute;left:22px;right:22px;top:32px;height:10px;border-radius:3px;border:1px solid #5e839b;background:#2e516a;box-shadow:inset 0 2px #416780}
+.gauge{height:57px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.gauge svg{width:84px;height:68px}
+.drive h2{display:flex;align-items:center;justify-content:center;gap:9px;font-size:20px}
+.drive h2 .icon{color:#c1d3e4;width:23px;height:23px}
+.slot{margin-top:10px;border-top:1px solid var(--rule);padding-top:8px}
+.slot .fieldhead{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:15px}
+.fieldhead .icon{width:18px;height:18px}
+.slot .num{font-size:31px;font-weight:600;line-height:1.28;margin:3px 0 0;letter-spacing:-.6px}
+.slot .num span{font-size:16px;font-weight:400;letter-spacing:0}
+.slot .num.none{font-size:18px;line-height:39.7px;letter-spacing:0;color:var(--amber)}
+.last{font-size:14px;color:var(--muted)}
+.foot{padding:0 22px;height:42px;color:var(--muted);font-size:14px}
+.foot .icon{width:17px;height:17px}
+#phone header{height:60px;padding:0 16px}
+#phone h1{font-size:23px}
+#phone .logo{width:25px;height:25px}
+#phone header .tag{font-size:14px}
+#phone .pad{padding:10px 15px 0}
+#phone .notice{height:67px;padding:0 11px;gap:9px}
+#phone .notice b{font-size:16px}
+#phone .notice .cause{font-size:14px;margin-top:3px}
+#phone .notice time{border:0;margin-left:auto;padding:0;font-size:13px;align-self:flex-start;margin-top:13px}
+#phone .notice .icon{align-self:flex-start;margin-top:14px}
+.summary{height:94px;display:flex;justify-content:space-between;align-items:center}
+.summary strong{display:block;font-size:21px;line-height:1.35;margin-top:4px}
+.summary .blue{font-size:28px;letter-spacing:-.6px}
+.summary small{font-size:13px}
+.summary strong span{font-size:15px;font-weight:400}
+.summary>div{height:61px}
+.fields{width:100%;border-collapse:collapse;text-align:right}
+.fields td,.fields th{padding:0;border-bottom:1px solid var(--rule);width:35%}
+.fields th{font-size:13px;color:var(--muted);font-weight:500;height:35px;background:#152334;padding-right:8px}
+.fields th:first-child{padding-left:8px}
+.fields th:first-child,.fields td:first-child{text-align:left;width:30%}
+.fields td{height:67px;padding:0 8px}
+.fields td .row{gap:6px;font-size:16px;font-weight:600;white-space:nowrap}
+.fields td b{font-size:21px;line-height:1.2}
+.fields td .warn{font-size:14px}
+.fields td small{display:block;font-size:12px;margin-top:3px}
+#phone .graph{margin-top:13px;height:134px;padding:11px 13px}
+#phone .graph h2{font-size:15px}
+#phone .trend{height:84px;margin-top:5px}
+#phone .legend{font-size:12px}
+#phone .foot{height:44px;padding:0 16px;font-size:13px}
+#phone .foot .tag{font-size:13px}
+#phone .foot .icon{width:16px;height:16px}
+#phone .line{font-size:13px;height:33px;color:var(--muted);justify-content:space-between}
+.bottom{border-top:1px solid var(--rule);padding:11px 15px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between}
+#phone .bottom{background:#112030}
+#phone .bottom .row{gap:6px}
+.bottom .icon{width:16px;height:16px}
+#kind{display:none}
+@media(max-width:899px){
+#switch{padding:10px 7px;gap:6px}#switch span{display:none}button{font-size:14px;padding:8px}
+#kind{display:block;margin:10px auto 0}
+#board{width:390px;display:block;padding:0}
+#desk{display:none}
+body.wide #desk{display:block}body.wide #phone{display:none}body.wide #board{width:1144px}
+}
+</style>
+<nav id="switch" aria-label="Состояние на эскизе"><span>Показать на эскизе</span></nav>
+<button id="kind">Посмотреть SCADA</button>
+<div id="holder"><div id="board">
+<div id="desk"><div class="heading"><div class="row"><i data-i="monitor"></i>SCADA</div><small>Эскиз · Учебные данные</small></div><div class="sheet"></div></div>
+<div id="phone"><div class="heading"><div class="row"><i data-i="phone"></i>Телефон</div><small>Эскиз · Учебные данные</small></div><div class="sheet"></div></div>
+</div></div>
+<script>
+const icons={
+logo:'<path d="M3 14V9l9-7 9 7v5M12 7v4M2 16q2.5-3 5 0t5 0 5 0 5 0M2 21q2.5-3 5 0t5 0 5 0 5 0"/>',
+monitor:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/>',
+phone:'<rect x="6" y="1" width="12" height="22" rx="2.5"/><path d="M11 19h2"/>',
+pump:'<circle cx="11" cy="12" r="8"/><circle cx="11" cy="12" r="2"/><path d="M11 4h10v4h-3M5 21h13M9 12Q7 11 7 8m5 6q1 2 4 2m-4-6q.8-2.3 3-2.5"/>',
+warn:'<path d="M10.6 4q1.4-2.4 2.8 0l8.1 14.5q1 2-1.5 2H4q-2.2 0-1.5-2ZM12 9v5m0 3v.2"/>',
+lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/>',
+ok:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+gap:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+sig:'<path d="M4 20v-2m5 2v-7m6 7V8m5 12V3" stroke-width="3"/>',
+plc:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h2m3 0h1m3 0h1M7 15h9"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>'
+};
+const el=id=>document.getElementById(id);
+const icon=(key,cls='')=>'<svg aria-hidden="true" class="icon '+cls+'" viewBox="0 0 24 24">'+icons[key]+'</svg>';
+document.querySelectorAll('[data-i]').forEach(n=>n.replaceWith(document.createRange().createContextualFragment(icon(n.dataset.i))));
+const states=[
+ {name:'Норма',p:[278,280,276,278],h:[0,348,343,0],time:'14:36:00',tone:'ok',msg:'Все датчики на связи'},
+ {name:'Обрыв',p:[null,null,null,null],h:[null,null,null,null],time:'14:36:14',tone:'lost',msg:'Нет данных ПЛК'},
+ {name:'Частичный возврат',p:[278,280,null,null],h:[null,null,343,0],time:'14:36:22',tone:'warn',msg:'Не все данные обновились'},
+ {name:'Пауза датчика 3',p:[278,280,null,278],h:[0,348,343,0],time:'14:36:28',tone:'warn',msg:'Нет пробы от ПЧ 3'},
+ {name:'Восстановлено',p:[278,280,276,278],h:[0,348,343,0],time:'14:36:32',tone:'ok',msg:'Показания восстановлены'}
+];
+let index=2;
+const fmt=(n,places)=>n===null?'—':(n/10**places).toFixed(places).replace('.',',');
+const times=(n,f)=>{const s=states[index],v=s[f][n];if(v===null)return index===3?'14:36:21':'14:35:59';return index===0?(n%2?'14:35:58':'14:35:59'):s.time.slice(0,6)+String(100+Number(s.time.slice(6))-1-(n%2)).slice(-2)};
+function chart(mobile){
+ const w=mobile?330:640,h=mobile?84:142,y=mobile?56:100,x=mobile?29:38,r=w-6;
+ const Y=n=>y-(n-250)*(y-9)/65;
+ const X=t=>x+(r-x)*t/90;
+ const end=Number(states[index].time.slice(-2));
+ const start=end-90;
+ const line=(a,b)=>'<polyline points="'+Array.from({length:b-a+1},(_,i)=>{
+  let t=a+i,n=278+4*Math.sin(t/7)+2.1*Math.sin(t/2)+1.6*Math.sin(t*.74)+.7*Math.sin(t*1.65);
+  if(t>=19)n=278+1.7*Math.sin(t*.71);
+  if(t===end-1)n=278;
+  return X(t-start)+','+Y(n);
+ }).join(' ')+'" stroke="#75cdff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+ const gap=index>0?'<rect x="'+X(-start)+'" y="5" width="'+(X(Math.min(end,19))-X(0))+'" height="'+(y-5)+'" fill="#eeb253" opacity=".09"/><text x="'+X(-start+Math.min(end,19)/2)+'" y="'+(y-4)+'" fill="#ffd080" text-anchor="middle">'+(mobile?'':'Перерыв')+'</text>':'';
+ function time(t){let a=36*60+t;return '14:'+Math.floor(a/60)+':'+String(100+a%60).slice(-2)}
+ const ticks=[0,30,60,90].map(t=>'<line x1="'+X(t)+'" y1="5" x2="'+X(t)+'" y2="'+y+'" stroke="#2b4053"/><text x="'+X(t)+'" y="'+(h-5)+'" text-anchor="'+(t===90?'end':t===0?'start':'middle')+'">'+time(t+start)+'</text>').join('');
+ const grid=[260,280,300].map(n=>'<line x1="'+x+'" y1="'+Y(n)+'" x2="'+r+'" y2="'+Y(n)+'" stroke="'+(n===300?'#60e0c6':'#314658')+'" '+(n===300?'stroke-dasharray="6 4"':'')+'/>'+'<text x="0" y="'+(Y(n)+4)+'">'+fmt(n/10,1)+'</text>').join('');
+ const plot=line(start,Math.min(-1,end-1))+(end>=20?line(19,end-1):'')+(index===1?'':'<circle cx="'+X(89)+'" cy="'+Y(278)+'" r="4" fill="#75cdff"/>');
+ return '<div class="box graph"><div class="between"><h2>Давление'+(mobile?'':' · ПЧ 1')+', бар</h2><div class="row legend">'+(mobile?'':'<span class="key"><i></i>Замер</span>')+'<span class="key"><i></i>Уставка</span></div></div><svg class="trend" role="img" aria-label="История давления за 90 секунд" viewBox="0 0 '+w+' '+h+'" fill="#abc0d1" font-size="'+(mobile?10.8:13.5)+'">'+ticks+grid+gap+plot+'</svg></div>';
+}
+function gauge(valid){
+ const ring=valid?'#75cdff':'#ffd080';
+ return '<div class="gauge"><svg viewBox="0 0 84 68" fill="none" aria-hidden="true"><rect x="6" y="21" width="72" height="10" fill="#2e516a"/><path d="M5 17v19M79 17v19" stroke="#7594a8" stroke-width="4"/><rect x="33" y="46" width="18" height="11" rx="2" fill="#2b4153" stroke="#7894a9"/><path d="M38 58v6h8v-6" fill="#66879d"/><circle cx="42" cy="26" r="25" fill="#0d1b2a" stroke="'+ring+'" stroke-width="2"/>'+(valid?'<path d="M27 32a16 16 0 1 1 30 0" stroke="#56758c" stroke-width="3"/><path d="M27 32a16 16 0 0 1 21-21" stroke="#75cdff" stroke-width="3"/><path d="m42 26 5-12" stroke="#dbf5ff" stroke-width="2.6"/><circle cx="42" cy="26" r="3.5" fill="#dbf5ff"/>':'<path d="M34 26h16" stroke="#ffd080" stroke-width="3.5" stroke-linecap="round"/>')+'</svg></div>';
+}
+function render(mobile){
+ const s=states[index],lost=index===1;
+ const measure=(n,f)=>{
+  const v=s[f][n],nil=v===null,p=f==='p',color=nil?'warn':p?'blue':'';
+  const value=nil?'Нет данных':fmt(v,p?2:1);
+  const stamp=times(n,f);
+  if(mobile)return '<td><b class="'+color+'">'+value+'</b><small>'+stamp+'</small></td>';
+  return '<div class="slot"><div class="fieldhead">'+(p?'Давление':'Частота')+icon(nil?'gap':'ok',nil?'warn':'good')+'</div><div class="num '+color+(nil?' none':'')+'">'+value+(nil?'':' <span>'+(p?'бар':'Гц')+'</span>')+'</div><div class="last">'+(nil?'Последняя проба ':'Проба ')+stamp+'</div></div>';
+ };
+ const plc='<span class="tag '+(lost?'bad':'good')+'">'+icon('plc')+(lost?'ПЛК без связи':'ПЛК на связи')+'</span>';
+ const net='<span class="tag good">'+icon('sig')+(mobile?'4G':'Модем · 4G')+'</span>';
+ const header='<header><div class="row">'+icon('logo','logo')+'<h1>'+(mobile?'Ошский':'Кут «Ошский»')+'</h1>'+(mobile?'':'<span class="sep"></span><b class="teal">'+(lost?'Режим неизвестен':'Авто')+'</b>')+'</div><div class="row right">'+(mobile?'':plc+net+'<span class="sep"></span>')+'<span class="time">'+s.time+'</span></div></header>';
+ const total=f=>s[f].filter(x=>x!==null).length;
+ const info='Давление '+total('p')+' из 4 &nbsp; · &nbsp; Частота '+total('h')+' из 4';
+ const banner='<div class="notice '+s.tone+'">'+icon(s.tone==='ok'?'ok':'warn')+(mobile?'<div><b>'+s.msg+'</b><div class="cause">'+info+'</div></div>':'<b>'+s.msg+'</b><div class="cause">'+info+'</div>')+'</div>';
+ const free=s.p[0]!==null?fmt(s.p[0],2)+' <span>бар</span>':'—';
+ const target=lost?'—':'3,0 <span>бар</span>';
+ const cols=[0,1,2,3];
+ const view=mobile?
+ '<div class="summary"><div><small>Давление · ПЧ 1</small><strong class="blue">'+free+'</strong></div><div><small>Уставка</small><strong class="teal">'+target+'</strong></div><div><small>Режим</small><strong>'+(lost?'—':'Авто')+'</strong></div></div>'+
+ '<table class="fields"><thead><tr><th>Привод</th><th>Давл., бар</th><th>Частота, Гц</th></tr></thead><tbody>'+cols.map(n=>'<tr><td><div class="row">'+icon('pump','muted')+'ПЧ '+(n+1)+'</div></td>'+measure(n,'p')+measure(n,'h')+'</tr>').join('')+'</tbody></table><div class="line">Под значениями — время последней пробы</div>'+chart(true):
+ '<div class="overview"><div class="metrics box"><div class="picked"><span>Давление в коллекторе</span><span>ПЧ 1</span></div><div class="reading blue">'+free+'</div><div class="base"><div><small>Уставка</small><strong class="teal">'+target+'</strong></div><div><small>Разброс давления</small><strong>'+(lost?'—':fmt(Math.max(...s.p.filter(x=>x!==null))-Math.min(...s.p.filter(x=>x!==null)),2)+' бар')+'</strong></div></div></div>'+chart(false)+'</div>'+
+ '<div class="name between"><h2>Общий коллектор</h2><small>Датчики давления после обратных клапанов</small></div>'+
+ '<div class="manifold"><div class="tube"></div>'+cols.map(n=>'<div class="drive">'+gauge(s.p[n]!==null)+'<h2>'+icon('pump','muted')+'ПЧ '+(n+1)+'</h2>'+measure(n,'p')+measure(n,'h')+'</div>').join('')+'</div>';
+ const lock='<div class="row">'+icon('lock')+'Только просмотр</div>';
+ const end=mobile?'<div class="foot">'+plc+net+lock+'</div>':'<div class="foot">'+lock+'<div class="row">'+icon('clock')+'Время по часам ПК</div><span>Automatika_KG</span></div>';
+ document.querySelector((mobile?'#phone':'#desk')+' .sheet').innerHTML=header+'<div class="pad">'+banner+view+'</div>'+end;
+}
+function choose(i){
+ index=i;
+ el('switch').querySelectorAll('button').forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
+ render(false);render(true);size();
+}
+function size(){
+ const board=el('board'),scale=Math.min(1,document.documentElement.clientWidth/board.offsetWidth);
+ board.style.transform='scale('+scale+')';
+ el('holder').style.width=board.offsetWidth*scale+'px';
+ el('holder').style.height=board.offsetHeight*scale+'px';
+}
+states.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.name;b.onclick=()=>choose(i);el('switch').append(b)});
+el('kind').onclick=()=>{el('kind').textContent=document.body.classList.toggle('wide')?'Посмотреть телефон':'Посмотреть SCADA';size()};
+window.addEventListener('resize',size);
+choose(index);
+</script>
+</html>
