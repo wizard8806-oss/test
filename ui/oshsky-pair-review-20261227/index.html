@@ -108,7 +108,7 @@ footer .icon{width:17px;height:17px}
 .role{font-size:14px;color:#b7cada}
 .state{font-size:15px;line-height:19px;padding-top:2px}
 .membership{font-size:14px;line-height:18px;margin-bottom:5px}
-.reading{display:grid;grid-template-columns:50% 50%;padding:8px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.reading{display:grid;grid-template-columns:1.4fr 1fr max-content;padding:8px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .reading strong{display:block;font-size:26px;line-height:1.2;letter-spacing:-.5px;margin-top:4px}
 .reading .absent{font-size:16px;color:#a8becf;font-weight:400;line-height:31px}
 .properties{font-size:14px;padding:7px 0 0}.properties div{line-height:24px}.properties b{font-size:15px}
@@ -280,6 +280,10 @@ function station(id){
     id,test,lost,fault,idle,work,partial,manual,name:titles[id],
     members:lost||partial?[null,null,null,null]:test?[1,1,0,0]:[0,manual?0:1,0,0],age:test?4:2,counter:test?'21 840':'14 270',
     pressure:lost||partial?null:test?fault?2.18:4.12:idle?2.47:2.86,target:lost?null:examples[id].target,
+    // Independent demo readings in pump order, including stopped drives.
+    sensorBar:lost||partial?[null,null,null,null]:
+      test?(fault?[2.18,2.20,2.16,2.22]:[4.12,4.10,4.14,4.08]):
+      idle?[2.47,2.45,2.49,2.43]:[2.86,2.88,2.84,2.90],
     followers:lost||partial?null:examples[id].followers,
     hz:lost||partial?null:work?test||manual?35:34.2:0, lead:test?1:2,
     run:lost?null:fault||partial?0:1, mode:lost?'Нет данных':partial?'Режим не выбран':manual?'Ручной':'Автоматический',
@@ -515,7 +519,8 @@ function pumpPanel(s,i){
     <div class="state ${p.color}">${p.note}</div>
     <div class="membership ${p.member===0?'violet':p.member===1?'teal':'muted'}">${p.member===0?'Исключён из каскада':p.member===1?'В каскаде':'Участие в каскаде неизвестно'}</div>
     <div class="reading"><div><small>Частота, Гц</small><strong class="${p.state?p.color:''}">${num(p.hz)}</strong></div>
-    <div><small>Ток, А</small><strong class="${s.test?'absent':''}">${current}</strong></div></div>
+    <div><small>Ток, А</small><strong class="${s.test?'absent':''}">${current}</strong></div>
+    <div><small>Давление, бар</small><strong class="pv">${num(s.sensorBar[i-1],2)}</strong></div></div>
     <div class="properties"><div class="between"><span class="muted">Наработка, ч</span><b>${s.lost?'—':num(s.hours[i-1])}</b></div>
     <div class="between"><span class="muted">Код ПЧ</span><b class="${code==='9'?'bad':code==='Нет тега'?'muted':''}">${code}</b></div></div>
     ${s.manual && canEdit(s)?actions(s,i):''}</article>`;

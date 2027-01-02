@@ -100,7 +100,28 @@ class PairReview(unittest.TestCase):
         self.assertEqual(self.texts("[data-read]"), ["—", "—", "4,12", "4,30"])
         self.click("view:kut")
         self.assertEqual(self.texts(".readout strong"), ["—"] * 5)
-        self.assertEqual(self.texts(".reading strong"), ["—"] * 8)
+        self.assertEqual(self.texts(".reading strong"), ["—"] * 12)
+
+    def test_pressure_belongs_to_each_pump(self):
+        sensors = ".pump .reading .pv"
+        for site, expected in (("kut", ["2,86", "2,88", "2,84", "2,90"]),
+                               ("bench", ["4,12", "4,10", "4,14", "4,08"])):
+            self.click("view:" + site)
+            for mode in ("normal", "manual"):
+                self.click("mode:" + mode)
+                self.assertEqual(self.texts(".reading small"), ["Частота, Гц", "Ток, А", "Давление, бар"] * 4)
+                self.assertEqual(self.texts(sensors), expected)
+        self.click("mode:partial")
+        self.assertEqual(self.texts(sensors), ["—"] * 4)
+        self.click("view:kut")
+        self.assertEqual(self.texts(sensors), ["2,86", "2,88", "2,84", "2,90"])
+        self.page.evaluate("""() => {
+          const s = station('kut');
+          s.sensorBar = [2.86, null, 0, 2.90];
+          document.querySelector('.pumps').innerHTML = [1,2,3,4].map(i => pumpPanel(s,i)).join('');
+        }""")
+        self.assertEqual(self.texts(sensors), ["2,86", "—", "0,00", "2,90"])
+        self.assertEqual(self.texts(".readout strong")[0], "2,86")
 
     def test_unknowns_and_confirmed_zero_are_distinct(self):
         self.click("view:kut", "mode:idle")
