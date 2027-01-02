@@ -123,7 +123,18 @@ class PairReview(unittest.TestCase):
         self.assertEqual(self.texts(sensors), ["2,86", "—", "0,00", "2,90"])
         self.assertEqual(self.texts(".readout strong")[0], "2,86")
 
-    def test_outlier_does_not_switch_the_plc_source(self):
+    def test_header_median_requires_three_readings_and_keeps_pump_order(self):
+        for readings, expected in (([10.02, 5.50, 9.96, 10], 10),
+                                   ([0.04, 3.22, 0, 0.02], 0.02),
+                                   ([2.86, 3.22, None, 2.90], None)):
+            with self.subTest(readings=readings):
+                result = self.page.evaluate("""sensorBar => {
+                  const value = headerPressure({outlier: 2, sensorBar});
+                  return [value, sensorBar];
+                }""", readings)
+                self.assertEqual(result, [expected, readings])
+
+    def test_outlier_median_does_not_switch_the_plc_source(self):
         self.click("view:kut")
         nominal = self.texts(".reading strong")
         self.click("mode:outlier")
@@ -134,10 +145,9 @@ class PairReview(unittest.TestCase):
                 self.assertEqual(self.texts(".reading strong"), expected)
                 self.assertEqual(self.texts(".reading strong.warm"), ["3,22"])
                 self.assertEqual(self.page.locator(".reading .icon").count(), 1)
-                self.assertIn("датчик № 1", self.texts(".readout small")[0])
-                self.assertEqual(self.texts(".readout strong")[0], pressure)
-                self.assertEqual(self.page.locator(".readout .icon.warm, .readout .warm .icon").count(),
-                                 int(channel == 1))
+                self.assertEqual(self.texts(".readout small")[0], "Давление · медиана трёх")
+                self.assertEqual(self.texts(".readout strong.pv"), ["2,88"])
+                self.assertEqual(self.page.locator(".readout > div:first-child .icon").count(), 0)
                 self.assertIn(f"Проверьте датчик № {channel}", self.texts(".ribbon")[0])
                 self.assertIn(peers, self.texts(".ribbon")[0])
                 self.assertIn("Насос 2", self.texts(".pump.work h2")[0])
