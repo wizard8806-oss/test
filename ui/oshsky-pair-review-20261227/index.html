@@ -244,6 +244,7 @@ const tabs={all:'Все станции',kut:'Ошский',bench:'Стенд',di
 function exampleModes(){
   const modes={normal:'Авто',manual:'Ручной',idle:'RUN при 0 Гц',gap:'Обрыв Ошского'};
   if(mode==='gap'||mode==='recovery')modes.recovery='2 датчика';
+  if(mode==='single')modes.single='1 датчик';
   if(mode==='normal'||mode==='outlier')modes.outlier='Расхождение';
   return {...modes,partial:'Стенд · нет части данных',fault:'Авария Стенда'};
 }
@@ -292,6 +293,7 @@ function station(id){
   const outlier=comparing?demoOutlier:null;
   const split=comparing && outlier===null;
   const sensorBar=lost||partial?[null,null,null,null]:
+    !test && mode==='single'?[2.86,null,null,null]:
     recovering?[2.78,2.80,null,null]:
     split?[2.88,2.88,3.22,3.22]:
     test?(fault?[2.18,2.20,2.16,2.22]:[4.12,4.10,4.14,4.08]):
@@ -432,7 +434,11 @@ function actions(s,i){
 function ribbon(s){
   const note=(t,cls='warm')=>`<span role="status" class="${cls}">${icon('warn')}${t}</span>`;
   if(s.lost)return note('Нет данных ПЛК 51 с. Состояние насосов и аварий неизвестно.');
-  if(s.recovering)return note('Связь с ПЛК восстановлена. Давление передают 2 из 4 датчиков. Ждём показания от № 3 и № 4.');
+  if(s.recovering)return note('Связь с ПЛК восстановлена. Давление передают 2 из 4 датчиков. Ждём показания от № 3 и № 4.')+
+    `<span class="push">${go('mode:single','Пример с одним датчиком')}</span>`;
+  const single=soleSensor(s);
+  if(single)return note(`Давление передаёт только датчик № ${single}. Сверить его показание с остальными пока нельзя.`)+
+    `<span class="push">${go('mode:recovery','Пример с двумя датчиками')}</span>`;
   if(s.split){
     return note(`Датчики расходятся. № 1 и № 2 показывают ${num(s.sensorBar[0],2)} бар, № 3 и № 4 — ${num(s.sensorBar[2],2)} бар. Общее давление не подтверждено.`)+
       `<span class="push">${go('example:3','Пример с датчиком № 3')}</span>`;
@@ -558,15 +564,24 @@ function pumpPanel(s,i){
     <div class="between"><span class="muted">Код ПЧ</span><b class="${code==='9'?'bad':code==='Нет тега'?'muted':''}">${code}</b></div></div>
     ${s.manual && canEdit(s)?actions(s,i):''}</article>`;
 }
-// Only the station header uses the median. The PLC source and its trend stay independent.
+function soleSensor(s){
+  if(s.sensorBar.filter(Number.isFinite).length!==1)return null;
+  return s.sensorBar.findIndex(Number.isFinite)+1;
+}
+// The station header does not change the PLC source or its trend.
 function headerPressure(s){
   if(s.split)return null;
+  const single=soleSensor(s);
+  if(single)return s.sensorBar[single-1];
   if(!s.outlier)return s.pressure;
   const peers=s.sensorBar.filter((_,i)=>i+1!==s.outlier);
   if(peers.length!==3 || !peers.every(Number.isFinite))return null;
   return peers.sort((a,b)=>a-b)[1];
 }
 function stationPage(s){
+  const single=soleSensor(s);
+  const pressureLabel=single?'Давление · датчик № '+single:
+    s.split?'Давление · расхождение':s.outlier?'Давление · медиана трёх':'Давление';
   function metric(k,value,unit='',cls=''){
     return `<div><small>${k}</small><strong class="${cls}">${value??'—'}</strong><span class="suffix">${unit}</span></div>`;
   }
@@ -581,8 +596,7 @@ function stationPage(s){
     <div class="row">${button('view:diag',status(s),'action')}<span class="muted">${s.lost?'Последняя проба 14:59:09':s.age+' с назад'}</span>
     <span class="sep"></span>${button('alarms:'+s.id,alarm(s),'action')}</div></header>
     <section class="readout panel">
-      ${metric(s.split?'Давление · расхождение':s.outlier?'Давление · медиана трёх':'Давление',
-        num(headerPressure(s),2),'бар',s.split?'warm':'pv')}
+      ${metric(pressureLabel,num(headerPressure(s),2),'бар',s.split||single?'warm':'pv')}
       ${autoSetting('target')}
       ${autoSetting('followers')}
       ${metric('Команды RUN',s.run,'из 4')}

@@ -214,6 +214,35 @@ class PairReview(unittest.TestCase):
         self.click("mode:normal")
         self.assertEqual(self.texts(readings), before)
 
+    def test_one_pressure_has_a_source_and_no_cross_check(self):
+        self.click("view:kut")
+        expected = self.texts(".reading strong")
+        expected[2::3] = ["2,86", "—", "—", "—"]
+        self.click("mode:gap", "mode:recovery", "mode:single")
+        self.assertEqual(self.texts(".readout small")[0], "Давление · датчик № 1")
+        self.assertEqual(self.texts(".readout strong.warm"), ["2,86"])
+        self.assertEqual(self.texts(".reading strong"), expected)
+        self.assertIn("только датчик № 1", self.texts(".ribbon")[0])
+        self.assertIn("ПЛК на связи", self.texts("header")[0])
+        self.click("view:bench")
+        self.assertEqual(self.texts(".reading .pv"), ["4,12", "4,10", "4,14", "4,08"])
+        self.click("view:kut", "mode:recovery")
+        self.assertEqual(self.texts(".readout strong.pv"), ["2,78"])
+        self.click("mode:single", "mode:gap")
+        self.assertEqual(self.texts(".readout strong")[0], "—")
+        self.assertEqual(self.texts(".reading .pv"), ["—"] * 4)
+
+    def test_single_sensor_can_be_any_drive_and_can_read_zero(self):
+        for number in range(1, 5):
+            for value in (0, 2.86):
+                actual = self.page.evaluate("""([number,value]) => {
+                  const s=station('kut');
+                  s.sensorBar=Array(4).fill(null);
+                  s.sensorBar[number-1]=value;
+                  return [soleSensor(s),headerPressure(s),s.pressure];
+                }""", [number, value])
+                self.assertEqual(actual, [number, value, 2.86])
+
     def test_unknowns_and_confirmed_zero_are_distinct(self):
         self.click("view:kut", "mode:idle")
         self.assertEqual(self.texts(".readout > div:nth-child(4) strong"), ["1"])
