@@ -4,6 +4,7 @@ import importlib.util
 import json
 import shutil
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from build_oshsky_mobile_demo import ASSETS, build
@@ -87,6 +88,78 @@ class Phone(ViewerTest):
     def scenario(self, value, ms=1200):
         self.page.select_option("#scenario", value)
         self.page.clock.run_for(ms)
+
+    def paused_frame(self):
+        self.page.select_option("#scenario", "pause")
+        frame = self.page.evaluate("gate.frame.slice()")
+        frame[3] = "GOOD"
+        return frame
+
+    def deliver(self, frame, seconds=0):
+        if frame is not None:
+            frame = frame.copy()
+            fmt = "%Y%m%d%H%M%S"
+            frame[1] = str(int(frame[1]) + seconds)
+            frame[2] = (datetime.strptime(frame[2], fmt) + timedelta(seconds=seconds)).strftime(fmt)
+            frame[13] = f"END{frame[0]}/{frame[1]}"
+        self.page.evaluate("plc => receiveNow({plc, service:null},gate.epoch)", frame)
+
+    def test_repeated_good_and_republished_pressure(self):
+        """Characterize Phone21's shared timestamp, including its limitation."""
+        p = self.page
+        frame = self.paused_frame()
+        pressure = frame[4].replace(".", ",") + " бар"
+        last = p.evaluate("date(gate.time).slice(11,19)")
+        p.clock.run_for(14999 - p.evaluate("Date.now()-gate.time"))
+        self.deliver(frame)
+        self.assertIn(pressure, p.inner_text("#live"))
+        p.clock.run_for(1)
+        self.deliver(frame)
+        self.assertEqual("", p.text_content("#live"))
+        self.assertIn("Нет свежих данных ПЛК", p.inner_text("#warning"))
+        self.assertIn(last, p.inner_text("#warning"))
+        # Simulate a publisher copying the same old AI2 into two new frames.
+        # Phone21 has no per-channel time to distinguish this from steady pressure.
+        p.clock.run_for(1000)
+        self.deliver(frame, 16)
+        self.assertIn("Ждём вторую пробу ПЛК", p.inner_text("#warning"))
+        self.assertEqual("", p.text_content("#live"))
+        p.clock.run_for(1000)
+        self.deliver(frame, 17)
+        self.assertIn(pressure, p.inner_text("#live"))
+
+    def test_observed_pre_disconnect_pair_can_restore_display(self):
+        """Counterexample for the existing viewer. Both queued samples predate loss."""
+        p = self.page
+        frame = self.paused_frame()
+        p.clock.run_for(3000 - p.evaluate("Date.now()-gate.time"))
+        lost = p.evaluate("Date.now()")
+        self.deliver(None)
+        self.assertEqual("", p.text_content("#live"))
+        p.clock.run_for(300)
+        self.deliver(frame, 1)
+        self.assertIn("Ждём вторую пробу ПЛК", p.inner_text("#warning"))
+        self.assertEqual("", p.text_content("#live"))
+        p.clock.run_for(1040)
+        self.deliver(frame, 2)
+        self.assertEqual(lost - 1000, p.evaluate("gate.time"))
+        self.assertIn(frame[4].replace(".", ",") + " бар", p.inner_text("#live"))
+
+    def test_missing_pressure_zero_and_single_drive_loss(self):
+        p = self.page
+        frame = self.paused_frame()
+        frame[4] = "0.00"
+        frame[12] = "PRESS"
+        p.clock.run_for(1000)
+        self.deliver(frame, 1)
+        self.assertIn("— бар", p.inner_text("#live"))
+        self.assertIn("Давление не подтверждено", p.inner_text("#live"))
+        self.assertNotIn("0,00 бар", p.inner_text("#live"))
+        frame[12] = "LINK4"
+        p.clock.run_for(1000)
+        self.deliver(frame, 2)
+        self.assertIn("0,00 бар", p.inner_text("#live"))
+        self.assertEqual(frame[8:11] + ["Нет данных"], p.locator(".pump .value").all_text_contents())
 
     def test_channels(self):
         p = self.page

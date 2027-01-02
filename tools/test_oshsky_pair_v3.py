@@ -103,6 +103,12 @@ class Native(unittest.TestCase):
         self.assertRaises(ValueError, v.transform, built, mbp)
 
     def test_runtime(self):
+        self.assertIn("Pair native OK", self.run_pascal())
+
+    def test_display_loss_and_recovery(self):
+        self.assertIn("Pair display OK", self.run_pascal("oshsky-pair-display.pas.in"))
+
+    def run_pascal(self, scenario=None):
         groups = {
             "TM_Text": [
                 "BenchRemoteStatus",
@@ -123,7 +129,13 @@ class Native(unittest.TestCase):
                 groups["TM_Field" if t.field else "TM_Text"].append(t.name)
                 if t.field:
                     groups["TM_Variable"].append(t.name + "Buf")
-        code = (ROOT / "tools/fixtures/oshsky-pair-v3.pas.in").read_text("utf8")
+        fixtures = ROOT / "tools/fixtures"
+        code = (fixtures / "oshsky-pair-v3.pas.in").read_text("utf8")
+        if scenario:
+            # Keep the mock host, real procedure slot, Tick and Setup only.
+            host, marker, _ = code.partition("procedure CheckStalledCounterDuringEdit;")
+            self.assertTrue(marker)
+            code = host + (fixtures / scenario).read_text("utf8")
         for k, part in {
             "GLOBALS": sc.GLOBALS,
             "CODE": sc.direct_draft(SP_SRC.read_text("utf-8-sig")) + "\n" + sc.procedures([6, 7]),
@@ -157,7 +169,7 @@ class Native(unittest.TestCase):
                 [str(src.with_suffix(""))], check=False, cwd=path, capture_output=True, text=True
             )
             self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
-            self.assertIn("Pair native OK", out.stdout)
+            return out.stdout
 
     def test_stage(self):
         files, mbp = example()

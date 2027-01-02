@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Восстановление показаний · Имитатор</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f5;color:#142f3c;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:830px;margin:auto;padding:clamp(14px,4vw,36px)}
+header,.line,.buttons,.mark{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{border-bottom:1px solid #cedbdc;padding:0 0 16px;font-size:14px;color:#49616c}
+.mark{font-weight:700;color:#02685f}
+h1{margin:20px 0 6px;font-size:clamp(24px,4vw,34px);line-height:1.15;letter-spacing:-.03em}
+p{margin:0}
+.small,footer{font-size:14px;color:#526973}
+section{margin:22px 0 15px;background:white;border:1px solid #cedbdc;border-radius:18px;overflow:hidden;box-shadow:0 6px 16px #142f3c06}
+.step{padding:18px 23px;color:white;background:#153744}
+strong{font-weight:650}
+#time{font:600 14px ui-monospace,monospace;color:#bce8df}
+#event{font-size:clamp(17px,3vw,22px)}
+table{width:100%;border-spacing:0;text-align:left;table-layout:fixed}
+td,th{padding:12px 23px;border-bottom:1px solid #e2e9ea}
+th{color:#4b6069;font-size:14px;font-weight:500;background:#f6f9f9}
+td:first-child,th:first-child{width:22%}
+td:first-child{font-weight:580}
+td:not(:first-child){font-size:21px;color:#05675c;font-weight:640}
+td.empty:not(:first-child){color:#677880;font-size:15px;font-weight:400}
+td b{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:10px;background:#15806d;vertical-align:3px}
+td.empty b{background:none;border:1px solid #80949d;vertical-align:1px}
+#detail{margin:16px 23px;min-height:3em}
+nav{padding:5px 23px 18px}
+input{width:100%;accent-color:#00766d;cursor:pointer;height:35px;margin:0}
+button{background:#fff;color:#1b4050;border:1px solid #becfd2;min-height:43px;font:inherit;font-weight:600;padding:8px 15px;cursor:pointer;border-radius:10px}
+#next{color:white;background:#006e64;border-color:#006e64}
+button:disabled{opacity:.38;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #ce8024;outline-offset:2px}
+#jump{display:flex;flex-wrap:wrap;gap:7px}
+#jump button{font-size:14px;font-weight:500;padding:6px 11px;min-height:36px}
+#jump button[aria-pressed=true]{background:#d7eee9;border-color:#0a7166;color:#045750}
+footer{margin-top:20px;border-top:1px solid #cedbdc;padding-top:14px}
+@media(max-width:530px){
+ header,.small,footer{font-size:13px}
+ .step,td,th{padding:12px 11px}
+ th{font-size:12px}td{font-size:14px}td:not(:first-child){font-size:18px}td.empty:not(:first-child){font-size:13px}
+ td b{margin-right:5px;width:6px;height:6px}
+ td:first-child,th:first-child{width:20%}
+ #time{font-size:12px;white-space:nowrap}#event{font-size:16px}
+ #detail{margin:14px;font-size:15px;min-height:4.4em}
+ nav{padding:0 14px 15px}
+ button{padding:7px 12px;font-size:14px}
+}
+</style>
+<main>
+<header><span class="mark"><svg width="22" height="26" viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2C10 6 2 14 2 18a10 10 0 0 0 20 0C22 14 14 6 12 2Z"/><path d="M3 19q5-4 9 0t9 0"/></svg>Имитатор</span>Только просмотр</header>
+<h1>Возврат показаний после обрыва</h1>
+<p class="small">Опыт с четырьмя датчиками на общем коллекторе. Все значения условные.</p>
+<section>
+<div aria-live="polite" aria-atomic="true">
+<div class="step line"><strong id="event"></strong><span id="time"></span></div>
+<table aria-label="Показания четырёх каналов">
+<thead><tr><th>Привод</th><th>Давление, бар</th><th>Частота, Гц</th></tr></thead>
+<tbody id="readings"></tbody>
+</table>
+<p id="detail"></p>
+</div>
+<nav aria-label="Переход по событиям">
+<input type="range" min="0" max="12" value="6" id="slider" aria-label="Шаг испытания">
+<div class="buttons"><button id="prev">← Назад</button><span class="small" id="step"></span><button id="next">Далее →</button></div>
+</nav>
+</section>
+<div id="jump" aria-label="Выбор события"></div>
+<footer>Показаны результаты отдельной модели. На действующих экранах есть только одно выбранное давление. Время отсчитывается от обрыва. Прочерк означает отсутствие подтверждения, а 0,0 Гц — подтверждённую нулевую частоту.</footer>
+<noscript>Чтобы переключать события, откройте файл в браузере с JavaScript.</noscript>
+</main>
+<script id="trace" type="application/json">[[12338, "Норма", [[278, 280, 276, 278], [0, 348, 343, 0]]], [14250, "Обрыв", [[null, null, null, null], [null, null, null, null]]], [14588, "Старая проба", [[null, null, null, null], [null, null, null, null]]], [15588, "Старая проба", [[null, null, null, null], [null, null, null, null]]], [16338, "Новая опора", [[null, null, null, null], [null, null, null, null]]], [17338, "Давление 1 из 4", [[278, null, null, null], [null, null, null, 0]]], [18338, "Давление 2 из 4", [[278, 280, null, null], [null, null, 343, 0]]], [19338, "Давление 3 из 4", [[278, 280, 276, null], [null, 348, 343, 0]]], [20338, "Давление 4 из 4", [[278, 280, 276, 278], [0, 348, 343, 0]]], [23750, "Перед истечением срока", [[278, 280, 276, 278], [0, 348, 343, 0]]], [23751, "Датчик 3 устарел", [[278, 280, null, 278], [0, 348, 343, 0]]], [24338, "Восстановление", [[278, 280, 276, 278], [0, 348, 343, 0]]], [26750, "Нет новых блоков", [[null, null, null, null], [null, null, null, null]]]]</script>
+<script>
+const el=id=>document.getElementById(id);
+const rows=JSON.parse(el('trace').textContent);
+const notes=[
+ 'Все четыре датчика передают давление. Для ПЧ1 и ПЧ4 подтверждена нулевая частота.',
+ 'При явном обрыве скрываем все текущие значения. Состояние насосов по пропаже связи определить нельзя.',
+ 'Пришла первая задержанная проба. Она сформирована до восстановления соединения, хотя обе контрольные суммы верны.',
+ 'У следующей старой пробы счётчик больше. Проверка времени снова не дала вернуть старые цифры.',
+ 'Первый новый блок получен. Для вывода показаний ждём продвижения отдельных счётчиков ПЧ.',
+ 'Подтверждены давление датчика 1 и нулевая частота ПЧ4. Частота ПЧ1 пока неизвестна.',
+ 'Датчики 1 и 2 уже передают давление. Частоты доступны у ПЧ3 и ПЧ4. Для остальных полей подтверждения пока нет.',
+ 'Добавились давление датчика 3 и частота ПЧ2. Датчик 4 и частота ПЧ1 ещё не обновились.',
+ 'Снова доступны все восемь показаний. Далее в опыте перестаёт обновляться только давление датчика 3.',
+ 'Верхняя оценка возраста давления датчика 3 достигла 4,999 с. До выбранного в опыте предела осталась 1 мс.',
+ 'Достигнут предел 5 с. Давление датчика 3 скрыто, частота ПЧ3 и остальные показания продолжают обновляться.',
+ 'Датчик 3 снова подтверждён своим счётчиком. Значение давления совпало с предыдущим.',
+ 'Новые блоки перестали поступать. Верхняя оценка возраста блока достигла 3 с. Показания скрыты до нового подтверждения.'
+];
+const slider=el('slider');
+const decimal=(v,n)=>v.toFixed(n).replace('.',',');
+function draw(index){
+ const [ms,title,[p,h]]=rows[index];
+ slider.value=index;
+ const t=ms-rows[1][0];
+ el('time').textContent=t===0?'0,000 с':(t<0?'−':'+')+decimal(Math.abs(t)/1000,3)+' с';
+ el('event').textContent=title;
+ el('step').textContent='Шаг '+(index+1)+' из '+rows.length;
+ el('detail').textContent=notes[index];
+ el('readings').replaceChildren();
+ for(let i=0;i<4;i++){
+  const row=el('readings').insertRow();
+  row.insertCell().textContent='ПЧ'+(i+1);
+  for(const [v,n] of [[p[i],2],[h[i],1]]){
+   const cell=row.insertCell();
+   cell.classList.toggle('empty',v===null);
+   cell.append(document.createElement('b'),v===null?'—':decimal(v/10**n,n));
+   if(v===null)cell.setAttribute('aria-label','Нет данных');
+  }
+ }
+ el('prev').disabled=index===0;
+ el('next').disabled=index===rows.length-1;
+ for(const b of el('jump').children)b.setAttribute('aria-pressed',Number(b.value)===index);
+}
+for(const [i,label] of [[0,'Норма'],[1,'Обрыв'],[3,'Старый ответ'],[6,'Два датчика'],[10,'Потеря одного'],[12,'Тишина']]){
+ const b=document.createElement('button');
+ b.value=i;b.textContent=label;b.onclick=()=>draw(i);el('jump').append(b);
+}
+slider.oninput=()=>draw(slider.valueAsNumber);
+el('prev').onclick=()=>draw(slider.valueAsNumber-1);
+el('next').onclick=()=>draw(slider.valueAsNumber+1);
+draw(6);
+</script>
+</html>

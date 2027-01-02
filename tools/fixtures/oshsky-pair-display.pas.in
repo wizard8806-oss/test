@@ -1,0 +1,94 @@
+{ The mock host supplies memory-only OPC tags, the clock and display objects. }
+procedure Expect(LabelObj: TM_Text; const Caption: string; CaseNo: Integer);
+begin
+  if LabelObj.Text<>Caption then begin
+    WriteLn('Display check ',CaseNo,' expected [',Caption,'] got [',LabelObj.Text,']');
+    Halt(1);
+  end;
+end;
+
+procedure CheckFrequencies(Available: Integer);
+var N: Integer; LabelObj: TM_Text;
+begin
+  for N:=1 to 4 do begin
+    case N of
+      1: LabelObj:=P3OHz01;
+      2: LabelObj:=P3OHz02;
+      3: LabelObj:=P3OHz03;
+      4: LabelObj:=P3OHz04;
+    end;
+    if N<=Available then Expect(LabelObj,IntToStr(30+N)+'.0 Гц',100+N)
+    else Expect(LabelObj,'Нет данных',110+N);
+  end;
+end;
+
+begin
+  Data:=TStringList.Create; Selected:=TM_TrendGroup.Create;
+@@INIT@@
+  Seconds:=3989970000.0;
+  PairConnect;
+  Stand('MapVersion',32); Stand('PlcSchemaVersion',27110); Stand('StationMode',10);
+  Stand('PressureSourceOK',1); Stand('PressureSource',4); Stand('PressurePV_x100',260);
+  Put('MapVersion',32); Put('PlcSchemaVersion',27110); Put('StationMode',10);
+  Put('PressureSourceOK',1); Put('PressureSource',1); Put('PressurePV_x100',180);
+  Put('AlarmLo',0); Put('AlarmHi',0); Put('PumpRunOutputMask',2);
+  for I:=1 to 4 do Setup(I);
+  Put('Vfd2FreqState',2); Put('Vfd2FreqRaw',348);
+  Tick; Tick; Tick;
+  Expect(P3OPV0,'1.80',1); Expect(P3OPV1,'2.60',2); Expect(P3OHz02,'34.8 Гц',3);
+
+  { BAD on a station counter clears it on the next render even if the value stays. }
+  GetVariableByAddress(ProcessItemPrefix+'PlcAliveCounter').IsGoodQuality:=False;
+  GetVariableByAddress('Стенд.Device1.PlcAliveCounter').IsGoodQuality:=False;
+  PairTick;
+  Expect(P3OPV0,'Нет данных',4); Expect(P3OPV1,'Нет данных',5);
+  Expect(P3OHz02,'Нет данных',6); Expect(P3OAlarm0,'Аварии неизвестны',7);
+  Tick;
+  Expect(P3OPV0,'Нет данных',8); Expect(P3OPV1,'Нет данных',9);
+  PairTick;  { repeated sample cannot prime either route }
+  Expect(P3OPV0,'Нет данных',10); Expect(P3OPV1,'Нет данных',11);
+  Tick;
+  Expect(P3OPV0,'1.80',12); Expect(P3OPV1,'Нет данных',13);
+  Tick;
+  Expect(P3OPV1,'2.60',14);
+
+  { GOOD retained, no new Kut heartbeat. The bench keeps advancing. }
+  for I:=1 to 15 do begin
+    Seconds:=Seconds+1; Inc(Counter); Stand('PlcAliveCounter',Counter); PairTick;
+    Expect(P3OPV1,'2.60',15);
+    if I<15 then begin
+      Expect(P3OPV0,'1.80',16); Expect(P3OHz02,'34.8 Гц',17);
+    end;
+  end;
+  Expect(P3OPV0,'Нет данных',18); Expect(P3OHz02,'Нет данных',19);
+  Expect(P3ORun0,'—',20); Expect(P3OAlarm0,'Аварии неизвестны',21);
+  { The old pressure and frequency tags are still GOOD. Advancing only the
+    station counter currently restores both, even without new field data. }
+  Seconds:=Seconds+1; Inc(Counter); Put('PlcAliveCounter',Counter); PairTick;
+  Expect(P3OPV0,'1.80',22); Expect(P3OHz02,'34.8 Гц',23);
+
+  { Four choices for one PV. Independent drive frequency rows. }
+  Put('PressureSourceOK',0); Put('PressurePV_x100',0);
+  for I:=1 to 4 do Put('Vfd'+IntToStr(I)+'FreqState',0);
+  Tick;
+  Expect(P3OPV0,'Нет данных',24); Expect(P30PV,'—',25); CheckFrequencies(0);
+  Expect(P3OLinks,'Обе станции на связи',26);
+  Put('PressureSourceOK',1); Put('PressureSource',0); Tick;
+  Expect(P3OPV0,'Нет данных',27);
+  for I:=1 to 4 do begin
+    Put('PressureSource',I); Put('PressurePV_x100',200+I);
+    Put('Vfd'+IntToStr(I)+'FreqState',2); Put('Vfd'+IntToStr(I)+'FreqRaw',300+10*I);
+    Tick;
+    Expect(P3OPV0,'2.0'+IntToStr(I),30+I); Expect(P3OPV1,'2.60',40+I);
+    CheckFrequencies(I);
+  end;
+  GetVariableByAddress(ProcessItemPrefix+'PressurePV_x100').IsGoodQuality:=False;
+  Tick;
+  Expect(P3OPV0,'Нет данных',50); CheckFrequencies(4);
+  Put('PressurePV_x100',0); Put('Vfd2FreqRaw',0); Tick;
+  Expect(P3OPV0,'0.00',51); Expect(P3OHz02,'Нет данных',52);
+  Put('Vfd2FreqState',1); Tick;
+  Expect(P3OHz02,'0.0 Гц',53); Expect(P3OHz04,'34.0 Гц',54);
+  Expect(P3OPV1,'2.60',55);
+  WriteLn('Pair display OK');
+end.
