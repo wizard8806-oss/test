@@ -44,7 +44,7 @@ class PairReview(unittest.TestCase):
         )
 
     def test_layout_and_disabled_controls(self):
-        for mode in ("normal", "manual", "idle", "gap", "recovery", "partial", "fault"):
+        for mode in ("normal", "outlier", "manual", "idle", "gap", "recovery", "partial", "fault"):
             self.click("mode:" + mode)
             for tab in ("all", "kut", "bench", "charts", "alarms", "diag"):
                 with self.subTest(mode=mode, tab=tab):
@@ -122,6 +122,34 @@ class PairReview(unittest.TestCase):
         }""")
         self.assertEqual(self.texts(sensors), ["2,86", "—", "0,00", "2,90"])
         self.assertEqual(self.texts(".readout strong")[0], "2,86")
+
+    def test_outlier_does_not_switch_the_plc_source(self):
+        self.click("view:kut")
+        nominal = self.texts(".reading strong")
+        self.click("mode:outlier")
+        for channel, pressure, peers in ((3, "2,86", "2,86–2,90"), (1, "3,22", "2,84–2,90")):
+            with self.subTest(channel=channel):
+                expected = nominal.copy()
+                expected[channel * 3 - 1] = "3,22"
+                self.assertEqual(self.texts(".reading strong"), expected)
+                self.assertEqual(self.texts(".reading strong.warm"), ["3,22"])
+                self.assertEqual(self.page.locator(".reading .icon").count(), 1)
+                self.assertIn("датчик № 1", self.texts(".readout small")[0])
+                self.assertEqual(self.texts(".readout strong")[0], pressure)
+                self.assertEqual(self.page.locator(".readout .icon.warm, .readout .warm .icon").count(),
+                                 int(channel == 1))
+                self.assertIn(f"Проверьте датчик № {channel}", self.texts(".ribbon")[0])
+                self.assertIn(peers, self.texts(".ribbon")[0])
+                self.assertIn("Насос 2", self.texts(".pump.work h2")[0])
+                self.click("chart:kut")
+                self.assertEqual(self.texts("[data-read]")[0], pressure)
+                self.click("view:bench")
+                self.assertEqual(self.texts(".reading .pv"), ["4,12", "4,10", "4,14", "4,08"])
+                self.click("view:kut", "example:1" if channel == 3 else "example:3")
+        self.click("mode:gap")
+        self.assertEqual(self.texts(".reading strong"), ["—"] * 12)
+        self.click("mode:normal")
+        self.assertEqual(self.texts(".reading strong"), nominal)
 
     def test_two_pressures_after_gap(self):
         self.click("view:kut")
