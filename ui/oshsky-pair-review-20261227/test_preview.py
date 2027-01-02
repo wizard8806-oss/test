@@ -44,7 +44,7 @@ class PairReview(unittest.TestCase):
         )
 
     def test_layout_and_disabled_controls(self):
-        for mode in ("normal", "manual", "idle", "gap", "partial", "fault"):
+        for mode in ("normal", "manual", "idle", "gap", "recovery", "partial", "fault"):
             self.click("mode:" + mode)
             for tab in ("all", "kut", "bench", "charts", "alarms", "diag"):
                 with self.subTest(mode=mode, tab=tab):
@@ -122,6 +122,36 @@ class PairReview(unittest.TestCase):
         }""")
         self.assertEqual(self.texts(sensors), ["2,86", "—", "0,00", "2,90"])
         self.assertEqual(self.texts(".readout strong")[0], "2,86")
+
+    def test_two_pressures_after_gap(self):
+        self.click("view:kut")
+        readings = ".pump .reading strong"
+        before = self.texts(readings)
+        self.click("mode:gap")
+        self.assertIn("Нет данных ПЛК", self.texts("header")[0])
+        self.assertEqual(self.texts(readings), ["—"] * 12)
+        started = self.texts(".logrow time")[0]
+
+        self.click("mode:recovery")
+        self.assertIn("ПЛК на связи", self.texts("header")[0])
+        self.assertIn("2 из 4", self.texts(".ribbon")[0])
+        self.assertEqual(self.texts(".readout strong")[0], "2,78")
+        expected = before.copy()
+        expected[2::3] = ["2,78", "2,80", "—", "—"]
+        self.assertEqual(self.texts(readings), expected)
+        self.assertEqual(self.texts(".logrow time")[0], started)
+        self.assertIn("51 с", self.texts(".logrow")[0])
+        self.click("chart:kut")
+        self.assertEqual(self.texts("[data-read]")[0], "2,78")
+        self.page.evaluate("showAt(30)")
+        self.assertEqual(self.texts("[data-read]"), ["—"] * 6)
+
+        self.click("view:bench")
+        self.assertEqual(self.texts(".reading .pv"), ["4,12", "4,10", "4,14", "4,08"])
+        self.click("view:kut", "mode:gap")
+        self.assertEqual(self.texts(readings), ["—"] * 12)
+        self.click("mode:normal")
+        self.assertEqual(self.texts(readings), before)
 
     def test_unknowns_and_confirmed_zero_are_distinct(self):
         self.click("view:kut", "mode:idle")

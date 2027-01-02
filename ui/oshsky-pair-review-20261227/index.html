@@ -240,7 +240,11 @@ function icon(k){return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true
 const titles={kut:'Кут «Ошский»',bench:'Стенд'};
 const objects=Object.keys(titles);
 const tabs={all:'Все станции',kut:'Ошский',bench:'Стенд',diag:'Диагностика',alarms:'Аварии',charts:'Графики'};
-const modes={normal:'Авто',manual:'Ручной',idle:'RUN при 0 Гц',gap:'Обрыв Ошского',partial:'Стенд · нет части данных',fault:'Авария Стенда'};
+function exampleModes(){
+  const modes={normal:'Авто',manual:'Ручной',idle:'RUN при 0 Гц',gap:'Обрыв Ошского'};
+  if(mode==='gap'||mode==='recovery')modes.recovery='2 датчика';
+  return {...modes,partial:'Стенд · нет части данных',fault:'Авария Стенда'};
+}
 const colors=['#75cdff','#5de0bf','#c2d1e4','#ffb45b','#db9ff5','#829dfa'];
 const names=['Давление','Уставка','ПЧ 1','ПЧ 2','ПЧ 3','ПЧ 4'];
 let view='kut', mode='normal', scope='all', filter='all', hours=1, compare='pressure';
@@ -266,8 +270,10 @@ const go=(action,text)=>button(action,text+icon('arrow'),'action');
 const key=(i,text=names[i])=>`<span class="key" style="color:${colors[i]}"><i class="${i===1?'dash':''}"></i><span>${text}</span></span>`;
 const num=(n,d=1)=>n==null?'—':n.toFixed(d).replace('.',',');
 const finalTime=Date.UTC(2026,11,27,15);
+// The second frame is ten seconds after the same 51-second interruption.
+const elapsed=()=>mode==='recovery'?10:0;
 const time=(ago,long=false)=>{
- const d=new Date(finalTime-ago*1000);
+ const d=new Date(finalTime+(elapsed()-ago)*1000);
  return (long?String(d.getUTCDate()).padStart(2,'0')+'.12 ':'')+d.toISOString().slice(11,19);
 };
 const live=id=>!(mode==='gap' && id==='kut');
@@ -275,13 +281,15 @@ const benchFault=id=>mode==='fault' && id==='bench';
 function station(id){
   const test=id==='bench',lost=!live(id),idle=!test && mode==='idle',fault=benchFault(id);
   const partial=test && mode==='partial',manual=!lost && (mode==='manual' || fault);
+  const recovering=!test && mode==='recovery';
   const work=!lost&&!idle&&!fault&&!partial;
   return {
-    id,test,lost,fault,idle,work,partial,manual,name:titles[id],
-    members:lost||partial?[null,null,null,null]:test?[1,1,0,0]:[0,manual?0:1,0,0],age:test?4:2,counter:test?'21 840':'14 270',
-    pressure:lost||partial?null:test?fault?2.18:4.12:idle?2.47:2.86,target:lost?null:examples[id].target,
+    id,test,lost,fault,idle,work,partial,recovering,manual,name:titles[id],
+    members:lost||partial?[null,null,null,null]:test?[1,1,0,0]:[0,manual?0:1,0,0],age:test?4:2,counter:test?'21 840':recovering?'14 331':'14 270',
+    pressure:lost||partial?null:recovering?2.78:test?fault?2.18:4.12:idle?2.47:2.86,target:lost?null:examples[id].target,
     // Independent demo readings in pump order, including stopped drives.
     sensorBar:lost||partial?[null,null,null,null]:
+      recovering?[2.78,2.80,null,null]:
       test?(fault?[2.18,2.20,2.16,2.22]:[4.12,4.10,4.14,4.08]):
       idle?[2.47,2.45,2.49,2.43]:[2.86,2.88,2.84,2.90],
     followers:lost||partial?null:examples[id].followers,
@@ -311,6 +319,10 @@ function records(){
     ['kut',3290,3269,'drive','ПЧ 2 · подтверждён код 9']
   ];
   if(mode==='gap')rows.unshift(['kut',51,null,'link','Нет свежих данных ПЛК']);
+  if(mode==='recovery'){
+    for(const row of rows){row[1]+=elapsed();row[2]+=elapsed();}
+    rows.unshift(['kut',51+elapsed(),elapsed(),'link','Перерыв в показаниях ПЛК']);
+  }
   if(mode==='fault')rows.unshift(['bench',118,null,'drive','ПЧ 1 · подтверждён код 9']);
   return rows;
 }
@@ -323,7 +335,7 @@ function reading(id,ago){
   const p=base+wave-.36*Math.pow(Math.max(0,Math.sin(k*.28-phase)),4);
   const f=(s.test?35:34.2)+2.7*Math.sin(k*.42+phase*3)+.55*Math.cos(k*1.53);
   const resting=k>3 && Math.sin(k*.32+phase)>.69;
-  const pastTrip=id==='kut' && ago<=3290 && ago>3269;
+  const pastTrip=id==='kut' && ago<=3290+elapsed() && ago>3269+elapsed();
   const hz=(resting || pastTrip || (s.idle && k<4) || (s.fault && ago<=118))?0:f;
   const v=[p,s.test?4.3:3,0,0,0,0];
   v[s.lead+1]=hz;
@@ -385,7 +397,7 @@ function allPage(){
   const count=objects.filter(live).length;
   return `<header><div class="title"><h1>Все станции</h1><span class="hint">2 объекта</span></div>
     <div class="summary"><span>${icon('diag')}ПЛК на связи <b class="${count===2?'ok':'warm'}">${count} из 2</b></span>
-    <span>${icon('clock')}27 декабря · 15:00:00</span></div></header>
+    <span>${icon('clock')}27 декабря · ${time(0)}</span></div></header>
     <div class="overview">${objects.map(id=>site(station(id))).join('')}
       <section class="panel"><div class="section-head"><h2>Последние события</h2>
        ${go('alarms:all','Все аварии и события')}</div>
@@ -411,6 +423,7 @@ function actions(s,i){
 function ribbon(s){
   const note=(t,cls='warm')=>`<span role="status" class="${cls}">${icon('warn')}${t}</span>`;
   if(s.lost)return note('Нет данных ПЛК 51 с. Состояние насосов и аварий неизвестно.');
+  if(s.recovering)return note('Связь с ПЛК восстановлена. Давление передают 2 из 4 датчиков. Ждём показания от № 3 и № 4.');
   if(s.partial)return note('Счётчик и уставка доступны. Нет подтверждения давления и частот ПЧ.');
   if(s.fault)return note('Пример после подключения сигналов аварий. ПЧ 1 · код 9. Токи не подключены.','bad');
   if(s.test)return note('Токи и аварии ПЧ Стенда не подключены. Ввод частоты показан для согласования.');
@@ -699,7 +712,7 @@ function draw(){
     view==='diag'?diagnostics():stationPage(station(view));
   document.querySelector('footer').innerHTML=`<div class="note"><b class="row">${icon('draft')}ЭСКИЗ</b><span class="sep"></span>Условные данные</div>
     ${segment('role',{operator:'Оператор',viewer:'Просмотр'},role,'Пример прав на ПК')}
-    <div class="row"><span>Пример</span>${segment('mode',modes,mode,'Примеры состояний')}</div>`;
+    <div class="row"><span>Пример</span>${segment('mode',exampleModes(),mode,'Примеры состояний')}</div>`;
   document.querySelector('footer .seg').classList.add('role-pick');
   if(view==='charts'){
     showAt(instant);
