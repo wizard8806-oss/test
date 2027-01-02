@@ -204,6 +204,9 @@ footer .seg.role-pick button[aria-pressed=true]{background:#1c4548;color:#84edd8
 .decision{padding:0 18px;height:34px}
 .decision.cancel{border:1px solid #47637b;color:#e1ecf6}
 .ribbon .push{margin-left:auto}
+.ribbon .seg button{height:33px;padding:0 15px}
+.event-table.scroll{overflow-y:auto}
+.entry.active.recovering{box-shadow:inset 3px 0 var(--amber)}
 .ribbon .choices{display:flex;gap:12px;margin-left:auto}
 .ribbon:has(.choices){background:#182d3b;border-color:#457d8a}
 .requested{outline:2px solid var(--amber);outline-offset:-2px}
@@ -245,7 +248,7 @@ function exampleModes(){
   const modes={normal:'Авто',manual:'Ручной',idle:'RUN при 0 Гц',gap:'Обрыв Ошского'};
   if(mode==='gap'||mode==='recovery')modes.recovery='2 датчика';
   if(mode==='single')modes.single='1 датчик';
-  if(mode==='sensorFault')modes.sensorFault='0 датчиков';
+  if(mode==='sensorFault')modes.sensorFault=['0 датчиков','1 датчик','2 датчика','3 датчика','4 датчика'][restored];
   if(mode==='normal'||mode==='outlier')modes.outlier='Расхождение';
   return {...modes,partial:'Стенд · нет части данных',fault:'Авария Стенда'};
 }
@@ -277,15 +280,20 @@ const go=(action,text)=>button(action,text+icon('arrow'),'action');
 const key=(i,text=names[i])=>`<span class="key" style="color:${colors[i]}"><i class="${i===1?'dash':''}"></i><span>${text}</span></span>`;
 const num=(n,d=1)=>n==null?'—':n.toFixed(d).replace('.',',');
 const finalTime=Date.UTC(2026,11,27,15);
-// The second frame is ten seconds after the same 51-second interruption.
-const elapsed=()=>mode==='recovery'?10:0;
+// The sensor example uses ten-second snapshots. Only the readings confirmed by that step appear.
+let restored=0;
+const stepSeconds=10, sampleAge=2;
+const sensorDemo=id=>mode==='sensorFault' && id==='kut';
+const sensorFault=id=>sensorDemo(id) && restored===0;
+const partlyBack=id=>sensorDemo(id) && restored>0 && restored<4;
+const elapsed=()=>mode==='recovery'?10:sensorDemo('kut')?restored*stepSeconds:0;
+const returnedAgo=n=>elapsed()-n*stepSeconds+sampleAge;
 const time=(ago,long=false)=>{
  const d=new Date(finalTime+(elapsed()-ago)*1000);
  return (long?String(d.getUTCDate()).padStart(2,'0')+'.12 ':'')+d.toISOString().slice(11,19);
 };
 const live=id=>!(mode==='gap' && id==='kut');
 const benchFault=id=>mode==='fault' && id==='bench';
-const sensorFault=id=>mode==='sensorFault' && id==='kut';
 const sensorFaultAge=60; // Seconds before the demo clock.
 function station(id){
   const test=id==='bench',lost=!live(id),idle=!test && mode==='idle',fault=benchFault(id);
@@ -295,16 +303,18 @@ function station(id){
   const comparing=!test && mode==='outlier';
   const outlier=comparing?demoOutlier:null;
   const split=comparing && outlier===null;
-  const sensorBar=lost||partial||sensorFault(id)?[null,null,null,null]:
+  const sensorBar=lost||partial?[null,null,null,null]:
     !test && mode==='single'?[2.86,null,null,null]:
     recovering?[2.78,2.80,null,null]:
     split?[2.88,2.88,3.22,3.22]:
     test?(fault?[2.18,2.20,2.16,2.22]:[4.12,4.10,4.14,4.08]):
     idle?[2.47,2.45,2.49,2.43]:[2.86,2.88,2.84,2.90];
+  if(sensorDemo(id))sensorBar.fill(null,restored);
   if(outlier)sensorBar[outlier-1]=3.22;
   return {
     id,test,lost,fault,idle,work,partial,recovering,manual,name:titles[id],
-    members:lost||partial?[null,null,null,null]:test?[1,1,0,0]:[0,manual?0:1,0,0],age:test?4:2,counter:test?'21 840':recovering?'14 331':'14 270',
+    members:lost||partial?[null,null,null,null]:test?[1,1,0,0]:[0,manual?0:1,0,0],age:test?4:sampleAge,
+    counter:test?'21 840':recovering?'14 331':'14 '+(270+(sensorDemo(id)?elapsed():0)),
     sensorBar,outlier,split,pressure:sensorBar[demoSource-1],target:lost?null:examples[id].target,
     followers:lost||partial?null:examples[id].followers,
     hz:lost||partial?null:work?test||manual?35:34.2:0, lead:test?1:2,
@@ -314,6 +324,7 @@ function station(id){
 }
 const status=s=>s.lost?tag('Нет данных ПЛК','warm','warn'):tag('ПЛК на связи');
 const alarm=s=>s.lost?tag('Нет данных','warm','warn'):sensorFault(s.id)?tag('Отказ датчиков','bad','warn'):
+  partlyBack(s.id)?tag('Датчики · '+restored+' из 4','warm','warn'):
   s.fault?tag('Авария ПЧ 1','bad','warn'):s.test?tag('Нет тегов аварий','warm','warn'):tag('Аварий нет','ok','ok');
 const textClass=s=>s.lost?'off':s.fault?'fault':'';
 function pump(s,i){
@@ -334,18 +345,26 @@ function records(){
     ['kut',3290,3269,'drive','ПЧ 2 · подтверждён код 9']
   ];
   if(mode==='gap')rows.unshift(['kut',51,null,'link','Нет свежих данных ПЛК']);
+  if(elapsed())for(const row of rows){row[1]+=elapsed();row[2]+=elapsed();}
   if(mode==='recovery'){
-    for(const row of rows){row[1]+=elapsed();row[2]+=elapsed();}
     rows.unshift(['kut',51+elapsed(),elapsed(),'link','Перерыв в показаниях ПЛК']);
   }
   if(mode==='fault')rows.unshift(['bench',118,null,'drive','ПЧ 1 · подтверждён код 9']);
-  if(sensorFault('kut'))rows.unshift(['kut',sensorFaultAge,null,'pressure','Отказ всех четырёх датчиков давления']);
+  if(sensorDemo('kut')){
+    rows.unshift(['kut',sensorFaultAge+elapsed(),restored?returnedAgo(1):null,'pressure','Отказ всех четырёх датчиков давления']);
+    for(let n=1;n<=restored;n++){
+      const start=returnedAgo(n);
+      const end=n===4?start:n<restored?returnedAgo(n+1):null;
+      rows.unshift(['kut',start,end,n===4?'restored':'recovering',
+        'Датчик № '+n+' снова передаёт давление. В работе '+n+' из 4']);
+    }
+  }
   return rows;
 }
 const gaps=id=>records().filter(r=>r[0]===id && r[3]==='link').map(r=>[r[1],r[2]??0]);
 function reading(id,ago){
   if(gaps(id).some(([a,b])=>ago<=a && (ago>b || b===0)))return Array(6).fill(null);
-  const s=station(id),k=ago/60,phase=s.test?1.1:0;
+  const s=station(id),k=(ago-(sensorDemo(id)?elapsed():0))/60,phase=s.test?1.1:0;
   const wave=Math.sin(k*.58+phase)*.075+Math.sin(k*1.65)*.018+Math.sin(k*6.43)*.007;
   const base=s.test?4.12:2.86;
   const p=base+wave-.36*Math.pow(Math.max(0,Math.sin(k*.28-phase)),4);
@@ -357,7 +376,10 @@ function reading(id,ago){
   v[s.lead+1]=hz;
   if((s.idle && k<4) || (s.fault && ago<118))v[0]=s.pressure+(base-s.pressure)*k/(s.idle?4:118/60);
   if(ago===0){v[0]=s.pressure;v[1]=s.target;v[s.lead+1]=s.hz;}
-  if(sensorFault(id) && ago<=sensorFaultAge)v[0]=null;
+  if(sensorDemo(id) && ago<=sensorFaultAge+elapsed()){
+    v[0]=ago<=returnedAgo(1)?s.pressure:null;
+    if(ago<=elapsed())v[s.lead+1]=s.hz;
+  }
   if(s.partial && ago<=240)return [null,v[1],null,null,null,null];
   return v;
 }
@@ -383,13 +405,13 @@ function spark(id,width=212,height=72){
     <path d="${curve(1)}" fill="none" stroke="${colors[1]}" stroke-width="1.5" stroke-dasharray="6 5" opacity=".85"/>
     <path d="${curve(0)}" fill="none" stroke="${colors[0]}" stroke-width="2" stroke-linejoin="round"/></svg>`;
 }
-const eventNames={link:'Связь с ПЛК',drive:'Авария ПЧ',pressure:'Давление'};
-const eventColor=(kind,active)=>active?(kind==='link'?'warm':'bad'):'muted';
+const eventNames={link:'Связь с ПЛК',drive:'Авария ПЧ',pressure:'Давление',recovering:'Давление',restored:'Давление'};
+const eventColor=(kind,active)=>kind==='restored'?'ok':active?(kind==='link'||kind==='recovering'?'warm':'bad'):'muted';
 function rowOfEvent([id,start,stop,kind,note]){
   const flag=stop==null, cls=eventColor(kind,flag);
   return button('event:'+id+':'+start,
     `<time>${time(start)}</time><b>${titles[id]}</b>${tag(eventNames[kind],cls)}
-      <span class="${flag?cls:''}">${note}${flag?'':' · '+(start-stop)+' с'}</span>${icon('next')}`,'logrow','title="Показать время события на графике"');
+      <span class="${flag?cls:''}">${note}${flag||start===stop?'':' · '+(start-stop)+' с'}</span>${icon('next')}`,'logrow','title="Показать время события на графике"');
 }
 function site(s){
   return button('view:'+s.id,`
@@ -408,7 +430,7 @@ function site(s){
         const p=pump(s,i);return `<div class="mini ${p.state}"><span>ПЧ ${i}</span><b>${num(p.hz)}</b></div>`;}).join('')}</div>
     </div>
     <div class="chunk"><div class="between"><small>Давление за час</small><small>бар</small></div>${spark(s.id)}</div>
-    <div class="chunk alarm-part"><small>${sensorFault(s.id)?'Аварии станции':'Аварии приводов'}</small>${alarm(s)}
+    <div class="chunk alarm-part"><small>${sensorDemo(s.id)?'Аварии станции':'Аварии приводов'}</small>${alarm(s)}
       <span class="open">Открыть станцию ${icon('arrow')}</span></div>`,
     'site panel '+textClass(s),'aria-label="Открыть '+s.name+'"');
 }
@@ -442,8 +464,20 @@ function actions(s,i){
 function ribbon(s){
   const note=(t,cls='warm')=>`<span role="status" class="${cls}">${icon('warn')}${t}</span>`;
   if(s.lost)return note('Нет данных ПЛК 51 с. Состояние насосов и аварий неизвестно.');
-  if(sensorFault(s.id))return note('Отказали все четыре датчика давления. Давление в коллекторе неизвестно.','bad')+
-    `<span class="push">${go('mode:single','Пример с одним датчиком')}</span>`;
+  if(sensorDemo(s.id)){
+    const message=[
+      note('Отказали все четыре датчика давления. Давление в коллекторе неизвестно.','bad'),
+      note('Давление передаёт только датчик № 1. Сверить показание пока нельзя.'),
+      note('Датчики № 1 и № 2 согласуются. Ждём показания от № 3 и № 4.'),
+      note('Датчики № 1, № 2 и № 3 согласуются. Ждём показание от № 4.'),
+      `<span role="status" class="ok">${icon('ok')}Все четыре датчика передают давление. Показания согласуются.</span>`
+    ][restored];
+    return message+`<div class="push row">
+      ${restored===0?go('mode:single','Пример с одним датчиком'):''}
+      <span class="muted">Датчиков в работе</span>
+      ${segment('restore',['0','1','2','3','4'],restored,'Число восстановившихся датчиков давления')}
+    </div>`;
+  }
   if(s.recovering)return note('Связь с ПЛК восстановлена. Давление передают 2 из 4 датчиков. Ждём показания от № 3 и № 4.')+
     `<span class="push">${go('mode:single','Пример с одним датчиком')}</span>`;
   const single=soleSensor(s);
@@ -590,7 +624,8 @@ function headerPressure(s){
 }
 function stationPage(s){
   const single=soleSensor(s);
-  const pressureLabel=sensorFault(s.id)?'Давление · нет данных':single?'Давление · датчик № '+single:
+  const pressureLabel=sensorFault(s.id)?'Давление · нет данных':sensorDemo(s.id)?'Давление · датчик № '+demoSource:
+    single?'Давление · датчик № '+single:
     s.split?'Давление · расхождение':s.outlier?'Давление · медиана трёх':'Давление';
   function metric(k,value,unit='',cls=''){
     return `<div><small>${k}</small><strong class="${cls}">${value??'—'}</strong><span class="suffix">${unit}</span></div>`;
@@ -644,6 +679,11 @@ function plot(id,indexes,heading,graph){
   }
   for(const [a,b] of windows)zones.push(`<rect x="${x(a)}" y="${T}" width="${Math.max(2,x(b)-x(a))}" height="${B-T}" fill="url(#shade${graph})"/>`);
   const data=Array.from({length:951},(_,i)=>[duration*(950-i)/950]);
+  // Keep the pressure gap visible even when the chart samples less often than once a minute.
+  if(sensorDemo(id) && !freq && restored){
+    data.push([sensorFaultAge+elapsed()],[returnedAgo(1)]);
+    data.sort(([a],[b])=>b-a);
+  }
   for(const point of data)point.push(reading(id,point[0]));
   for(const i of indexes){
     const visible=!muted.has(i);
@@ -686,9 +726,9 @@ function showAt(ago){
       const i=Number(field.dataset.read);
       field.textContent=num(vals[i],i<2?2:1);
     });
-    const missing=vals[0]===null && (!sensorFault(id)||el.querySelector('[data-read="0"]'));
+    const missing=vals[0]===null && (!sensorDemo(id)||el.querySelector('[data-read="0"]'));
     el.querySelector('.gapnote').innerHTML=gap?icon('warn')+'Нет данных ПЛК':
-      missing?icon('warn')+(sensorFault(id)?'Нет данных о давлении':'Неполные данные'):
+      missing?icon('warn')+(sensorDemo(id)?'Нет данных о давлении':'Неполные данные'):
       `<span class="muted">${id==='kut'?'Ошский':'Стенд'} · ${hours} ч</span>`;
   });
 }
@@ -714,23 +754,23 @@ function alarms(){
   const cells=shown.map(([id,start,end,type,detail])=>{
     const ongoing=end==null;
     const secs=start-(end??0);
-    const duration=secs>=60?Math.floor(secs/60)+' мин '+secs%60+' с':secs+' с';
+    const duration=type==='restored'?'—':secs>=60?Math.floor(secs/60)+' мин '+secs%60+' с':secs+' с';
     return button('event:'+id+':'+start,`<span><span class="date">27.12</span>${time(start)}</span>
-      <b>${titles[id]}</b>${tag(eventNames[type],eventColor(type,ongoing),type==='link'?'diag':'warn')}
+      <b>${titles[id]}</b>${tag(eventNames[type],eventColor(type,ongoing),type==='link'?'diag':type==='restored'?'ok':'warn')}
       <span class="text">${detail}</span><span>${duration}</span>
       <span class="${eventColor(type,ongoing)}">${ongoing?'Активно':time(end)}</span>${icon('charts')}`,
-      'entry '+(ongoing?'active':''),'title="Открыть график в момент события"');
+      'entry '+(ongoing?'active':'')+(type==='recovering'?' recovering':''),'title="Открыть график в момент события"');
   });
   return `<header><div class="title"><h1>Аварии и события</h1><span class="hint">Эскиз для штатного журнала Simple-SCADA</span></div>
       ${segment('scope',{all:'Все станции',...titles},scope,'Источник событий')}</header>
     <div class="alert-summary">${objects.map(id=>{
       const s=station(id);
-      return button('scope:'+id,`<span><h2>${s.name}</h2><small>${s.lost?'Состояние приводов неизвестно':sensorFault(id)?'Нет показаний давления':s.fault?'Пример с подключёнными авариями':s.test?'Доступны события связи':'Контроль аварий четырёх ПЧ'}</small></span>
+      return button('scope:'+id,`<span><h2>${s.name}</h2><small>${s.lost?'Состояние приводов неизвестно':sensorFault(id)?'Нет показаний давления':partlyBack(id)?'Часть датчиков недоступна':s.fault?'Пример с подключёнными авариями':s.test?'Доступны события связи':'Контроль аварий четырёх ПЧ'}</small></span>
         <span class="row">${status(s)}${alarm(s)}</span>`,'panel');
     }).join('')}</div>
     <div class="alarm-bar between">${segment('filter',{all:'Все события',open:'Активные',closed:'Завершённые'},filter,'Состояние события')}
     <span class="hint">Последний час &nbsp;·&nbsp; Записей &nbsp;<b>${shown.length}</b></span></div>
-    <section class="event-table panel">
+    <section class="event-table panel${cells.length>7?' scroll':''}">
     <div class="entry col"><span>Начало ↓</span><span>Станция</span><span>Тип</span><span>Событие</span><span>Длительность</span><span>Завершение</span><span></span></div>
     ${cells.join('')||'<div class="empty">По выбранному фильтру записей нет.</div>'}
     </section>
@@ -802,7 +842,8 @@ frame.addEventListener('click',e=>{
     }
     view=val;
   }
-  if(key==='mode'){mode=val;demoOutlier=3;}
+  if(key==='mode'){mode=val;demoOutlier=3;if(!sensorDemo('kut'))restored=0;}
+  if(key==='restore')restored=Number(val);
   if(key==='example' && mode==='outlier')demoOutlier=val==='split'?null:Number(val);
   if(key==='filter')filter=val;
   if(key==='hours'){hours=Number(val);instant=0;}

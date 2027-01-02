@@ -266,6 +266,55 @@ class PairReview(unittest.TestCase):
         self.page.evaluate("showAt(61)")
         self.assertNotEqual(self.texts("[data-read]")[0], "—")
 
+    def test_sensors_return_one_by_one_without_a_plc_outage(self):
+        self.click("view:kut", "mode:gap", "mode:recovery", "mode:single", "mode:sensorFault")
+        expected = self.texts(".reading strong")
+        pressures = ["2,86", "2,88", "2,84", "2,90"]
+        for n in (0, 1, 2, 3, 4, 2, 0):
+            with self.subTest(restored=n):
+                self.click(f"restore:{n}")
+                expected[2::3] = pressures[:n] + ["—"] * (4 - n)
+                self.assertEqual(self.texts(".reading strong"), expected)
+                self.assertIn("ПЛК на связи", self.texts("header")[0])
+                self.assertEqual(self.texts(".readout strong"), [
+                    "2,86" if n else "—", "1", f"14 {270 + 10*n}"])
+                self.assertEqual(self.page.locator("#target").input_value(), "3,0")
+                if n:
+                    self.assertIn("датчик № 1", self.texts(".readout small")[0])
+                color = "bad" if n == 0 else "warm" if n == 1 else "pv"
+                self.assertEqual(self.page.locator(".readout strong").first.get_attribute("class"), color)
+                self.assertEqual("Аварий нет" in self.texts("header")[0], n == 4)
+                if 0 < n < 4:
+                    self.assertIn(f"{n} из 4", self.texts("header")[0])
+                self.assertEqual(self.texts(".ribbon .seg [aria-pressed=true]"), [str(n)])
+        self.click("restore:4", "view:bench")
+        self.assertEqual(self.texts(".reading .pv"), ["4,12", "4,10", "4,14", "4,08"])
+        self.click("view:kut", "mode:normal", "mode:gap", "mode:recovery", "mode:single", "mode:sensorFault")
+        self.assertEqual(self.texts(".reading .pv"), ["—"] * 4)
+
+    def test_restoration_history_keeps_pressure_gap_and_closes_warnings(self):
+        self.click("view:kut", "mode:gap", "mode:recovery", "mode:single", "mode:sensorFault")
+        started = self.texts(".logrow time")[0]
+        for n in range(1, 5):
+            self.click(f"restore:{n}", "alarms:kut")
+            self.assertIn(started, self.page.locator(".entry", has_text="Отказ всех четырёх").inner_text())
+            self.assertEqual(self.texts(".entry .tag").count("Давление"), n + 1)
+            self.click("filter:open")
+            self.assertEqual(self.texts(".entry.active .tag"), ["Давление"] if n < 4 else [])
+            self.click("view:kut")
+        self.click("alarms:kut")
+        self.page.locator(".entry", has_text="Отказ всех четырёх").click()
+        for ago in (100, 60, 33):
+            self.page.evaluate("t => showAt(t)", ago)
+            readings = self.texts("[data-read]")
+            self.assertEqual(readings[:2], ["—", "3,00"])
+            self.assertNotIn("—", readings[2:])
+            self.assertNotIn("Нет", self.texts(".gapnote")[1])
+        self.page.evaluate("showAt(32)")
+        self.assertEqual(self.texts("[data-read]"), ["2,86", "3,00", "0,0", "34,2", "0,0", "0,0"])
+        self.page.evaluate("showAt(101)")
+        self.assertNotEqual(self.texts("[data-read]")[0], "—")
+
     def test_single_sensor_can_be_any_drive_and_can_read_zero(self):
         for number in range(1, 5):
             for value in (0, 2.86):
